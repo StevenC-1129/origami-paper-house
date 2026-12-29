@@ -60,9 +60,9 @@
   --bottom-nav-inactive: #7C5E4B;
 
   /* Origami Semantics */
-  --origami-crease-valley: #4F759B;
-  --origami-crease-mountain: #C4532E;
-  --origami-crease-existing: #B9A692;
+  --origami-crease-valley: #3B6EA5;
+  --origami-crease-mountain: #C44324;
+  --origami-crease-existing: #9B846C;
   --origami-paper-front: #E06D43;
   --origami-paper-back: #FFF8EC;
   --origami-arrow-guide: #F2B84B;
@@ -510,7 +510,7 @@ input[type='range'].washi-slider::-moz-range-thumb {
 
 .crease-mountain {
   stroke: var(--origami-crease-mountain);
-  stroke-dasharray: 8 4 2 4;
+  stroke-dasharray: 8 3 2 2.5 2 3;
   stroke-linecap: round;
   fill: none;
 }

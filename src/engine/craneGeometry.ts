@@ -34,6 +34,8 @@ export interface CreaseOverlay {
   from: Vec3;
   to: Vec3;
   kind: 'valley' | 'mountain' | 'reference';
+  label?: '谷' | '山';
+  labelT?: number;
 }
 
 export interface TargetOutline {
@@ -725,11 +727,18 @@ export function buildCraneScene(
   // ── STAGE 2: Exact Rigid-Origami Square Base Collapse ──────────
   if (sIdx === 4) {
     const theta = lerp(0.06 * Math.PI, 0.62 * Math.PI, e);
+    const v = computeSquareBaseVertices(theta, 1.02);
     return {
       faces: buildSquareBaseMesh(theta, 1.02, true),
       creases: [
-        { from: [-0.72, 0.0, 0.08], to: [0.0, -0.72, 0.08], kind: 'valley' },
-        { from: [0.72, 0.0, 0.08], to: [0.0, -0.72, 0.08], kind: 'valley' },
+        { from: v.C, to: v.L, kind: 'valley', label: '谷', labelT: 0.56 },
+        { from: v.C, to: v.B, kind: 'valley', label: '谷', labelT: 0.56 },
+        { from: v.C, to: v.T, kind: 'valley' },
+        { from: v.C, to: v.R, kind: 'valley' },
+        { from: v.C, to: v.TL, kind: 'mountain', label: '山', labelT: 0.6 },
+        { from: v.C, to: v.BR, kind: 'mountain', label: '山', labelT: 0.6 },
+        { from: v.C, to: v.BL, kind: 'mountain' },
+        { from: v.C, to: v.TR, kind: 'mountain' },
       ],
       targets: [],
       arrows: [
@@ -751,9 +760,15 @@ export function buildCraneScene(
 
   if (sIdx === 5) {
     const theta = lerp(0.62 * Math.PI, 0.99 * Math.PI, e);
+    const v = computeSquareBaseVertices(theta, 1.08);
     return {
       faces: buildSquareBaseMesh(theta, 1.08, false),
-      creases: [],
+      creases: [
+        { from: v.C, to: v.L, kind: 'valley', label: '谷', labelT: 0.56 },
+        { from: v.C, to: v.B, kind: 'valley', label: '谷', labelT: 0.56 },
+        { from: v.C, to: v.TL, kind: 'mountain', label: '山', labelT: 0.6 },
+        { from: v.C, to: v.BR, kind: 'mountain', label: '山', labelT: 0.6 },
+      ],
       targets: [{ verts: [[0, 0.56, 0.08], [-0.56, 0, 0.08], [0, -0.56, 0.08], [0.56, 0, 0.08]] }],
       arrows: [
         {

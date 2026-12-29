@@ -36,6 +36,32 @@ function shadeColor(rgb: [number, number, number], factor: number, mixWashi = 0)
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
 function drawCurvedArrow(
   ctx: CanvasRenderingContext2D,
   pts: Array<{ x: number; y: number }>,
@@ -46,23 +72,23 @@ function drawCurvedArrow(
   if (pts.length < 3) return;
   const drawHead = (tip: { x: number; y: number }, prev: { x: number; y: number }) => {
     const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x);
-    const headLen = width * 3.1;
-    const headW = width * 1.9;
+    const headLen = 10;
+    const headW = 5.6;
     ctx.save();
     ctx.translate(tip.x, tip.y);
     ctx.rotate(angle);
     ctx.beginPath();
-    ctx.moveTo(headLen * 0.45, 0);
-    ctx.lineTo(-headLen * 0.72, -headW);
-    ctx.lineTo(-headLen * 0.48, 0);
-    ctx.lineTo(-headLen * 0.72, headW);
+    ctx.moveTo(headLen * 0.48, 0);
+    ctx.lineTo(-headLen * 0.68, -headW);
+    ctx.lineTo(-headLen * 0.42, 0);
+    ctx.lineTo(-headLen * 0.68, headW);
     ctx.closePath();
-    ctx.lineWidth = 4.6;
+    ctx.lineWidth = 2.8;
     ctx.strokeStyle = '#FFFDF7';
     ctx.lineJoin = 'round';
     ctx.stroke();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = '#B54A24';
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#3B281E';
     ctx.stroke();
     ctx.fillStyle = color;
     ctx.fill();
@@ -84,16 +110,16 @@ function drawCurvedArrow(
   // Warm white halo
   tracePath();
   ctx.strokeStyle = '#FFFDF7';
-  ctx.lineWidth = width + 5.2;
+  ctx.lineWidth = width + 3.0;
   ctx.stroke();
 
-  // Warm terracotta-brown ink border
+  // Crisp walnut rim (non-occluding slim vector style)
   tracePath();
-  ctx.strokeStyle = '#B54A24';
-  ctx.lineWidth = width + 2.2;
+  ctx.strokeStyle = '#3B281E';
+  ctx.lineWidth = width + 1.3;
   ctx.stroke();
 
-  // Honey-yellow core (#F2B84B per Plan A Light origamiSemantics)
+  // Warm honey-gold core
   tracePath();
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
@@ -117,46 +143,82 @@ function drawCrease(
   ctx.save();
   ctx.lineCap = 'round';
   if (c.kind === 'valley') {
-    // 谷折（向自己對折）：霧藍 #4F759B 虛線 (6 5)
-    ctx.setLineDash([6, 5]);
+    // 谷折（向內折）：霧藍 #3B6EA5 虛線 (7 5)
+    ctx.setLineDash([7, 5]);
     ctx.strokeStyle = '#FFFDF7';
-    ctx.lineWidth = 4.8;
+    ctx.lineWidth = 5.2;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
-    ctx.strokeStyle = '#4F759B';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#3B6EA5';
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
   } else if (c.kind === 'mountain') {
-    // 山折（向外翻折）：深陶紅 #C4532E 點劃線 (8 4 2 4)
-    ctx.setLineDash([8, 4, 2, 4]);
+    // 山折（向外折）：Yoshizawa-Randlett 雙點劃線 (9 4 2 3 2 4) 深陶紅 #C44324
+    ctx.setLineDash([9, 4, 2, 3, 2, 4]);
     ctx.strokeStyle = '#FFFDF7';
-    ctx.lineWidth = 4.8;
+    ctx.lineWidth = 5.2;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
-    ctx.strokeStyle = '#C4532E';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#C44324';
+    ctx.lineWidth = 3.0;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
   } else {
-    // 既有折痕：淡暖褐 #B9A692 細實線
-    ctx.strokeStyle = 'rgba(185, 166, 146, 0.72)';
-    ctx.lineWidth = 1.6;
+    // 既有折痕：淡暖褐 #9B846C 細實線
+    ctx.strokeStyle = 'rgba(155, 132, 108, 0.78)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawFoldBadge(
+  ctx: CanvasRenderingContext2D,
+  pt: { x: number; y: number },
+  kind: 'valley' | 'mountain',
+  label: string
+): void {
+  const fill = kind === 'valley' ? '#3B6EA5' : '#C44324';
+  const bw = 20;
+  const bh = 18;
+  const r = 6;
+  const x = pt.x - bw / 2;
+  const y = pt.y - bh / 2;
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, bw, bh, r);
+  ctx.fillStyle = '#FFFDF9';
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.stroke();
+
+  drawRoundedRect(ctx, x, y, bw, bh, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#FFFDF9';
+  ctx.stroke();
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 12px system-ui, -apple-system, "Noto Sans TC", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, pt.x, pt.y + 0.5);
   ctx.restore();
 }
 
@@ -327,7 +389,7 @@ export function renderPaperScene(
       ctx.save();
       ctx.globalAlpha = overlayAlpha;
 
-      // Soft slate-blue dashed target landing outline matching Plan A valley semantics
+      // Soft Yoshizawa-Randlett valley-blue dashed target landing outline
       for (const tg of scene.targets) {
         const pts = tg.verts.map((v) => projectPoint(v, camera, size));
         if (pts.length < 3) continue;
@@ -336,24 +398,24 @@ export function renderPaperScene(
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(79, 117, 155, 0.14)';
+        ctx.fillStyle = 'rgba(59, 110, 165, 0.14)';
         ctx.fill();
         ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = '#4F759B';
+        ctx.strokeStyle = '#3B6EA5';
         ctx.lineWidth = 2.3;
         ctx.lineJoin = 'round';
         ctx.stroke();
         ctx.restore();
       }
 
-      // Warm terracotta dashed trajectory arc + honey-yellow (#F2B84B) 3D curved fold arrow
+      // Slim non-occluding vector trajectory arc + gold curved arrow (#E8A838)
       for (const ar of scene.arrows) {
         const pathPts = ar.path.map((v) => projectPoint(v, camera, size));
         if (pathPts.length >= 2) {
           ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = '#E06D43';
-          ctx.lineWidth = 2.1;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(180, 92, 48, 0.72)';
+          ctx.lineWidth = 1.5;
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(pathPts[0].x, pathPts[0].y);
@@ -361,26 +423,26 @@ export function renderPaperScene(
           ctx.stroke();
 
           ctx.setLineDash([]);
-          ctx.fillStyle = '#E06D43';
+          ctx.fillStyle = '#3B281E';
           ctx.strokeStyle = '#FFFDF7';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(pathPts[0].x, pathPts[0].y, 5.2, 0, Math.PI * 2);
+          ctx.arc(pathPts[0].x, pathPts[0].y, 3.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
           if (ar.kind === 'fold') {
             const endPt = pathPts[pathPts.length - 1];
             ctx.beginPath();
-            ctx.arc(endPt.x, endPt.y, 5.2, 0, Math.PI * 2);
+            ctx.arc(endPt.x, endPt.y, 4.4, 0, Math.PI * 2);
             ctx.strokeStyle = '#FFFDF7';
-            ctx.lineWidth = 4.0;
+            ctx.lineWidth = 3.2;
             ctx.stroke();
 
             ctx.beginPath();
-            ctx.arc(endPt.x, endPt.y, 5.2, 0, Math.PI * 2);
-            ctx.strokeStyle = '#4F759B';
-            ctx.lineWidth = 2.2;
+            ctx.arc(endPt.x, endPt.y, 4.4, 0, Math.PI * 2);
+            ctx.strokeStyle = '#3B6EA5';
+            ctx.lineWidth = 1.8;
             ctx.stroke();
           }
           ctx.restore();
@@ -390,10 +452,74 @@ export function renderPaperScene(
         drawCurvedArrow(
           ctx,
           curvePts,
-          '#F2B84B',
-          4.5,
+          '#E8A838',
+          2.6,
           ar.kind === 'flip'
         );
+      }
+
+      // Inline 山 / 谷 capsule badges drawn after creases & arrows so labels stay crisp
+      const hasExplicitLabels = scene.creases.some(
+        (c) => (c.kind === 'valley' || c.kind === 'mountain') && Boolean(c.label)
+      );
+      if (hasExplicitLabels) {
+        for (const c of scene.creases) {
+          if ((c.kind !== 'valley' && c.kind !== 'mountain') || !c.label) continue;
+          const p1 = projectPoint(c.from, camera, size);
+          const p2 = projectPoint(c.to, camera, size);
+          if (Math.hypot(p2.x - p1.x, p2.y - p1.y) < 8) continue;
+          const tPos = c.labelT ?? 0.5;
+          drawFoldBadge(
+            ctx,
+            { x: p1.x + (p2.x - p1.x) * tPos, y: p1.y + (p2.y - p1.y) * tPos },
+            c.kind,
+            c.label
+          );
+        }
+      } else {
+        const candidates = scene.creases
+          .filter((c): c is CreaseOverlay & { kind: 'valley' | 'mountain' } =>
+            c.kind === 'valley' || c.kind === 'mountain'
+          )
+          .map((c) => {
+            const p1 = projectPoint(c.from, camera, size);
+            const p2 = projectPoint(c.to, camera, size);
+            const len = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+            const tPos = c.labelT ?? 0.5;
+            return {
+              kind: c.kind,
+              label: c.kind === 'valley' ? '谷' : '山',
+              len,
+              pt: { x: p1.x + (p2.x - p1.x) * tPos, y: p1.y + (p2.y - p1.y) * tPos },
+            };
+          })
+          .filter((item) => item.len >= 26)
+          .sort((a, b) => b.len - a.len);
+
+        const picked: typeof candidates = [];
+        for (const item of candidates) {
+          if (picked.length === 0) {
+            picked.push(item);
+            break;
+          }
+        }
+        if (picked.length === 1) {
+          const secondDiff = candidates.find(
+            (item) =>
+              item.kind !== picked[0].kind &&
+              Math.hypot(item.pt.x - picked[0].pt.x, item.pt.y - picked[0].pt.y) >= 26
+          );
+          const secondAny = candidates.find(
+            (item) =>
+              item !== picked[0] &&
+              Math.hypot(item.pt.x - picked[0].pt.x, item.pt.y - picked[0].pt.y) >= 26
+          );
+          const second = secondDiff || secondAny;
+          if (second) picked.push(second);
+        }
+        for (const item of picked) {
+          drawFoldBadge(ctx, item.pt, item.kind, item.label);
+        }
       }
 
       ctx.restore();

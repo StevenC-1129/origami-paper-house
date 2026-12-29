@@ -1223,8 +1223,9 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '拖動拉桿到中間，轉動畫面就能看清白色夾層和翻折方向！',
         gentleRetryHint: '不用急，先在斜線上壓好摺痕，再撐開推進去就會很順 ✨',
         cpLines: [
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'valley' },
           { x1: 50, y1: 50, x2: 90, y2: 90, kind: 'mountain' },
         ],
       },

@@ -857,15 +857,16 @@ export function buildMagicStarScene(
         { id: 'ms2-rev-b', verts: [ML, BR_b, BL_b], frontIsColored: true, customHex: c1, group: 'rev-b', layer: 0.4, active: true },
       ],
       creases: [
-        { from: [ML[0], ML[1], ML[2] + 0.02], to: [BR_f[0], BR_f[1], BR_f[2] + 0.02], kind: 'mountain' },
+        { from: [T[0], T[1], T[2] + 0.02], to: [ML[0], ML[1], ML[2] + 0.02], kind: 'reference' },
+        { from: [ML[0], ML[1], ML[2] + 0.02], to: [BR_f[0], BR_f[1], BR_f[2] + 0.02], kind: 'mountain', label: '山', labelT: 0.56 },
         { from: [ML[0], ML[1], ML[2] - 0.02], to: [BR_b[0], BR_b[1], BR_b[2] - 0.02], kind: 'mountain' },
-        { from: [xL, -w, 0.02], to: [xL, w, 0.02], kind: 'reference' },
+        { from: [ML[0], ML[1], ML[2] + 0.025], to: [BL_pos[0], BL_pos[1], BL_pos[2] + 0.025], kind: 'valley', label: '谷', labelT: 0.52 },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([xL, yB, 0.08], [xL + 0.28, -0.42, 0.34], [xL + w, 0, 0.08]),
-          arrowCurve: sampleQuadBezier([xL + 0.04, yB + 0.06, 0.14], [xL + 0.28, -0.34, 0.4], [xL + w - 0.02, -0.02, 0.14]),
+          path: sampleQuadBezier([xL, yB, 0.08], [xL + 0.44, -0.5, 0.3], [xL + w, 0, 0.08]),
+          arrowCurve: sampleQuadBezier([xL + 0.06, yB + 0.04, 0.14], [xL + 0.48, -0.46, 0.32], [xL + w - 0.02, -0.02, 0.14]),
           kind: 'fold',
         },
       ],

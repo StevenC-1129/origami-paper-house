@@ -347,8 +347,50 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               }}
               onWrongGesture={() => setGentleHint(step.gentleRetryHint)}
               blingKey={blingKey}
+              cpLines={step.cpLines}
+              paperFormat={spec.paperFormat}
+              showCornerDiagram={!allComplete && !segmentDone}
               sizeClassName="relative w-[min(56vw,216px)] h-[min(56vw,216px)] sm:w-[296px] sm:h-[296px] lg:w-[356px] lg:h-[356px] shrink-0 select-none"
             />
+
+            {/* Dynamic Yoshizawa-Randlett crease legend strip (shows only active kinds) */}
+            {!allComplete && (() => {
+              const hasValley = activeScene.creases.some((c) => c.kind === 'valley');
+              const hasMountain = activeScene.creases.some((c) => c.kind === 'mountain');
+              const hasRef = activeScene.creases.some((c) => c.kind === 'reference');
+              if (!hasValley && !hasMountain) return null;
+              return (
+                <div
+                  id="stage-crease-legend"
+                  className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 px-2.5 py-0.5 rounded-full bg-[#FFFDF7]/95 border border-[#E7D8C0] text-[10.5px] sm:text-[11px] font-extrabold text-[#5E4535] shadow-[0_2px_6px_rgba(108,70,36,0.08)] shrink-0"
+                >
+                  {hasValley && (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true">
+                        <line x1="0" y1="4" x2="16" y2="4" stroke="#3B6EA5" strokeWidth="2.3" strokeDasharray="4.5 3" strokeLinecap="round" />
+                      </svg>
+                      谷折
+                    </span>
+                  )}
+                  {hasMountain && (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true">
+                        <line x1="0" y1="4" x2="18" y2="4" stroke="#C44324" strokeWidth="2.3" strokeDasharray="5.5 2 1.2 1.8 1.2 2" strokeLinecap="round" />
+                      </svg>
+                      山折
+                    </span>
+                  )}
+                  {hasRef && (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true">
+                        <line x1="0" y1="4" x2="14" y2="4" stroke="#9B846C" strokeWidth="1.5" strokeLinecap="round" />
+                      </svg>
+                      參考線
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Interactive fold scrubber */}
             <div className="max-w-[270px] w-full flex items-center gap-2 px-1 shrink-0">
@@ -557,7 +599,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                             ? 'A4／色紙折痕展開圖（CP）'
                             : '正方形折痕展開圖（CP）'}
                         </div>
-                        <div>藍虛線＝谷折・紅點劃線＝山折・細灰＝既有折痕</div>
+                        <div>藍虛線＝谷折・紅雙點劃線＝山折・細褐＝既有折痕</div>
                       </div>
                     </div>
                   )}

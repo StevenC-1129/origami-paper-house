@@ -181,6 +181,27 @@ describe('All 13 3D Geometry Engines Verification', () => {
         expect(Math.abs(sorted[1] - w)).toBeLessThan(1e-2);
         expect(Math.abs(sorted[2] - hyp)).toBeLessThan(1.5e-2);
       }
+
+      expect(sc.creases.some((c) => c.kind === 'mountain' && c.label === '山')).toBe(true);
+      expect(sc.creases.some((c) => c.kind === 'valley' && c.label === '谷')).toBe(true);
+    }
+  });
+
+  test('crane Step 4 exposes 8 live 3D mountain/valley creases attached to square-base vertices', () => {
+    for (const t of [0, 0.45, 0.85]) {
+      const sc = buildCraneScene(4, t);
+      const valleyCount = sc.creases.filter((c) => c.kind === 'valley').length;
+      const mountainCount = sc.creases.filter((c) => c.kind === 'mountain').length;
+      expect(sc.creases.length).toBe(8);
+      expect(valleyCount).toBe(4);
+      expect(mountainCount).toBe(4);
+      expect(sc.creases.some((c) => c.kind === 'valley' && c.label === '谷')).toBe(true);
+      expect(sc.creases.some((c) => c.kind === 'mountain' && c.label === '山')).toBe(true);
+      for (const c of sc.creases) {
+        expect(isFiniteVec(c.from)).toBe(true);
+        expect(isFiniteVec(c.to)).toBe(true);
+        expect(dist(c.from, c.to)).toBeGreaterThan(0.5);
+      }
     }
   });
 
