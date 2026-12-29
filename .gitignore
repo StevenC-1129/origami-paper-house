@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env*
+*.tsbuildinfo
+coverage/
+.firebaserc
+upload/
+.DS_Store

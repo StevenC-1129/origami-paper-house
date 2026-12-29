@@ -1,0 +1,144 @@
+import React from 'react';
+import type { OrigamiModelId } from '../data/origamiCatalog';
+
+interface OrigamiThumbProps {
+  modelId: OrigamiModelId;
+  className?: string;
+}
+
+/**
+ * Warm Washi geometric origami badge thumbnails for all 9 models.
+ * Reuses the official hero fox illustration for `fox` and crisp inline
+ * faceted paper SVGs for the remaining 8 models.
+ */
+export const OrigamiThumb: React.FC<OrigamiThumbProps> = ({ modelId, className = 'w-12 h-12 rounded-[12px] shrink-0' }) => {
+  if (modelId === 'fox') {
+    return (
+      <img
+        src="/icons/hero_fox_step.svg"
+        alt="和紙小狐狸"
+        width={80}
+        height={80}
+        className={`${className} object-contain bg-[#FBF0DD]`}
+      />
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 80 80"
+      className={`${className} bg-[#FBF0DD]`}
+      role="img"
+      aria-hidden="true"
+      shapeRendering="geometricPrecision"
+    >
+      <rect width="80" height="80" rx="14" fill="#FBF0DD" />
+
+      {modelId === 'cup' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="16,24 64,24 54,64 26,64" fill="#E06D43" />
+          <polygon points="16,24 64,24 50,34 30,34" fill="#FFF8EC" />
+          <polygon points="16,24 64,24 40,50" fill="#EB8258" />
+          <line x1="20" y1="24" x2="60" y2="24" stroke="#4F759B" strokeWidth="1.4" strokeDasharray="3 2.5" />
+          <polygon points="28,42 52,42 40,56" fill="#FFF8EC" opacity="0.28" stroke="none" />
+        </g>
+      )}
+
+      {modelId === 'heart' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="40,66 15,37 22,20 35,20 40,28" fill="#EC7FA9" />
+          <polygon points="40,66 65,37 58,20 45,20 40,28" fill="#DF6794" />
+          <polygon points="22,20 35,20 31,26 19,28" fill="#F5A7C4" />
+          <polygon points="45,20 58,20 61,28 49,26" fill="#F5A7C4" />
+          <line x1="40" y1="28" x2="40" y2="63" stroke="#FFF8EC" strokeWidth="1.3" strokeDasharray="3 2.5" />
+        </g>
+      )}
+
+      {modelId === 'boat' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="40,15 40,48 22,48" fill="#FFF8EC" />
+          <polygon points="40,15 58,48 40,48" fill="#F4E6CE" />
+          <polygon points="10,45 70,45 55,63 25,63" fill="#4F759B" />
+          <polygon points="10,45 40,49 25,63" fill="#638AB0" />
+          <polygon points="70,45 40,49 55,63" fill="#3F6285" />
+          <line x1="18" y1="68" x2="62" y2="68" stroke="#4F759B" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
+        </g>
+      )}
+
+      {modelId === 'kabuto' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="40,28 14,15 28,45" fill="#E8A838" />
+          <polygon points="40,28 66,15 52,45" fill="#D99426" />
+          <polygon points="40,19 16,52 64,52" fill="#4F759B" />
+          <polygon points="40,19 16,52 40,52" fill="#5D84AB" />
+          <polygon points="18,49 62,49 57,62 23,62" fill="#FFF8EC" />
+          <polygon points="21,54 59,54 57,62 23,62" fill="#C4532E" />
+        </g>
+      )}
+
+      {modelId === 'crane' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="33,44 13,20 45,38" fill="#F4E6CE" />
+          <polygon points="28,44 65,18 48,47" fill="#E06D43" />
+          <polygon points="31,42 46,42 42,60 28,53" fill="#D05C33" />
+          <polygon points="28,48 16,22 23,46" fill="#E06D43" />
+          <polygon points="16,22 10,25 18,27" fill="#E8A838" />
+          <polygon points="48,46 69,56 44,54" fill="#C4532E" />
+          <line x1="34" y1="42" x2="45" y2="52" stroke="#FFF8EC" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
+        </g>
+      )}
+
+      {modelId === 'shuriken' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="40,10 49,31 31,31" fill="#E06D43" />
+          <polygon points="40,70 31,49 49,49" fill="#E06D43" />
+          <polygon points="10,40 31,31 31,49" fill="#4F759B" />
+          <polygon points="70,40 49,49 49,31" fill="#4F759B" />
+          <rect x="31" y="31" width="18" height="18" fill="#FFF8EC" />
+          <polygon points="31,31 49,31 40,40" fill="#E06D43" />
+          <polygon points="49,49 31,49 40,40" fill="#E06D43" />
+          <polygon points="31,31 31,49 40,40" fill="#4F759B" />
+          <polygon points="49,49 49,31 40,40" fill="#4F759B" />
+        </g>
+      )}
+
+      {modelId === 'sonobe' && (
+        <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
+          <polygon points="40,15 64,28 40,41 16,28" fill="#E8A838" />
+          <line x1="40" y1="15" x2="40" y2="41" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <polygon points="16,28 40,41 40,66 16,53" fill="#E06D43" />
+          <line x1="16" y1="28" x2="40" y2="66" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <polygon points="40,41 64,28 64,53 40,66" fill="#4F759B" />
+          <line x1="64" y1="28" x2="40" y2="66" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
+        </g>
+      )}
+
+      {modelId === 'magicstar' && (
+        <g stroke="#3B281E" strokeWidth="1.4" strokeLinejoin="round">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+            const ang = (i * 45 * Math.PI) / 180;
+            const c = i % 2 === 0 ? '#E06D43' : '#669472';
+            const r1 = 16;
+            const r2 = 31;
+            const x0 = 40 + Math.cos(ang) * r1;
+            const y0 = 40 + Math.sin(ang) * r1;
+            const xTip = 40 + Math.cos(ang + 0.14) * r2;
+            const yTip = 40 + Math.sin(ang + 0.14) * r2;
+            const xL = 40 + Math.cos(ang - 0.34) * 23;
+            const yL = 40 + Math.sin(ang - 0.34) * 23;
+            const xR = 40 + Math.cos(ang + 0.34) * 23;
+            const yR = 40 + Math.sin(ang + 0.34) * 23;
+            return (
+              <polygon
+                key={i}
+                points={`${x0.toFixed(1)},${y0.toFixed(1)} ${xL.toFixed(1)},${yL.toFixed(1)} ${xTip.toFixed(1)},${yTip.toFixed(1)} ${xR.toFixed(1)},${yR.toFixed(1)}`}
+                fill={c}
+              />
+            );
+          })}
+          <circle cx="40" cy="40" r="10.5" fill="#FBF0DD" stroke="#3B281E" strokeWidth="1.4" />
+        </g>
+      )}
+    </svg>
+  );
+};

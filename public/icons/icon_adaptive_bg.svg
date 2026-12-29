@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" shape-rendering="geometricPrecision">
+  <defs>
+    <filter id="washi-bg-grain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" seed="17" result="noise"/>
+      <feColorMatrix type="matrix" in="noise" values="0 0 0 0 0.48 0 0 0 0 0.31 0 0 0 0 0.16 0.24 0 0 0 -0.06" result="warmGrain"/>
+    </filter>
+    <filter id="washi-bg-grain-cloud" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="2" seed="9" result="cloud"/>
+      <feColorMatrix type="matrix" in="cloud" values="0 0 0 0 0.56 0 0 0 0 0.38 0 0 0 0 0.20 0.15 0 0 0 -0.05" result="warmCloud"/>
+    </filter>
+  </defs>
+  <path d="M0,0h512v512h-512z" fill="#FBF0DD"/>
+  <path d="M512,0L512,512L0,512Z" fill="#F0DCBC" fill-opacity="0.62"/>
+  <path d="M0,512L512,0" fill="none" stroke="#D9BF99" stroke-opacity="0.32" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M0,512L512,0" fill="none" stroke="#FFFDF7" stroke-opacity="0.78" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36,68 Q52,60 66,72" fill="none" stroke="#C9AC85" stroke-opacity="0.46" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M184,38 Q198,46 216,39" fill="none" stroke="#FFFDF8" stroke-opacity="0.65" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M322,58 Q336,48 352,60" fill="none" stroke="#C9AC85" stroke-opacity="0.44" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M438,76 Q454,88 468,78" fill="none" stroke="#FFFDF8" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48,176 Q64,186 58,202" fill="none" stroke="#FFFDF8" stroke-opacity="0.6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M468,178 Q456,192 470,210" fill="none" stroke="#C9AC85" stroke-opacity="0.48" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M34,316 Q50,308 62,326" fill="none" stroke="#C9AC85" stroke-opacity="0.48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M444,326 Q462,316 474,334" fill="none" stroke="#FFFDF8" stroke-opacity="0.64" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M74,412 Q92,402 106,416" fill="none" stroke="#FFFDF8" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M148,456 Q164,448 178,462" fill="none" stroke="#C9AC85" stroke-opacity="0.46" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M242,474 Q262,464 278,476" fill="none" stroke="#FFFDF8" stroke-opacity="0.62" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M338,448 Q356,438 370,454" fill="none" stroke="#C9AC85" stroke-opacity="0.48" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M412,424 Q430,414 442,430" fill="none" stroke="#C9AC85" stroke-opacity="0.45" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M98,74 Q112,84 124,72" fill="none" stroke="#C9AC85" stroke-opacity="0.42" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M402,138 Q418,128 430,142" fill="none" stroke="#C9AC85" stroke-opacity="0.4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M48,378 Q62,368 70,384" fill="none" stroke="#C9AC85" stroke-opacity="0.44" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="512" height="512" filter="url(#washi-bg-grain-cloud)" opacity="0.58"/>
+  <rect width="512" height="512" filter="url(#washi-bg-grain)" opacity="0.48"/>
+</svg>

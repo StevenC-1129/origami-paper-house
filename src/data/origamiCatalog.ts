@@ -1,0 +1,1463 @@
+import { CRANE_STAGES, CRANE_STEPS, SYMBOL_DEMOS, SymbolDemoId } from './craneLessons';
+import { buildCraneScene, buildSymbolDemoScene, PaperScene } from '../engine/craneGeometry';
+import { buildFoxScene } from '../engine/foxGeometry';
+import {
+  buildCupScene,
+  buildHeartScene,
+  buildBoatScene,
+  buildKabutoScene,
+} from '../engine/classicModelsGeometry';
+import {
+  buildShurikenScene,
+  buildSonobeScene,
+  buildMagicStarScene,
+} from '../engine/modularModelsGeometry';
+
+export type OrigamiModelId =
+  | 'fox'
+  | 'cup'
+  | 'heart'
+  | 'boat'
+  | 'kabuto'
+  | 'crane'
+  | 'shuriken'
+  | 'sonobe'
+  | 'magicstar';
+
+export type DifficultyTier = 'easy' | 'medium' | 'hard' | 'modular';
+
+export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
+  'fox',
+  'cup',
+  'heart',
+  'boat',
+  'kabuto',
+  'crane',
+  'shuriken',
+  'sonobe',
+  'magicstar',
+];
+
+export function isOrigamiModelId(value: unknown): value is OrigamiModelId {
+  return (
+    typeof value === 'string' &&
+    (ORIGAMI_MODEL_ORDER as string[]).includes(value)
+  );
+}
+
+export const DIFFICULTY_META: Record<
+  DifficultyTier,
+  {
+    label: string;
+    shortLabel: string;
+    badgeBg: string;
+    badgeText: string;
+    badgeBorder: string;
+    stars: number;
+  }
+> = {
+  easy: {
+    label: '簡單',
+    shortLabel: '簡單',
+    badgeBg: '#EDF4EC',
+    badgeText: '#3A6343',
+    badgeBorder: '#BCD4B8',
+    stars: 1,
+  },
+  medium: {
+    label: '進階',
+    shortLabel: '進階',
+    badgeBg: '#FDF3DC',
+    badgeText: '#8A5612',
+    badgeBorder: '#E6C987',
+    stars: 2,
+  },
+  hard: {
+    label: '挑戰',
+    shortLabel: '挑戰',
+    badgeBg: '#FCECE2',
+    badgeText: '#A6421F',
+    badgeBorder: '#E5A98A',
+    stars: 3,
+  },
+  modular: {
+    label: '多張組合',
+    shortLabel: '組合',
+    badgeBg: '#EBF1F6',
+    badgeText: '#355473',
+    badgeBorder: '#B8CDE0',
+    stars: 3,
+  },
+};
+
+export interface WashiColorPreset {
+  id: string;
+  name: string;
+  hex: string;
+  desc: string;
+}
+
+export interface CreaseLine2D {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  kind: 'valley' | 'mountain' | 'existing';
+}
+
+export interface UnifiedStep {
+  globalIndex: number;
+  stageIndex: number;
+  localIndex: number;
+  chipLabel: string;
+  badge: string;
+  actionTitle: string;
+  prompt: string;
+  introPill: string;
+  mnemonic: string;
+  whyCard: string;
+  lookCue: string;
+  guideCue: string;
+  gentleRetryHint: string;
+  cpLines: CreaseLine2D[];
+}
+
+export interface UnifiedStage {
+  id: string;
+  index: number;
+  title: string;
+  shortTitle: string;
+  summary: string;
+  holdPill: string;
+  stepStart: number;
+  steps: UnifiedStep[];
+}
+
+export interface OrigamiModelSpec {
+  id: OrigamiModelId;
+  name: string;
+  shortName: string;
+  difficulty: DifficultyTier;
+  sheetCount: number;
+  sheetSummary: string;
+  totalSteps: number;
+  starsReward: number;
+  prepPill: string;
+  subtitle: string;
+  stages: UnifiedStage[];
+  steps: UnifiedStep[];
+}
+
+export const PLAN_A_WASHI_COLORS: WashiColorPreset[] = [
+  { id: 'terracotta', name: '陶橘紅', hex: '#E06D43', desc: '小狐狸預設和紙' },
+  { id: 'sakura', name: '櫻花粉', hex: '#EC7FA9', desc: '柔和粉嫩和紙' },
+  { id: 'slate', name: '霧靛藍', hex: '#4F759B', desc: '沉靜藍染和紙' },
+  { id: 'matcha', name: '青苔綠', hex: '#669472', desc: '溫潤草木綠' },
+  { id: 'honey', name: '蜂蜜黃', hex: '#E8A838', desc: '明亮暖陽黃' },
+];
+
+export const HOME_COPY = {
+  heroPaper: '紙材：1 張色紙・有色面朝下',
+  heroTitle: '今天摺一隻小狐狸！',
+  heroSub: '🔊 會念出每一步，雙手安心拿紙',
+  heroCta: '開始摺（4 步）›',
+  tipBar: '小提醒：邊角對齊再壓平 ✨',
+};
+
+type RawStep = Omit<UnifiedStep, 'globalIndex' | 'stageIndex' | 'localIndex'>;
+
+function buildStages(
+  stageDefs: Array<{
+    id: string;
+    title: string;
+    shortTitle: string;
+    summary: string;
+    holdPill: string;
+    steps: RawStep[];
+  }>
+): { stages: UnifiedStage[]; steps: UnifiedStep[] } {
+  let cursor = 0;
+  const stages: UnifiedStage[] = stageDefs.map((def, sIdx) => {
+    const stepStart = cursor;
+    const mappedSteps: UnifiedStep[] = def.steps.map((st, lIdx) => ({
+      ...st,
+      globalIndex: cursor++,
+      stageIndex: sIdx,
+      localIndex: lIdx,
+    }));
+    return {
+      id: def.id,
+      index: sIdx + 1,
+      title: def.title,
+      shortTitle: def.shortTitle,
+      summary: def.summary,
+      holdPill: def.holdPill,
+      stepStart,
+      steps: mappedSteps,
+    };
+  });
+  return { stages, steps: stages.flatMap((s) => s.steps) };
+}
+
+// ============================================================================
+// 1. 和紙小狐狸 (Easy · 1 sheet · 4 steps)
+// ============================================================================
+const FOX_DATA = buildStages([
+  {
+    id: 'fox-main',
+    title: '和紙小狐狸（4 步完成）',
+    shortTitle: '小狐狸',
+    summary: '用對角谷折與雙耳對稱折，4 步做出暖陽小狐狸。',
+    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    steps: [
+      {
+        chipLabel: '對角摺',
+        badge: '谷折',
+        actionTitle: '下角往上摺成大三角',
+        prompt: '把色紙擺成菱形，有色面朝下，下角往上對齊上角壓平。',
+        introPill: '目標：對角對齊成大三角形（谷折）',
+        mnemonic: '小提醒：角對角抱抱，變成一座小帳篷！',
+        whyCard: '橫向對角線是正方形的對稱軸，摺起來左右兩半面積完全相等。',
+        lookCue: '看下半部發亮的三角形與中央橫向霧藍虛線。',
+        guideCue: '順著蜂蜜黃箭頭，把下角往上摺到上角。',
+        gentleRetryHint: '輕輕往上拉，讓下角碰到上角喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '摺耳朵',
+        badge: '谷折',
+        actionTitle: '兩邊尖角往上摺出耳朵',
+        prompt: '保持大三角形平放，把左右兩隻尖角對稱往上斜摺，做出小狐狸尖耳。',
+        introPill: '目標：對稱折出左右尖尖狐狸耳',
+        mnemonic: '小提醒：左邊一隻耳、右邊一隻耳，從中間點斜斜往上！',
+        whyCard: '兩條耳折線都從底邊中點出發、左右鏡像對稱，耳朵才會一樣高。',
+        lookCue: '看從底邊中間往左上與右上延伸的兩條霧藍虛線。',
+        guideCue: '順著兩條蜂蜜黃箭頭，把左右兩角同時往上斜摺。',
+        gentleRetryHint: '可以拖動下方進度拉桿，看清楚兩隻耳朵怎麼翻上來喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 27, y2: 33, kind: 'valley' },
+          { x1: 50, y1: 50, x2: 73, y2: 33, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '翻面',
+        badge: '翻面',
+        actionTitle: '整張翻到正面整理臉型',
+        prompt: '像翻書一樣，把整張小狐狸左右翻過來，露出平滑可愛的雙色臉龐！',
+        introPill: '目標：翻過來露出雙色小狐狸臉',
+        mnemonic: '小提醒：翻個身笑嘻嘻，小狐狸出現囉！',
+        whyCard: '雙面色紙翻面後，立體耳尖與臉頰會自然產生橘白雙色對比。',
+        lookCue: '看橫跨中間的蜂蜜黃雙向翻面箭頭。',
+        guideCue: '左右輕翻整張色紙到平滑那一面。',
+        gentleRetryHint: '輕輕往右滑動就能幫小狐狸翻面喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 27, y2: 33, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 73, y2: 33, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '完成臉',
+        badge: '畫臉',
+        actionTitle: '加上眼睛與小黑鼻',
+        prompt: '點上兩隻圓眼睛和三角形小鼻子，完成你的雙面和紙小狐狸！',
+        introPill: '目標：可愛和紙小狐狸完成囉！',
+        mnemonic: '小提醒：摺好作品最開心，拍張照收進作品櫃！',
+        whyCard: '利用三個三角形與中線壓痕，就能表現生動的幾何動物臉譜。',
+        lookCue: '左右眼睛距離中線一樣寬就會很可愛。',
+        guideCue: '按「下一步」或「拍照收藏」留念吧！',
+        gentleRetryHint: '再輕推一下就完成可愛的小狐狸囉 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 27, y2: 33, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 73, y2: 33, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 2. 小紙杯 (Easy · 1 sheet · 5 steps)
+// ============================================================================
+const CUP_DATA = buildStages([
+  {
+    id: 'cup-main',
+    title: '小紙杯（5 步完成）',
+    shortTitle: '小紙杯',
+    summary: '學會交叉斜角互鎖的技巧，做出能立起來的小紙杯。',
+    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    steps: [
+      {
+        chipLabel: '對角摺',
+        badge: '谷折',
+        actionTitle: '下角往上摺成大三角',
+        prompt: '菱形擺放、有色面朝下，把下角往上對齊上角壓平。',
+        introPill: '目標：摺出大三角形杯身底稿',
+        mnemonic: '小提醒：尖角對尖角，底邊摸起來要平平的！',
+        whyCard: '對角摺出雙層三角形，能讓之後的紙杯壁更有厚度與支撐力。',
+        lookCue: '看中央橫向霧藍虛線。',
+        guideCue: '把下角往蜂蜜黃箭頭方向摺到頂點。',
+        gentleRetryHint: '輕輕往上拉到上尖角就好 ✨',
+        cpLines: [{ x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' }],
+      },
+      {
+        chipLabel: '右角斜摺',
+        badge: '谷折',
+        actionTitle: '右角往左邊斜邊摺過去',
+        prompt: '把右邊尖角跨過中間，尖端貼在左邊斜邊上，讓上緣保持水平。',
+        introPill: '目標：右尖角貼齊左斜邊',
+        mnemonic: '小提醒：拉出一條平平的杯口線！',
+        whyCard: '水平的上邊緣決定紙杯開口是否端正平穩。',
+        lookCue: '看右側斜斜的霧藍虛線與左側目標框。',
+        guideCue: '往左上方拉動右尖角，對齊左邊斜邊。',
+        gentleRetryHint: '試著往左上方輕拉一下喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 57, y1: 50, x2: 65, y2: 25, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '左角斜摺',
+        badge: '谷折',
+        actionTitle: '左角往右邊斜邊疊過去',
+        prompt: '把左邊尖角也跨過中間，疊在右邊斜邊上，尖端正好碰在對面角。',
+        introPill: '目標：左右兩側交叉對稱',
+        mnemonic: '小提醒：兩邊交叉抱緊緊，杯身才不會散開！',
+        whyCard: '左右互相交疊形成等腰梯形，是傳統紙杯最穩固的幾何鎖定結構。',
+        lookCue: '看左側霧藍虛線與右邊目標位置。',
+        guideCue: '順著箭頭把左尖角往右上方斜摺壓平。',
+        gentleRetryHint: '往右上方拉到對面邊緣喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 57, y1: 50, x2: 65, y2: 25, kind: 'existing' },
+          { x1: 43, y1: 50, x2: 35, y2: 25, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '折杯口',
+        badge: '谷折',
+        actionTitle: '前後頂端小三角往下翻',
+        prompt: '頂端有兩層小三角，前面那層往前翻下，後面那層往後翻下卡好。',
+        introPill: '目標：前後杯口邊緣反折固定',
+        mnemonic: '小提醒：一片往前蓋、一片往後蓋，杯口圓圓好安全！',
+        whyCard: '把上尖角反折塞住交疊的斜翼，就像卡榫一樣固定杯口形狀。',
+        lookCue: '看杯口橫向的霧藍虛線。',
+        guideCue: '順著箭頭把上方兩片三角形分別往前後翻下來。',
+        gentleRetryHint: '輕輕往下推到前緣線就能卡住喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 57, y1: 50, x2: 65, y2: 25, kind: 'existing' },
+          { x1: 43, y1: 50, x2: 35, y2: 25, kind: 'existing' },
+          { x1: 31, y1: 28, x2: 69, y2: 28, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '撐開杯身',
+        badge: '完成',
+        actionTitle: '輕輕撐開變成小紙杯',
+        prompt: '用手指從上方輕輕撐開杯口，再壓一下底部，小紙杯完成啦！',
+        introPill: '目標：立體小紙杯完成囉！',
+        mnemonic: '小提醒：可以拿來裝小迴紋針或紙星星喔 ✨',
+        whyCard: '撐開後雙層紙面形成四角柱錐形，能平穩擺在桌面上。',
+        lookCue: '觀察杯口內部露出的和紙奶油白襯層。',
+        guideCue: '拖動轉動畫面，從上面看看撐開的杯口吧！',
+        gentleRetryHint: '再輕拉一點點，杯口就會打開囉 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 57, y1: 50, x2: 65, y2: 25, kind: 'existing' },
+          { x1: 43, y1: 50, x2: 35, y2: 25, kind: 'existing' },
+          { x1: 31, y1: 28, x2: 69, y2: 28, kind: 'mountain' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 3. 立體愛心 (Easy · 1 sheet · 6 steps)
+// ============================================================================
+const HEART_DATA = buildStages([
+  {
+    id: 'heart-main',
+    title: '立體愛心（6 步完成）',
+    shortTitle: '立體愛心',
+    summary: '先做出十字中心參考線，再折出圓潤飽滿的小愛心。',
+    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    steps: [
+      {
+        chipLabel: '十字壓痕',
+        badge: '預摺',
+        actionTitle: '兩條對角對折再打開',
+        prompt: '菱形擺放、有色面朝下，上下對角和左右對角各對折壓平後打開。',
+        introPill: '目標：找到正方形最中間的十字點',
+        mnemonic: '小提醒：摺一下、打開來，出現一個小叉叉！',
+        whyCard: '十字對角折痕交會點正是幾何中心，幫後面所有折線精準對位。',
+        lookCue: '看水平與垂直兩條霧藍虛線。',
+        guideCue: '上下對摺壓出折痕後再展開。',
+        gentleRetryHint: '輕輕壓出中間的十字折痕吧 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '上角摺中',
+        badge: '谷折',
+        actionTitle: '上角往下摺到中心點',
+        prompt: '把最上面的尖角往下摺，尖端剛好碰在中間的十字交叉點上。',
+        introPill: '目標：上尖角精準對齊中心點',
+        mnemonic: '小提醒：上角低下頭，親親正中間！',
+        whyCard: '這個頂折把愛心的凹槽高度先定出來，左右兩翼才好對齊。',
+        lookCue: '看上半部的霧藍虛線和正中央的目標三角。',
+        guideCue: '順著箭頭把上角往下拉到正中間。',
+        gentleRetryHint: '對準十字交點輕輕壓平喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '下角摺上',
+        badge: '谷折',
+        actionTitle: '下角往上摺到最上緣',
+        prompt: '把最下面的尖角一路往上摺，尖端剛好貼齊剛剛摺出來的上平邊。',
+        introPill: '目標：下尖角碰到最上面平邊',
+        mnemonic: '小提醒：下角長高高，摸到最上面的屋頂！',
+        whyCard: '大幅度往上反摺會形成愛心背面平滑的雙層底面。',
+        lookCue: '看偏下方長長的霧藍橫線。',
+        guideCue: '沿著蜂蜜黃箭頭把下角拉到最上邊緣。',
+        gentleRetryHint: '往上拉到底，碰到上邊緣就好 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 20, y1: 60, x2: 80, y2: 60, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '摺兩翼',
+        badge: '谷折',
+        actionTitle: '左右下斜邊往中線摺上',
+        prompt: '沿著中間線，把左右兩側斜斜往上摺上去，愛心的輪廓出現囉！',
+        introPill: '目標：對稱折出左右兩片愛心瓣',
+        mnemonic: '小提醒：兩邊像蝴蝶翅膀一樣往上收！',
+        whyCard: '左右兩瓣共用中央直線，只要對準同一點就能折出漂亮的心形弧線。',
+        lookCue: '看底部往左上與右上展開的兩條霧藍斜線。',
+        guideCue: '順著兩條箭頭把左右翼同時往上折起。',
+        gentleRetryHint: '輕輕把左右兩翼往上靠攏吧 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 75, x2: 26, y2: 46, kind: 'valley' },
+          { x1: 50, y1: 75, x2: 74, y2: 46, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '修圓角',
+        badge: '山折',
+        actionTitle: '上方與兩側尖角往後摺',
+        prompt: '把愛心最上面的兩個小尖角與左右兩側突出的尖點，往背面輕輕折進去。',
+        introPill: '目標：把尖尖角藏到背面變圓潤',
+        mnemonic: '小提醒：藏起小尖角，愛心變圓圓軟軟的！',
+        whyCard: '用四個小小的山折取代銳角，就能用直紙邊摺出接近曲線的愛心。',
+        lookCue: '看上方與左右四條深陶紅山折點劃線。',
+        guideCue: '把四個小尖角往背面（山折）折進去藏好。',
+        gentleRetryHint: '慢慢把角角往背後摺一點點就好 ✨',
+        cpLines: [
+          { x1: 50, y1: 75, x2: 26, y2: 46, kind: 'existing' },
+          { x1: 50, y1: 75, x2: 74, y2: 46, kind: 'existing' },
+          { x1: 28, y1: 26, x2: 44, y2: 26, kind: 'mountain' },
+          { x1: 56, y1: 26, x2: 72, y2: 26, kind: 'mountain' },
+          { x1: 24, y1: 36, x2: 24, y2: 54, kind: 'mountain' },
+          { x1: 76, y1: 36, x2: 76, y2: 54, kind: 'mountain' },
+        ],
+      },
+      {
+        chipLabel: '翻面完成',
+        badge: '翻面',
+        actionTitle: '翻到正面欣賞愛心',
+        prompt: '把整顆愛心左右翻到正面，平滑可愛的立體愛心就完成囉！',
+        introPill: '目標：圓潤立體愛心完成囉！',
+        mnemonic: '小提醒：可以寫一句小祝福夾在裡面送給家人 ✨',
+        whyCard: '所有收邊和卡榫都在背面，正面自然呈現乾淨簡潔的色紙質感。',
+        lookCue: '看橫跨畫面的雙向翻面箭頭。',
+        guideCue: '左右輕翻整張色紙到正面。',
+        gentleRetryHint: '翻過來看看超可愛的愛心吧 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 28, y1: 26, x2: 44, y2: 26, kind: 'existing' },
+          { x1: 56, y1: 26, x2: 72, y2: 26, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 4. 經典小帆船 (Medium · 1 sheet · 7 steps)
+// ============================================================================
+const BOAT_DATA = buildStages([
+  {
+    id: 'boat-main',
+    title: '經典小帆船（7 步完成）',
+    shortTitle: '小帆船',
+    summary: '先做出小帽子造型，再撐開變形拉出一艘立體小帆船！',
+    holdPill: '紙材：1 張正方形或長方形色紙',
+    steps: [
+      {
+        chipLabel: '上下對摺',
+        badge: '谷折',
+        actionTitle: '上邊往下對摺成一半',
+        prompt: '把色紙平放，上邊往下對齊下邊壓平，變成雙層長方形。',
+        introPill: '目標：開口朝下對齊壓平',
+        mnemonic: '小提醒：打開的那一邊要朝向自己喔！',
+        whyCard: '把開口留在地部，後面翻起船緣時才會有兩片獨立的帽簷可以摺。',
+        lookCue: '看中央橫向霧藍虛線。',
+        guideCue: '把上邊往蜂蜜黃箭頭方向摺到下邊。',
+        gentleRetryHint: '讓上下兩邊對整齊再壓平 ✨',
+        cpLines: [{ x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' }],
+      },
+      {
+        chipLabel: '屋頂三角',
+        badge: '谷折',
+        actionTitle: '左右上角往中間斜摺',
+        prompt: '把左上角和右上角都往下摺到中央線，變成尖尖的小屋頂。',
+        introPill: '目標：摺出對稱的屋頂三角形',
+        mnemonic: '小提醒：兩邊靠攏不重疊，中間留一條直線！',
+        whyCard: '中央兩斜邊密合能讓船帆的桅杆直直挺立不歪斜。',
+        lookCue: '看從上方中點往左右斜出的霧藍虛線。',
+        guideCue: '順著兩條箭頭同時往中央線摺下來。',
+        gentleRetryHint: '左右角都往中間靠齊喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 18, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 82, y2: 50, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '摺起帽簷',
+        badge: '谷折',
+        actionTitle: '前後下邊長條往上翻',
+        prompt: '底部留著兩片長條邊緣，前面一片往上摺、後面一片翻到背後往上摺。',
+        introPill: '目標：摺出對稱的前後船緣',
+        mnemonic: '小提醒：前面摺上去、後面也摺上去，變一頂小帽子！',
+        whyCard: '前後反折的雙層帽簷就是小帆船兩側又厚又穩的船幫。',
+        lookCue: '看下方橫跨整寬的霧藍虛線。',
+        guideCue: '把下方開口處的長條往上蓋住屋頂下緣。',
+        gentleRetryHint: '先摺前面那一片，再翻面摺後面那一片 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 18, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 82, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 68, x2: 90, y2: 68, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '藏起小角',
+        badge: '山折',
+        actionTitle: '左右突出小角往後摺進',
+        prompt: '把帽簷左右突出來的小尖角折向另一面藏好，變成整齊的紙帽。',
+        introPill: '目標：收邊扣緊帽簷不彈開',
+        mnemonic: '小提醒：四個小角往裡抱，紙帽變得超牢固！',
+        whyCard: '角落反摺互鎖能鎖住前後帽簷，讓下一步撐開時不會鬆脫。',
+        lookCue: '看左右兩邊短短的深陶紅山折線。',
+        guideCue: '把突出的尖角順著邊線往後摺進去。',
+        gentleRetryHint: '輕輕把左右尖角往背後收好喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 68, x2: 90, y2: 68, kind: 'existing' },
+          { x1: 20, y1: 62, x2: 20, y2: 78, kind: 'mountain' },
+          { x1: 80, y1: 62, x2: 80, y2: 78, kind: 'mountain' },
+        ],
+      },
+      {
+        chipLabel: '撐開壓菱',
+        badge: '撐平',
+        actionTitle: '打開帽底壓成正方形菱形',
+        prompt: '伸手打開帽子底部的口袋，把左右兩尖拉近碰一起，輕輕壓成菱形！',
+        introPill: '目標：紙帽神奇變身成小菱形',
+        mnemonic: '小提醒：拉開底部再壓平，三角形魔法變菱形！',
+        whyCard: '這是摺紙經典的 90° 轉向變形，把原本水平摺線轉成對角骨架。',
+        lookCue: '看往左右拉開的蜂蜜黃雙向箭頭。',
+        guideCue: '慢慢拖動拉桿，觀察帽子怎麼撐開壓平變菱形。',
+        gentleRetryHint: '慢慢拉開底部就會變成正方形囉 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '下尖摺上',
+        badge: '谷折',
+        actionTitle: '前後下方尖角往上對齊',
+        prompt: '把菱形前面那層的下尖角往上摺齊上尖角，背面那層也同樣往上摺。',
+        introPill: '目標：摺回小巧厚實的三角形',
+        mnemonic: '小提醒：前面親上去、後面也親上去！',
+        whyCard: '雙層對稱再收攏一次，中間藏著的白色尖角就會變成挺拔的船帆。',
+        lookCue: '看菱形中央的橫向霧藍虛線。',
+        guideCue: '沿著蜂蜜黃箭頭把下尖角往上折到頂點。',
+        gentleRetryHint: '尖端碰到最上面的角就對囉 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '拉開帆船',
+        badge: '完成',
+        actionTitle: '拉開左右兩尖變成小帆船',
+        prompt: '抓緊上方左右兩片小尖角，輕輕往兩側拉開，中間白帆就挺立起來囉！',
+        introPill: '目標：經典立體小帆船出航囉！',
+        mnemonic: '小提醒：整理一下船底，就能穩穩停在桌上乘風破浪 ✨',
+        whyCard: '往兩側拉開時外層展開成船體，被夾在中央的三角形自然挺立成為船帆。',
+        lookCue: '看左右兩側向外拉開的蜂蜜黃箭頭。',
+        guideCue: '拉動進度拉桿或轉動畫面，看看搖晃的小帆船！',
+        gentleRetryHint: '往兩邊輕輕一拉，白帆就會出現 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 5. 武士頭盔 (Medium · 1 sheet · 8 steps)
+// ============================================================================
+const KABUTO_DATA = buildStages([
+  {
+    id: 'kabuto-main',
+    title: '武士頭盔（8 步完成）',
+    shortTitle: '武士頭盔',
+    summary: '運用對角基準線與雙角翻折，摺出威風又立體的經典頭盔。',
+    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    steps: [
+      {
+        chipLabel: '對角摺',
+        badge: '谷折',
+        actionTitle: '上角往下摺成倒三角',
+        prompt: '菱形擺放、有色面朝下，把最上面的尖角往下摺到下角壓平。',
+        introPill: '目標：平邊朝上的大倒三角形',
+        mnemonic: '小提醒：平平的邊放在上面，尖角朝向自己！',
+        whyCard: '倒三角形擺放能直接從上緣中央折出帥氣的雙角。',
+        lookCue: '看中央橫向霧藍虛線。',
+        guideCue: '把上尖角順著箭頭往下對齊下尖角。',
+        gentleRetryHint: '上角拉到底邊尖角就可以囉 ✨',
+        cpLines: [{ x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' }],
+      },
+      {
+        chipLabel: '摺成菱形',
+        badge: '谷折',
+        actionTitle: '左右上角往下摺到下尖',
+        prompt: '把左右兩個上角沿著中央線往下對稱摺，會變成一個整齊的菱形。',
+        introPill: '目標：左右兩邊尖端都在最下方',
+        mnemonic: '小提醒：左邊折下來、右邊折下來，變成小鑽石！',
+        whyCard: '兩片摺下的三角形正是後面頭盔前額帥氣的雙角原料。',
+        lookCue: '看從頂邊中點斜向左右邊的霧藍虛線。',
+        guideCue: '沿著兩條蜂蜜黃箭頭把左右角同時折下來。',
+        gentleRetryHint: '兩邊角角都往下碰到最底尖喔 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 26, y2: 46, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 74, y2: 46, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '雙角上翻',
+        badge: '谷折',
+        actionTitle: '前面兩片下尖翻回頂點',
+        prompt: '抓起最下方開口的兩片前層三角，各自往頂點摺上去。',
+        introPill: '目標：兩片前層重新指向上方',
+        mnemonic: '小提醒：雙尖往上翻，準備變出頭盔角！',
+        whyCard: '原本向下的角再反折向上，可以產生足夠的雙層厚度撐住頭盔角。',
+        lookCue: '看菱形兩側斜向頂點的霧藍虛線。',
+        guideCue: '順著箭頭把底部兩片前層翻回最上方。',
+        gentleRetryHint: '只抓前面那一層往上折就好 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 26, y2: 46, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 74, y2: 46, kind: 'existing' },
+          { x1: 26, y1: 46, x2: 50, y2: 10, kind: 'valley' },
+          { x1: 74, y1: 46, x2: 50, y2: 10, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '展開雙角',
+        badge: '谷折',
+        actionTitle: '兩片角往外斜翻展開',
+        prompt: '把剛剛翻上去的兩片三角形，左右對稱地斜斜往外翻出帥氣弧度。',
+        introPill: '目標：帥氣對稱的頭盔雙角！',
+        mnemonic: '小提醒：兩邊角度一樣大，頭盔雙角超威風！',
+        whyCard: '外斜摺的角度決定雙角的展幅，從 30° 到 45° 最穩定挺立。',
+        lookCue: '看額頭兩側斜斜展開的霧藍虛線。',
+        guideCue: '順著兩條箭頭把雙角往左右外斜方拉開壓平。',
+        gentleRetryHint: '兩隻角對稱往外張開就對了 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 26, y2: 46, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 74, y2: 46, kind: 'existing' },
+          { x1: 30, y1: 32, x2: 48, y2: 18, kind: 'valley' },
+          { x1: 70, y1: 32, x2: 52, y2: 18, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '帽緣上折',
+        badge: '谷折',
+        actionTitle: '前層下尖往上摺留窄邊',
+        prompt: '底下有兩層下尖角，先把前面那一層往上摺，尖端略高於底緣即可。',
+        introPill: '目標：摺出頭盔寬版前帽簷',
+        mnemonic: '小提醒：不要折到底，留一點空間更立體！',
+        whyCard: '分段上折會形成厚實的護額眉線，增加帽體前緣的立體感。',
+        lookCue: '看下半部橫向霧藍虛線。',
+        guideCue: '沿著蜂蜜黃箭頭把前層底尖往上折。',
+        gentleRetryHint: '輕輕往上推到中段位置 ✨',
+        cpLines: [
+          { x1: 24, y1: 68, x2: 76, y2: 68, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '再折護額',
+        badge: '谷折',
+        actionTitle: '帽簷下邊再往上一摺',
+        prompt: '沿著剛才形成的下邊，再往上面翻折一次，變成帥氣的有色護額帶！',
+        introPill: '目標：有色護額橫帶完成',
+        mnemonic: '小提醒：再摺一次露出正面顏色，超好看！',
+        whyCard: '二次上折同時藏起白邊並露出雙面色紙的正面色塊，層次更鮮明。',
+        lookCue: '看護額帶下緣的霧藍虛線。',
+        guideCue: '順著箭頭再把下緣往上翻折壓平。',
+        gentleRetryHint: '把白色帽簷再對折一次上去喔 ✨',
+        cpLines: [
+          { x1: 24, y1: 68, x2: 76, y2: 68, kind: 'existing' },
+          { x1: 26, y1: 58, x2: 74, y2: 58, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '後片塞入',
+        badge: '山折',
+        actionTitle: '後方三角形往內反折',
+        prompt: '轉到背面，把剩下的後面那片三角形往帽身內側折進去收齊。',
+        introPill: '目標：收齊後緣方便站立',
+        mnemonic: '小提醒：把後面小尾巴摺進口袋裡收好！',
+        whyCard: '把後片收進內部能固定帽子圓環，讓頭盔不容易鬆散打開。',
+        lookCue: '看背面橫向的深陶紅山折點劃線。',
+        guideCue: '沿著箭頭把後面三角形往上折入內側。',
+        gentleRetryHint: '可以拖動畫面轉到背面看清楚怎麼塞喔 ✨',
+        cpLines: [
+          { x1: 26, y1: 58, x2: 74, y2: 58, kind: 'existing' },
+          { x1: 26, y1: 66, x2: 74, y2: 66, kind: 'mountain' },
+        ],
+      },
+      {
+        chipLabel: '撐開完成',
+        badge: '完成',
+        actionTitle: '輕輕撐開立體武士頭盔',
+        prompt: '從底部輕輕撐開帽身，帥氣的立體武士頭盔完成囉！',
+        introPill: '目標：帥氣武士頭盔完成囉！',
+        mnemonic: '小提醒：用大張色紙摺的話，還能當派對造型帽 ✨',
+        whyCard: '前雙層護額與內收後片構成圓拱頂部，能自然保持立體弧度。',
+        lookCue: '轉動 3D 畫面欣賞頭盔雙角與立體帽身。',
+        guideCue: '按「拍照收藏」幫頭盔留下一張紀念照吧！',
+        gentleRetryHint: '輕輕撐開底部就會變立體囉 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 26, y1: 58, x2: 74, y2: 58, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 6. 經典千紙鶴 (Hard · 1 sheet · 6 stages, 20 steps)
+// ============================================================================
+const CRANE_WHY_BY_STAGE: string[] = [
+  '橫、直、對角四條中線都交會於正方形中心，是後續「方型基本型」的對稱骨架。',
+  '方型基本型屬於剛性摺紙，8 個等腰直角三角形在收合時面積與邊長皆保持不變。',
+  '風箏形預摺會確定花瓣摺的 22.5° 折線比例（√2 − 1），讓長菱形準確對齊。',
+  '花瓣摺把原本外露的四片邊緣向內收攏，正反對稱後形成上下開岔的鶴基本型。',
+  '將下肢左右斜邊再次二等分內折，可大幅提高頸部與尾巴的細長比例與支撐力。',
+  '內翻摺（Inside Reverse Fold）把紙層反折進夾層中，產生能立體挺起的角度。',
+];
+
+function getCraneCpLines(stageIndex: number): CreaseLine2D[] {
+  const base: CreaseLine2D[] = [
+    { x1: 10, y1: 50, x2: 90, y2: 50, kind: stageIndex === 0 ? 'valley' : 'existing' },
+    { x1: 50, y1: 10, x2: 50, y2: 90, kind: stageIndex === 0 ? 'valley' : 'existing' },
+  ];
+  if (stageIndex >= 0) {
+    base.push(
+      { x1: 10, y1: 10, x2: 90, y2: 90, kind: stageIndex <= 1 ? 'mountain' : 'existing' },
+      { x1: 90, y1: 10, x2: 10, y2: 90, kind: stageIndex <= 1 ? 'mountain' : 'existing' }
+    );
+  }
+  if (stageIndex >= 2) {
+    base.push(
+      { x1: 50, y1: 10, x2: 26, y2: 50, kind: stageIndex === 2 ? 'valley' : 'existing' },
+      { x1: 50, y1: 10, x2: 74, y2: 50, kind: stageIndex === 2 ? 'valley' : 'existing' },
+      { x1: 26, y1: 50, x2: 74, y2: 50, kind: stageIndex === 3 ? 'valley' : 'existing' }
+    );
+  }
+  if (stageIndex >= 4) {
+    base.push(
+      { x1: 50, y1: 90, x2: 34, y2: 46, kind: stageIndex === 4 ? 'valley' : 'existing' },
+      { x1: 50, y1: 90, x2: 66, y2: 46, kind: stageIndex === 4 ? 'valley' : 'existing' }
+    );
+  }
+  if (stageIndex >= 5) {
+    base.push(
+      { x1: 30, y1: 72, x2: 18, y2: 88, kind: 'mountain' },
+      { x1: 70, y1: 72, x2: 82, y2: 88, kind: 'mountain' }
+    );
+  }
+  return base;
+}
+
+const UNIFIED_CRANE_STAGES: UnifiedStage[] = CRANE_STAGES.map((st, sIdx) => ({
+  id: st.id,
+  index: st.index,
+  title: st.title,
+  shortTitle: st.shortTitle,
+  summary: st.summary,
+  holdPill: st.holdPill,
+  stepStart: st.stepStart,
+  steps: st.steps.map((s) => ({
+    globalIndex: s.globalIndex,
+    stageIndex: s.stageIndex,
+    localIndex: s.localIndex,
+    chipLabel: s.chipLabel,
+    badge: s.badge.replace('摺', '折'),
+    actionTitle: s.actionTitle,
+    prompt: `${s.actionSubtitle}（${s.badge.replace('摺', '折')}）。`,
+    introPill: s.introPill.replace(/^🎯\s*/, '').replace(/綠虛線/g, '霧藍虛線'),
+    mnemonic: s.mnemonic.replace(/^口訣：/, '小提醒：'),
+    whyCard: CRANE_WHY_BY_STAGE[sIdx] || CRANE_WHY_BY_STAGE[0],
+    lookCue: s.lookCue.replace(/^👀\s*/, '').replace(/藍色虛線/g, '霧藍虛線'),
+    guideCue: s.guideCue
+      .replace(/^🧭\s*/, '')
+      .replace(/藍色箭頭/g, '蜂蜜黃箭頭')
+      .replace(/藍色虛線/g, '霧藍虛線'),
+    gentleRetryHint: '沒關係，輕輕往蜂蜜黃箭頭方向拉試試看 ✨',
+    cpLines: getCraneCpLines(sIdx),
+  })),
+}));
+
+const UNIFIED_CRANE_STEPS: UnifiedStep[] = UNIFIED_CRANE_STAGES.flatMap((s) => s.steps);
+
+// ============================================================================
+// 7. 雙色忍者飛鏢 (Modular · 2 sheets · 2 stages, 7 steps)
+// ============================================================================
+const SHURIKEN_DATA = buildStages([
+  {
+    id: 'shuriken-units',
+    title: '第一段：摺兩片互鎖零件',
+    shortTitle: '摺零件',
+    summary: '準備兩張不同顏色的正方形色紙，摺出左右對稱的 Z 字形零件。',
+    holdPill: '紙材：2 張同尺寸色紙（建議雙色搭配）',
+    steps: [
+      {
+        chipLabel: '對摺長條',
+        badge: '谷折',
+        actionTitle: '兩張色紙各自對摺成長條',
+        prompt: '拿出兩張不同顏色的色紙，分別左右對摺再對摺，做成兩條細長紙條。',
+        introPill: '目標：兩張色紙各摺成寬度相同的長條',
+        mnemonic: '小提醒：兩張紙條要摺得一樣寬，組起來才會緊密！',
+        whyCard: '多張組合摺紙的第一原則是「單元尺寸一致」，讓接縫能夠緊緊咬合。',
+        lookCue: '看兩條直向霧藍虛線，兩張色紙一起動手摺。',
+        guideCue: '把右半邊往左摺齊左邊緣壓平。',
+        gentleRetryHint: '可以先把一張摺好，再照著摺第二張 ✨',
+        cpLines: [
+          { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
+          { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '找中點線',
+        badge: '預摺',
+        actionTitle: '兩條長紙各自上下對折壓痕',
+        prompt: '把兩條長紙上下對折壓出中間橫線，再輕輕展開。',
+        introPill: '目標：標出兩條紙條的正中間線',
+        mnemonic: '小提醒：摺一下再打開，中間就有參考線囉！',
+        whyCard: '中心橫線能確保之後的兩隻手臂方向剛好彼此反轉 180°。',
+        lookCue: '看兩條紙條正中央的霧藍橫線。',
+        guideCue: '上下對齊壓出清楚的中線後展開。',
+        gentleRetryHint: '輕輕壓一下折痕，打開就能看清楚囉 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 20, y1: 50, x2: 80, y2: 50, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '摺相反臂',
+        badge: '谷折',
+        actionTitle: '兩條各自摺成鏡像 Z 形',
+        prompt: '第一張上半往右、下半往左折；第二張剛好相反，上半往左、下半往右折！',
+        introPill: '目標：兩張摺成互為鏡像的形狀',
+        mnemonic: '小提醒：一張向左彎、一張向右彎，像在照鏡子！',
+        whyCard: '這是最關鍵的一步：只有互為鏡像的 Z 字零件才能十字交錯扣住。',
+        lookCue: '比較左右兩張不同顏色紙條的方向箭頭。',
+        guideCue: '沿著各自箭頭把兩端直角往相反方向摺出去。',
+        gentleRetryHint: '把兩張排在桌上對比，長得剛好相反就對囉 ✨',
+        cpLines: [
+          { x1: 28, y1: 50, x2: 72, y2: 50, kind: 'existing' },
+          { x1: 28, y1: 50, x2: 72, y2: 28, kind: 'valley' },
+          { x1: 28, y1: 50, x2: 72, y2: 72, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '斜角折尖',
+        badge: '谷折',
+        actionTitle: '把四個尾巴都折成尖刀角',
+        prompt: '把兩張零件上下各突出的長條，沿著斜線折出銳利的三角形刀刃。',
+        introPill: '目標：完成四個尖尖飛鏢刀刃',
+        mnemonic: '小提醒：尖角對準直邊，每個刀尖都會一樣利落！',
+        whyCard: '斜折 45° 會把長方形端點收成等腰直角三角形，剛好卡進中央正方形口袋。',
+        lookCue: '看兩片零件上方的霧藍斜折線。',
+        guideCue: '順著箭頭把上下兩端的角斜斜摺起來。',
+        gentleRetryHint: '慢一點把斜邊壓平，角就會很漂亮 ✨',
+        cpLines: [
+          { x1: 26, y1: 22, x2: 74, y2: 38, kind: 'valley' },
+          { x1: 26, y1: 78, x2: 74, y2: 62, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '摺成Z塊',
+        badge: '谷折',
+        actionTitle: '把兩個尖角往中央方塊摺',
+        prompt: '把每片零件的尖角往中心正方形摺進去壓出折痕，兩組零件都準備好囉！',
+        introPill: '目標：兩片立體雙色零件準備完畢',
+        mnemonic: '小提醒：先預壓一下，等等插口袋會超順手！',
+        whyCard: '預先折過三角舌片，組裝時可以輕鬆滑入另一片零件的口袋內。',
+        lookCue: '看中央正方形旁的斜向霧藍折線。',
+        guideCue: '把上下尖角各自往中間摺壓一下。',
+        gentleRetryHint: '壓好兩個零件就準備進組裝段囉 ✨',
+        cpLines: [
+          { x1: 28, y1: 28, x2: 72, y2: 72, kind: 'valley' },
+          { x1: 72, y1: 28, x2: 28, y2: 72, kind: 'valley' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'shuriken-assemble',
+    title: '第二段：十字交錯嵌合',
+    shortTitle: '十字組裝',
+    summary: '不用一滴膠水，把兩片互鎖零件插進對方的口袋裡！',
+    holdPill: '紙材：2 片剛才摺好的互鎖零件',
+    steps: [
+      {
+        chipLabel: '十字疊合',
+        badge: '組裝',
+        actionTitle: '把兩片零件轉成十字疊好',
+        prompt: '一張平放、另一張轉 90° 疊在上面，把兩片三角舌片塞進下方口袋。',
+        introPill: '目標：十字對齊插入第一面口袋',
+        mnemonic: '小提醒：一片直放、一片橫放，角角滑進口袋裡！',
+        whyCard: '正交（90°）交錯讓兩張紙的摩擦力互相牽制，形成免膠水結構。',
+        lookCue: '看兩片不同顏色的零件往中心靠攏的箭頭。',
+        guideCue: '拖動拉桿觀看兩片零件怎麼合成十字星。',
+        gentleRetryHint: '先塞一邊，再把另一邊輕輕推進去 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '翻面鎖緊',
+        badge: '完成',
+        actionTitle: '翻面塞進另外兩個口袋',
+        prompt: '翻到背面，把最後兩片三角舌片也塞進中間口袋，雙色飛鏢完成啦！',
+        introPill: '目標：雙色忍者飛鏢完成囉！',
+        mnemonic: '小提醒：記得安全玩耍，在桌上輕輕轉給大家看 ✨',
+        whyCard: '正反共 4 片互鎖舌片全部壓緊後，即使旋轉也不會散開。',
+        lookCue: '欣賞正反雙色交織的中心方塊。',
+        guideCue: '轉動 3D 畫面看看旋轉中的雙色飛鏢吧！',
+        gentleRetryHint: '四片尖角都塞進口袋就超牢靠 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 30, y2: 70, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 8. 索諾貝六色立體方塊 (Modular · 6 sheets · 2 stages, 8 steps)
+// ============================================================================
+const SONOBE_DATA = buildStages([
+  {
+    id: 'sonobe-unit',
+    title: '第一段：摺出單片索諾貝零件',
+    shortTitle: '單片零件',
+    summary: '學習最經典的幾何多面體模組，同樣做法重複摺 6 片（推薦 3 種顏色各 2 片）。',
+    holdPill: '紙材：6 張同尺寸正方形色紙（建議 3 色各 2 張）',
+    steps: [
+      {
+        chipLabel: '對門摺',
+        badge: '谷折',
+        actionTitle: '左右兩邊往中間線對摺',
+        prompt: '有色面朝下，先對摺找出中線，再把左右兩邊往中間線摺齊，像兩扇小門。',
+        introPill: '目標：左右兩邊對稱靠在中央線',
+        mnemonic: '小提醒：開兩扇門再關起來，折成細細長方形！',
+        whyCard: '對門摺把正方形寬度切成四等分，為後面口袋與插舌預留精準寬度。',
+        lookCue: '看左右各一條垂直的霧藍虛線。',
+        guideCue: '順著兩條箭頭同時往中心線對摺。',
+        gentleRetryHint: '讓左右兩邊緊挨中線不重疊就好 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'valley' },
+          { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '對角小折',
+        badge: '谷折',
+        actionTitle: '左上角與右下角往內折 45°',
+        prompt: '只折對角兩個角：左上角往內折成小三角，右下角也往內折成小三角。',
+        introPill: '目標：左上與右下成對角三角形',
+        mnemonic: '小提醒：左邊折上面、右邊折下面，兩邊斜斜對應！',
+        whyCard: '這兩個 45° 小折會成為組裝後立方體每一個面的漂亮對角縫線。',
+        lookCue: '看左上角與右下角的兩條 45° 霧藍斜線。',
+        guideCue: '沿著箭頭把對角兩個小三角往內折齊。',
+        gentleRetryHint: '注意方向喔：是左上和右下兩個對角 ✨',
+        cpLines: [
+          { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 10, kind: 'valley' },
+          { x1: 50, y1: 90, x2: 70, y2: 70, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '翻成平行',
+        badge: '谷折',
+        actionTitle: '把左右翼摺進夾層變平行四邊形',
+        prompt: '把兩邊突出的門板往中間斜角裡壓好，形成中間方形、兩側尖翼的平行四邊形。',
+        introPill: '目標：形成斜翼平行四邊形模組',
+        mnemonic: '小提醒：中間像正方形，兩邊各長出一隻小尖翅！',
+        whyCard: '斜邊剛好夾進紙層中，讓單片模組就算還沒組裝也不容易攤開。',
+        lookCue: '看中間正方形的兩條垂直邊與斜角。',
+        guideCue: '沿著箭頭將兩側斜翼往中間壓齊。',
+        gentleRetryHint: '壓清楚中間正方形的四條邊線 ✨',
+        cpLines: [
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'valley' },
+          { x1: 30, y1: 70, x2: 70, y2: 70, kind: 'valley' },
+          { x1: 30, y1: 30, x2: 70, y2: 70, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '摺雙尖翼',
+        badge: '谷折',
+        actionTitle: '把左右尖翅翻起垂直 90°',
+        prompt: '沿著中央正方形的左右兩邊，把兩隻尖尖的插舌往後翻起 90°。',
+        introPill: '目標：一片正方形面＋兩支插舌完成',
+        mnemonic: '小提醒：正方形是牆壁，兩隻小翅膀是插頭！',
+        whyCard: '90° 立起的兩片插舌，剛好負責扣進旁邊那兩片立方體面的口袋裡。',
+        lookCue: '看正方形兩邊的垂直折線。',
+        guideCue: '把左右兩個三角插舌輕輕折起來成直角。',
+        gentleRetryHint: '不用壓死，站直直的比較好插口袋 ✨',
+        cpLines: [
+          { x1: 30, y1: 30, x2: 30, y2: 70, kind: 'valley' },
+          { x1: 70, y1: 30, x2: 70, y2: 70, kind: 'valley' },
+          { x1: 30, y1: 30, x2: 70, y2: 70, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '集齊6片',
+        badge: '準備',
+        actionTitle: '同樣步驟重複摺滿 6 片零件',
+        prompt: '把剛剛的步驟再重複 5 次！一共準備好 6 片一樣大小的索諾貝零件（可搭 3 種顏色）。',
+        introPill: '目標：6 片 3 色模組全部就緒！',
+        mnemonic: '小提醒：同一個顏色各摺兩片，對面同色超漂亮！',
+        whyCard: '立方體有 6 個面，每組相對的兩面配同一顏色，就能得到經典三色立體方塊。',
+        lookCue: '畫面一次展示了 6 片排排站好的三色零件。',
+        guideCue: '6 片都折好了就按「下一步」開始組裝囉！',
+        gentleRetryHint: '一次一片摺滿 6 片，每片方向要一樣喔 ✨',
+        cpLines: [
+          { x1: 30, y1: 30, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 70, y2: 70, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'sonobe-assemble',
+    title: '第二段：六片組裝成立體方塊',
+    shortTitle: '組裝方塊',
+    summary: '把「插舌插進口袋」，一片接一片扣出不用膠水的彩色立方體！',
+    holdPill: '紙材：6 片已完成的索諾貝零件',
+    steps: [
+      {
+        chipLabel: '三片搭角',
+        badge: '組裝',
+        actionTitle: '先拿 3 種顏色扣出一個角落',
+        prompt: '把第一片的插舌滑進第二片口袋，再把第三片互相扣住，形成立體直角！',
+        introPill: '目標：3 片零件互鎖成一個正方體角',
+        mnemonic: '小提醒：尖尖插頭滑進對角口袋，像蓋小房子！',
+        whyCard: '每一面都有 2 個口袋和 2 支插舌，三片互鎖剛好穩固決定一個直角頂點。',
+        lookCue: '看畫面中 3 種不同顏色的方塊面靠攏組合成角。',
+        guideCue: '拖動拉桿或轉動角度，看清楚 3 片怎麼直角咬合。',
+        gentleRetryHint: '先固定一個角，後面 3 片就會超簡單 ✨',
+        cpLines: [
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '圍出五面',
+        badge: '組裝',
+        actionTitle: '依序加上第 4、第 5 片圍成盒子',
+        prompt: '繼續把剩下兩側與底部零件的插舌互相滑入口袋，圍成缺蓋子的小紙盒。',
+        introPill: '目標：5 面互相扣緊成無蓋方盒',
+        mnemonic: '小提醒：對面用同一種顏色，看起來超有設計感！',
+        whyCard: '前五片圍起來後，盒體已經具備完整的幾何強度。',
+        lookCue: '轉動 3D 畫面檢視盒子的左右與底部接縫。',
+        guideCue: '慢慢把第 4 與第 5 片都插緊。',
+        gentleRetryHint: '輕扶住盒子側面再推插舌會更穩 ✨',
+        cpLines: [
+          { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '蓋上完成',
+        badge: '完成',
+        actionTitle: '蓋上第 6 片扣緊六色方塊',
+        prompt: '最後把第 6 片蓋在頂部，把所有插舌依序塞入對應口袋，立方體完成囉！',
+        introPill: '目標：索諾貝六色立體方塊完成囉！',
+        mnemonic: '小提醒：每面都有斜斜的對角折痕，超有成就感 ✨',
+        whyCard: '整個正方體共有 12 支插舌與 12 個口袋彼此拉住，完全不需膠帶！',
+        lookCue: '從頂部觀察第 6 片蓋上鎖住整個立方體。',
+        guideCue: '自由拖動旋轉欣賞六色立體方塊，並拍照收藏吧！',
+        gentleRetryHint: '把最後一片小翅膀塞進去就大功告成 ✨',
+        cpLines: [
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
+          { x1: 90, y1: 10, x2: 10, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 9. 八片變形飛鏢環 (Modular · 8 sheets · 2 stages, 6 steps)
+// ============================================================================
+const MAGICSTAR_DATA = buildStages([
+  {
+    id: 'magicstar-units',
+    title: '第一段：摺出 8 片滑動零件',
+    shortTitle: '摺 8 片',
+    summary: '準備兩色各 4 張正方形色紙，摺出會滑動的平行四邊形單元。',
+    holdPill: '紙材：8 張小正方形色紙（建議 2 色各 4 張）',
+    steps: [
+      {
+        chipLabel: '房屋折形',
+        badge: '谷折',
+        actionTitle: '壓出十字線並將上兩角摺中',
+        prompt: '先對摺找出中線，再把左上角和右上角往下摺到中央線，像一棟小房子。',
+        introPill: '目標：對稱的小房子形狀',
+        mnemonic: '小提醒：兩個屋頂角靠攏中間，下面保留正方形！',
+        whyCard: '對稱的斜屋頂角度剛好 45°，串接成圓環時才會在 360° 完美閉合。',
+        lookCue: '看左右兩條斜向中央的霧藍虛線。',
+        guideCue: '順著兩條箭頭同時往中心線摺下來。',
+        gentleRetryHint: '兩邊角角對準中線壓平就對了 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '內翻斜角',
+        badge: '山折',
+        actionTitle: '對折並把尾端往內反摺收合',
+        prompt: '把小房子左右對摺，再把尖尖尾巴沿斜線往裡面翻折進去，做成平行四邊形滑塊！',
+        introPill: '目標：做出一片可以滑動的雙軌零件',
+        mnemonic: '小提醒：留出兩條滑軌開口，等一下要讓下一片溜進來！',
+        whyCard: '內翻摺形成雙層凹槽軌道，正是這個玩具能來回變形的秘密。',
+        lookCue: '看右端斜斜的深陶紅山折線。',
+        guideCue: '把右上方三角形順著折線推往夾層裡面。',
+        gentleRetryHint: '慢慢往內推收合，形狀像斜斜長方塊 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 62, y1: 82, x2: 88, y2: 26, kind: 'mountain' },
+        ],
+      },
+      {
+        chipLabel: '備齊8片',
+        badge: '準備',
+        actionTitle: '重複摺出 8 片交錯雙色零件',
+        prompt: '用同樣方法摺出 8 片零件！建議兩種顏色各 4 片，轉動時花紋最炫目。',
+        introPill: '目標：8 片雙色零件圍成一圈準備串接！',
+        mnemonic: '小提醒：一邊追劇或聊天一邊摺，一下就摺完 8 片囉！',
+        whyCard: '360° ÷ 8 = 45°，每兩片零件剛好相差 45° 旋轉角形成正八邊形環。',
+        lookCue: '觀察畫面上排成一圈、兩色交錯的 8 片零件。',
+        guideCue: '8 片都折好了就按「下一步」開始串接！',
+        gentleRetryHint: '記得 8 片的大小與摺疊方向都要一樣喔 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'magicstar-assemble',
+    title: '第二段：環形串接與變形',
+    shortTitle: '串接變形',
+    summary: '把尖角包進前一片的雙軌開口裡，圍成一圈就能推拉變身！',
+    holdPill: '紙材：8 片剛才摺好的滑動零件',
+    steps: [
+      {
+        chipLabel: '兩片串接',
+        badge: '組裝',
+        actionTitle: '把第 2 片插進第 1 片軌道',
+        prompt: '把第 2 片的尖角對準第 1 片的雙軌開口插進去，留出一小段尾巴摺包進軌道。',
+        introPill: '目標：掌握「插入→反包」的串接手勢',
+        mnemonic: '小提醒：先滑進軌道再把小三角摺進去卡住！',
+        whyCard: '每個接頭只包住邊緣而不夾死中軸，才能同時「勾住」又「自由滑動」。',
+        lookCue: '看第二色零件滑進第一色軌道的蜂蜜黃箭頭。',
+        guideCue: '試著拖動拉桿，重複觀看插入扣合的方向。',
+        gentleRetryHint: '不要插太緊，稍微試拉看看能不能前後滑動 ✨',
+        cpLines: [
+          { x1: 20, y1: 50, x2: 80, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 20, x2: 80, y2: 50, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '接成圓環',
+        badge: '組裝',
+        actionTitle: '依序交錯配色接完 8 片成環',
+        prompt: '一色接一色依序串起來，最後把第 8 片接回第 1 片的開口，圍成完整八邊環！',
+        introPill: '目標：8 片首尾相連成活動圓環',
+        mnemonic: '小提醒：顏色一深一淺輪流接，變身超好看！',
+        whyCard: '閉合後 8 個接點會互相分擔應力，來回推拉數十次都不容易鬆脫。',
+        lookCue: '觀察零件依序一塊塊扣合成完整八角環的動畫。',
+        guideCue: '慢慢接完最後一個接頭，試著轉動看看。',
+        gentleRetryHint: '第 8 片接第 1 片時稍微彎一下圓環會很好插 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 22, y1: 22, x2: 78, y2: 78, kind: 'existing' },
+          { x1: 78, y1: 22, x2: 22, y2: 78, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '推拉變形',
+        badge: '完成',
+        actionTitle: '往中間輕推變身八角飛鏢！',
+        prompt: '雙手握住圓環兩邊同時往中間輕推，圓環馬上變形出 8 個尖角飛鏢！拉開又變回圓環！',
+        introPill: '目標：會變形的八片飛鏢環完成囉！',
+        mnemonic: '小提醒：推一下變星星、拉一下變甜甜圈，超療癒 ✨',
+        whyCard: '8 個連動平行四邊形構成單自由度機構，推兩邊就能同步帶動全圈變形。',
+        lookCue: '觀察畫面上八角環與八芒星來回平滑變形的動態！',
+        guideCue: '拖動下方進度拉桿，自由感受圓環 ⇄ 飛鏢的變形吧！',
+        gentleRetryHint: '第一次推稍微轉一下讓接點順暢就超好拉 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 22, y1: 22, x2: 78, y2: 78, kind: 'mountain' },
+          { x1: 78, y1: 22, x2: 22, y2: 78, kind: 'mountain' },
+        ],
+      },
+    ],
+  },
+]);
+
+export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
+  fox: {
+    id: 'fox',
+    name: '和紙小狐狸',
+    shortName: '小狐狸',
+    difficulty: 'easy',
+    sheetCount: 1,
+    sheetSummary: '1 張色紙',
+    totalSteps: FOX_DATA.steps.length,
+    starsReward: 1,
+    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    subtitle: '4 步折出可愛雙面小狐狸',
+    stages: FOX_DATA.stages,
+    steps: FOX_DATA.steps,
+  },
+  cup: {
+    id: 'cup',
+    name: '小紙杯',
+    shortName: '小紙杯',
+    difficulty: 'easy',
+    sheetCount: 1,
+    sheetSummary: '1 張色紙',
+    totalSteps: CUP_DATA.steps.length,
+    starsReward: 1,
+    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    subtitle: '5 步折出可站立的經典紙杯',
+    stages: CUP_DATA.stages,
+    steps: CUP_DATA.steps,
+  },
+  heart: {
+    id: 'heart',
+    name: '立體愛心',
+    shortName: '愛心',
+    difficulty: 'easy',
+    sheetCount: 1,
+    sheetSummary: '1 張色紙',
+    totalSteps: HEART_DATA.steps.length,
+    starsReward: 1,
+    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    subtitle: '6 步折出圓潤飽滿小愛心',
+    stages: HEART_DATA.stages,
+    steps: HEART_DATA.steps,
+  },
+  boat: {
+    id: 'boat',
+    name: '經典小帆船',
+    shortName: '小帆船',
+    difficulty: 'medium',
+    sheetCount: 1,
+    sheetSummary: '1 張色紙',
+    totalSteps: BOAT_DATA.steps.length,
+    starsReward: 2,
+    prepPill: '紙材：1 張正方形或長方形色紙',
+    subtitle: '7 步折出能乘風站立的小船',
+    stages: BOAT_DATA.stages,
+    steps: BOAT_DATA.steps,
+  },
+  kabuto: {
+    id: 'kabuto',
+    name: '武士頭盔',
+    shortName: '武士頭盔',
+    difficulty: 'medium',
+    sheetCount: 1,
+    sheetSummary: '1 張色紙',
+    totalSteps: KABUTO_DATA.steps.length,
+    starsReward: 2,
+    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    subtitle: '8 步折出威風立體雙角頭盔',
+    stages: KABUTO_DATA.stages,
+    steps: KABUTO_DATA.steps,
+  },
+  crane: {
+    id: 'crane',
+    name: '經典千紙鶴',
+    shortName: '千紙鶴',
+    difficulty: 'hard',
+    sheetCount: 1,
+    sheetSummary: '1 張色紙',
+    totalSteps: UNIFIED_CRANE_STEPS.length,
+    starsReward: 3,
+    prepPill: '紙材：1 張正方形色紙・白面朝上',
+    subtitle: '6 段 20 步逐格拆解，附語音導讀',
+    stages: UNIFIED_CRANE_STAGES,
+    steps: UNIFIED_CRANE_STEPS,
+  },
+  shuriken: {
+    id: 'shuriken',
+    name: '雙色忍者飛鏢',
+    shortName: '忍者飛鏢',
+    difficulty: 'modular',
+    sheetCount: 2,
+    sheetSummary: '2 張組合',
+    totalSteps: SHURIKEN_DATA.steps.length,
+    starsReward: 3,
+    prepPill: '紙材：2 張同尺寸正方形色紙',
+    subtitle: '免膠水十字互鎖，2 張拼出雙色飛鏢',
+    stages: SHURIKEN_DATA.stages,
+    steps: SHURIKEN_DATA.steps,
+  },
+  sonobe: {
+    id: 'sonobe',
+    name: '索諾貝六色立體方塊',
+    shortName: '六色方塊',
+    difficulty: 'modular',
+    sheetCount: 6,
+    sheetSummary: '6 張組合',
+    totalSteps: SONOBE_DATA.steps.length,
+    starsReward: 3,
+    prepPill: '紙材：6 張同尺寸正方形色紙（建議 3 色各 2 張）',
+    subtitle: '經典幾何模組，6 張免膠水組立方體',
+    stages: SONOBE_DATA.stages,
+    steps: SONOBE_DATA.steps,
+  },
+  magicstar: {
+    id: 'magicstar',
+    name: '八片變形飛鏢環',
+    shortName: '變形飛鏢環',
+    difficulty: 'modular',
+    sheetCount: 8,
+    sheetSummary: '8 張組合',
+    totalSteps: MAGICSTAR_DATA.steps.length,
+    starsReward: 3,
+    prepPill: '紙材：8 張正方形色紙（建議 2 色各 4 張）',
+    subtitle: '8 張串接連動，推拉變身圓環 ⇄ 飛鏢',
+    stages: MAGICSTAR_DATA.stages,
+    steps: MAGICSTAR_DATA.steps,
+  },
+};
+
+export function buildOrigamiScene(
+  modelId: OrigamiModelId,
+  stepIdx: number,
+  rawT: number,
+  opts?: { flapPhase?: number; primaryHex?: string }
+): PaperScene {
+  let scene: PaperScene;
+  switch (modelId) {
+    case 'fox':
+      scene = buildFoxScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+      break;
+    case 'cup':
+      scene = buildCupScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+      break;
+    case 'heart':
+      scene = buildHeartScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+      break;
+    case 'boat':
+      scene = buildBoatScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+      break;
+    case 'kabuto':
+      scene = buildKabutoScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+      break;
+    case 'shuriken':
+      scene = buildShurikenScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
+      break;
+    case 'sonobe':
+      scene = buildSonobeScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
+      break;
+    case 'magicstar':
+      scene = buildMagicStarScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
+      break;
+    case 'crane':
+    default:
+      scene = buildCraneScene(stepIdx, rawT, { flapPhase: opts?.flapPhase });
+      break;
+  }
+
+  const arrowOpacity =
+    rawT <= 0.72 ? 1 : Math.max(0, 1 - (rawT - 0.72) / 0.25);
+
+  return {
+    ...scene,
+    arrowOpacity,
+  };
+}
+
+export { SYMBOL_DEMOS, CRANE_STEPS, buildSymbolDemoScene };
+export type { SymbolDemoId };

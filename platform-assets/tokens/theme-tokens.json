@@ -1,0 +1,197 @@
+{
+  "version": "1.1.0-plan-a-paper",
+  "name": "摺摺小紙屋",
+  "launcherName": "摺紙屋",
+  "themeMode": "light",
+  "style": "Plan A · Warm Washi Paper Craft (淺色紙感版)",
+  "tagline": "拿一張色紙，慢慢摺出小驚喜",
+  "iconScale": {
+    "svg512": 1,
+    "android108dpScale": 0.152,
+    "adaptive512Scale": 0.72059,
+    "maxRadiusDp": 30.83,
+    "safeZoneRadiusDp": 33
+  },
+  "iconColors": {
+    "background": "#FBF0DD",
+    "backgroundFoldShade": "#F0DCBC",
+    "foxPrimarySunlit": "#E8754A",
+    "foxPrimaryShade": "#D66037",
+    "foxEarShadeLeft": "#C85630",
+    "foxEarRight": "#D9653B",
+    "foxCream": "#FFF9EE",
+    "foxCreamShade": "#F5E7D2",
+    "chinLight": "#EFE0C6",
+    "chinShade": "#E3CCA9",
+    "flapShadowLeft": "#D7C2A2",
+    "flapShadowRight": "#CDB593",
+    "creaseDash": "#9E3E1E",
+    "creaseDashAlpha": 0.54,
+    "paperFiberTan": "#C9AC85",
+    "ink": "#3B281E"
+  },
+  "colors": {
+    "bgCanvas": "#FAF4E8",
+    "bgCard": "#FFFDF7",
+    "bgHero": "#FFF8EC",
+    "bgTint": "#FBF0DD",
+    "border": "#E7D8C0",
+    "heroDashed": "#DD9A74",
+    "tipBorder": "#DFB775",
+    "primary": "#E06D43",
+    "primaryDeep": "#C4532E",
+    "primaryShadow": "#B54A24",
+    "onPrimary": "#FFFFFF",
+    "secondary": "#F2B84B",
+    "tertiary": "#4F759B",
+    "ink": "#3B281E",
+    "inkMuted": "#7C5E4B",
+    "agePillBg": "#F4E6CE",
+    "agePillInk": "#7C3F21",
+    "prepPillBg": "#FBE6D8",
+    "prepPillInk": "#A6421F",
+    "tipInk": "#7C4E1B",
+    "bottomNavBg": "#FFFDF7",
+    "bottomNavActiveBg": "#FCECE2",
+    "bottomNavActiveInk": "#C4532E",
+    "bottomNavInactive": "#7C5E4B"
+  },
+  "paperTexture": {
+    "canvasTilePng": "textures/washi-paper-tile.png",
+    "canvasTileSvg": "textures/washi-paper-tile.svg",
+    "cardTilePng": "textures/washi-card-tile.png",
+    "canvasCreaseGrid": true,
+    "dogEarSizePx": 18,
+    "washiTapeHeightPx": 14,
+    "washiTapeTiltDeg": -1.5,
+    "paperEdgeBevelTop": "rgba(255,255,255,0.92)",
+    "paperEdgeLipBottom": "rgba(205,178,142,0.48)",
+    "twoSidedCardUnderside": "#FBF0DD",
+    "paperFoldHighlight": "#FFFDF7",
+    "paperFoldShadow": "#E6D5BC",
+    "paperDogEarBack": "#EFE0C6",
+    "paperFiberTan": "#C9AC85",
+    "paperTapeHoney": "rgba(242, 184, 75, 0.42)"
+  },
+  "origamiSemantics": {
+    "creaseValley": "#4F759B",
+    "creaseValleyDash": "6 5",
+    "creaseMountain": "#C4532E",
+    "creaseMountainDash": "8 4 2 4",
+    "creaseExisting": "#B9A692",
+    "paperFront": "#E06D43",
+    "paperBack": "#FFF8EC",
+    "arrowGuide": "#F2B84B",
+    "starBadge": "#E8A838"
+  },
+  "typography": {
+    "fontSans": "\"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", system-ui, sans-serif",
+    "appTitle": {
+      "sizePx": 16.5,
+      "weight": 900,
+      "letterSpacing": "-0.02em"
+    },
+    "heroTitle": {
+      "sizePx": 18,
+      "weight": 900,
+      "lineHeight": 1.25
+    },
+    "sectionLabel": {
+      "sizePx": 11.5,
+      "weight": 900,
+      "letterSpacing": "0.03em"
+    },
+    "cardTitle": {
+      "sizePx": 14,
+      "weight": 900
+    },
+    "body": {
+      "sizePx": 13,
+      "weight": 500,
+      "lineHeight": 1.45
+    },
+    "caption": {
+      "sizePx": 11,
+      "weight": 700,
+      "lineHeight": 1.32
+    }
+  },
+  "radii": {
+    "card": 18,
+    "button": 14,
+    "bottomNav": 22,
+    "pill": 999,
+    "navItem": 12,
+    "topIcon": 9
+  },
+  "shadows": {
+    "cardCss": "inset 0 1px 0 rgba(255,255,255,0.92), inset 0 -2px 0 rgba(205,178,142,0.48), 0 2px 3px rgba(92,58,30,0.08), 0 8px 18px rgba(108,70,36,0.11)",
+    "ctaCss": "inset 0 1px 0 rgba(255,244,230,0.45), 0 4px 0 #B54A24, 0 7px 14px rgba(130,58,24,0.22)",
+    "ctaPressedCss": "inset 0 1px 0 rgba(255,244,230,0.25), 0 1px 0 #B54A24, 0 2px 4px rgba(130,58,24,0.18)",
+    "bottomNavCss": "inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -2px 0 rgba(205,178,142,0.44), 0 8px 22px rgba(102,68,38,0.15)"
+  },
+  "spacing": {
+    "screenPaddingH": 15,
+    "cardPadding": 14,
+    "gridGap": 10,
+    "sectionGap": 10,
+    "bottomNavMarginH": 12
+  },
+  "accessibility": {
+    "themeLockedLight": true,
+    "heavyBlackBorders": false,
+    "touchTargetMinPx": 48,
+    "stepControlsMinPx": 52,
+    "ttsLocale": "zh-TW",
+    "noTimer": true,
+    "noPenalty": true
+  },
+  "bottomNavTabs": [
+    "作品庫",
+    "折法教室",
+    "慢摺模式",
+    "作品櫃"
+  ],
+  "removedCubeFeatures": [
+    "計時模式",
+    "轉亂公式",
+    "謎題模式",
+    "CFOP 進階速解"
+  ],
+  "dualAgeCopy": {
+    "kindergarten": {
+      "badge": "🌱 大班",
+      "label": "大班 5–6 歲",
+      "heroPaper": "紙材：1 張色紙・有色面朝下",
+      "heroTitle": "今天摺一隻小狐狸！",
+      "heroSub": "🔊 會念出每一步，雙手安心拿紙",
+      "heroCta": "開始摺（4 步）›",
+      "easyCard": {
+        "title": "輕鬆摺 3–6 步",
+        "desc": "小狐狸・紙杯・愛心"
+      },
+      "hardCard": {
+        "title": "挑戰 7–15 步",
+        "desc": "青蛙・帆船・小星星"
+      },
+      "tipBar": "小提醒：邊角對齊再壓平 ✨"
+    },
+    "grade4": {
+      "badge": "🚀 小四",
+      "label": "小四 9–10 歲",
+      "heroPaper": "15×15 cm 正方形色紙（推薦雙面色紙）",
+      "heroTitle": "挑一件作品，看清折痕慢慢摺",
+      "heroSub": "可切換「展開折痕圖」觀察對稱軸",
+      "heroCta": "開始挑戰（9 步）›",
+      "easyCard": {
+        "title": "輕鬆摺 3–6 步",
+        "desc": "暖身小品・快折熱身"
+      },
+      "hardCard": {
+        "title": "挑戰 7–15 步",
+        "desc": "跳跳蛙・紙鶴・對稱探究"
+      },
+      "tipBar": "💡 小四進階：觀察谷折與山折的幾何對稱"
+    }
+  }
+}

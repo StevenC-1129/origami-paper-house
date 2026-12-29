@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="摺摺小紙屋 Adaptive 前景圖層（紙層投影＋折片陰影）" shape-rendering="geometricPrecision">
+  <title>摺摺小紙屋 Adaptive 前景圖層（紙層投影＋折片陰影）</title>
+  <path d="M167.37,155.12L262.49,209.88L357.6,155.12L383.54,263.21L262.49,372.74L141.43,263.21Z" fill="#8C5828" fill-opacity="0.12"/>
+  <path d="M163.76,150.07L258.88,204.84L354,150.07L379.94,258.16L258.88,367.69L137.82,258.16Z" fill="#7A4A20" fill-opacity="0.16"/>
+  <path d="M160.88,145.03L256,199.79L134.94,253.12Z" fill="#C85630"/>
+  <path d="M351.12,145.03L256,199.79L377.06,253.12Z" fill="#D9653B"/>
+  <path d="M170.97,168.09L214.21,211.32L166.65,232.94Z" fill="#FFF9EE"/>
+  <path d="M341.03,168.09L297.79,211.32L345.35,232.94Z" fill="#F8EDDC"/>
+  <path d="M170.97,168.09L181.06,176.73L166.65,232.94Z" fill="#E5D2B5"/>
+  <path d="M341.03,168.09L330.94,176.73L345.35,232.94Z" fill="#DFC8A6"/>
+  <path d="M134.94,253.12L227.18,283.38L256,362.65Z" fill="#FFF9EE"/>
+  <path d="M377.06,253.12L284.82,283.38L256,362.65Z" fill="#F5E7D2"/>
+  <path d="M227.18,283.38L256,332.38L256,362.65Z" fill="#EFE0C6"/>
+  <path d="M284.82,283.38L256,332.38L256,362.65Z" fill="#E3CCA9"/>
+  <path d="M134.94,253.12L227.18,283.38L222.85,293.47L145.03,262.49Z" fill="#D7C2A2" fill-opacity="0.78"/>
+  <path d="M377.06,253.12L284.82,283.38L289.15,293.47L366.97,262.49Z" fill="#CDB593" fill-opacity="0.78"/>
+  <path d="M134.94,253.12L256,199.79L256,336.71Z" fill="#E8754A"/>
+  <path d="M377.06,253.12L256,199.79L256,336.71Z" fill="#D66037"/>
+  <path d="M209.88,268.97m-8.65,0a8.65,8.65 0 1,0 17.29,0a8.65,8.65 0 1,0 -17.29,0" fill="#3B281E"/>
+  <path d="M207.72,266.81m-1.73,0a1.73,1.73 0 1,0 3.46,0a1.73,1.73 0 1,0 -3.46,0" fill="#FFF8EC" fill-opacity="0.48"/>
+  <path d="M302.12,268.97m-8.65,0a8.65,8.65 0 1,0 17.29,0a8.65,8.65 0 1,0 -17.29,0" fill="#3B281E"/>
+  <path d="M299.96,266.81m-1.73,0a1.73,1.73 0 1,0 3.46,0a1.73,1.73 0 1,0 -3.46,0" fill="#FFF8EC" fill-opacity="0.48"/>
+  <path d="M238.71,329.5L273.29,329.5L256,362.65Z" fill="#3B281E"/>
+  <path d="M160.88,145.03L256,199.79L351.12,145.03" fill="none" stroke="#FFFBF2" stroke-opacity="0.65" stroke-width="2.31" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M134.94,253.12L256,199.79" fill="none" stroke="#FFFBF2" stroke-opacity="0.6" stroke-width="2.16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M254.2,204.12L254.2,328.06" fill="none" stroke="#FFF6E6" stroke-opacity="0.42" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256,208.44L256,215.65M256,224.29L256,231.5M256,240.15L256,247.35M256,256L256,263.21M256,271.85L256,279.06M256,287.71L256,294.91M256,303.56L256,310.77" fill="none" stroke="#9E3E1E" stroke-opacity="0.54" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M185.38,243.03 Q191.15,238.71 196.91,243.75" fill="none" stroke="#FFF7EA" stroke-opacity="0.36" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M299.24,234.38 Q306.44,230.06 312.21,235.82" fill="none" stroke="#FFF7EA" stroke-opacity="0.36" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M227.18,232.94 Q234.38,237.26 238.71,231.5" fill="none" stroke="#FFF7EA" stroke-opacity="0.36" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M178.18,293.47 Q185.38,297.79 192.59,292.03" fill="none" stroke="#FFF7EA" stroke-opacity="0.36" stroke-width="1.51" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M322.29,290.59 Q329.5,296.35 335.27,290.59" fill="none" stroke="#FFF7EA" stroke-opacity="0.36" stroke-width="1.51" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M277.62,310.77 Q284.82,306.44 289.15,312.21" fill="none" stroke="#FFF7EA" stroke-opacity="0.36" stroke-width="1.37" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M240.15,330.22L271.85,330.22" fill="none" stroke="#634637" stroke-opacity="0.8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "name": "摺摺小紙屋",
+  "short_name": "摺紙屋",
+  "description": "拿一張色紙，慢慢摺出小驚喜 — 親子和紙手作摺紙教學",
+  "lang": "zh-Hant",
+  "display": "standalone",
+  "background_color": "#FAF4E8",
+  "theme_color": "#E06D43",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/icons/icon_192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

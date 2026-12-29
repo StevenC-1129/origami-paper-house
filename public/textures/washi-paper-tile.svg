@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <filter id="tile-grain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" seed="11" stitchTiles="stitch" result="n"/>
+      <feColorMatrix type="matrix" in="n" values="0 0 0 0 0.48 0 0 0 0 0.31 0 0 0 0 0.16 0.22 0 0 0 -0.06"/>
+    </filter>
+  </defs>
+  <rect width="240" height="240" filter="url(#tile-grain)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M16,24 L31,19 M84,12 L91,29 M146,28 L166,26 M206,18 L216,33 M38,68 L44,86 M112,72 L127,63 M184,82 L195,97 M18,124 L35,129 M78,136 L88,120 M144,118 L151,139 M214,126 L228,118 M46,174 L63,167 M108,184 L123,192 M176,176 L184,193 M22,216 L36,204 M88,222 L106,220 M158,218 L171,208 M218,202 L226,221" stroke="#B9966A" stroke-opacity="0.28" stroke-width="1.0"/>
+    <path d="M56,36 L69,43 M128,44 L139,35 M194,54 L208,58 M24,96 L38,89 M96,104 L109,111 M168,148 L182,143 M62,152 L74,160 M132,166 L146,158 M200,162 L212,171 M42,202 L55,211 M136,216 L148,207" stroke="#FFFDF7" stroke-opacity="0.55" stroke-width="1.15"/>
+    <circle cx="64" cy="84" r="0.9" fill="#9E764A" fill-opacity="0.26"/><circle cx="174" cy="46" r="0.8" fill="#9E764A" fill-opacity="0.24"/><circle cx="32" cy="158" r="0.9" fill="#9E764A" fill-opacity="0.24"/><circle cx="148" cy="196" r="0.8" fill="#9E764A" fill-opacity="0.26"/><circle cx="204" cy="212" r="0.9" fill="#9E764A" fill-opacity="0.22"/>
+  </g>
+</svg>

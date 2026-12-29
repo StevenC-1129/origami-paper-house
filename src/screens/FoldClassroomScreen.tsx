@@ -1,0 +1,175 @@
+import React, { useEffect, useState } from 'react';
+import { Volume2 } from 'lucide-react';
+import {
+  PLAN_A_WASHI_COLORS,
+  SYMBOL_DEMOS,
+  SymbolDemoId,
+  buildSymbolDemoScene,
+} from '../data/origamiCatalog';
+import type { CameraState } from '../engine/math3d';
+import { speakZhTW, stopSpeech } from '../utils/speech';
+import { PaperStage } from '../components/PaperStage';
+import { TopBar } from '../components/TopBar';
+import { BottomNav, NavTab } from '../components/BottomNav';
+
+interface FoldClassroomScreenProps {
+  paperHex: string;
+  onChangeColor: (hex: string) => void;
+  totalStars: number;
+  onNavigateTab: (tab: NavTab) => void;
+}
+
+export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
+  paperHex,
+  onChangeColor,
+  totalStars,
+  onNavigateTab,
+}) => {
+  const [symbolId, setSymbolId] = useState<SymbolDemoId>('valley');
+  const [demoT, setDemoT] = useState(0);
+  const [camera, setCamera] = useState<CameraState>({ yaw: -0.34, pitch: 0.34, zoom: 0.98 });
+  const [speaking, setSpeaking] = useState(false);
+
+  const active = SYMBOL_DEMOS.find((s) => s.id === symbolId) || SYMBOL_DEMOS[0];
+
+  useEffect(() => {
+    const base = buildSymbolDemoScene(symbolId, 0);
+    setCamera(base.defaultCamera);
+
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const cycle = ((now - start) / 2600) % 1.4;
+      setDemoT(cycle <= 1 ? cycle : 1);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [symbolId]);
+
+  useEffect(() => () => stopSpeech(), []);
+
+  const handleSpeak = () => {
+    speakZhTW(`${active.title}。${active.summary}`, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+    });
+  };
+
+  const scene = buildSymbolDemoScene(symbolId, demoT);
+
+  return (
+    <div className="app-shell">
+      <TopBar title="折法小教室" />
+
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden w-full max-w-[920px] mx-auto px-[15px] sm:px-6 pb-2 flex flex-col justify-evenly lg:grid lg:grid-cols-12 lg:gap-7 lg:items-center gap-2">
+        <section className="lg:col-span-5 flex flex-col items-center gap-1.5 shrink-0">
+          <PaperStage
+            scene={scene}
+            paperHex={paperHex}
+            viewMode="guide"
+            camera={camera}
+            onCameraChange={setCamera}
+            sizeClassName="relative w-[min(60vw,236px)] h-[min(60vw,236px)] sm:w-[292px] sm:h-[292px] lg:w-[340px] lg:h-[340px] shrink-0 select-none"
+          />
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-extrabold text-[#7C5E4B]">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block w-4 border-t-2 border-dashed border-[#4F759B]" />
+              谷折（霧藍）
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block w-4 border-t-2 border-dotted border-[#C4532E]" />
+              山折（深陶紅）
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block w-4 border-t-2 border-[#B9A692]" />
+              既有折痕
+            </span>
+          </div>
+        </section>
+
+        <section className="lg:col-span-7 flex flex-col gap-2.5 w-full shrink-0">
+          <div className="washi-card washi-card--dogear p-3.5 sm:p-5 flex flex-col gap-3">
+            <div className="flex flex-wrap gap-1.5 pr-4">
+              {SYMBOL_DEMOS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSymbolId(item.id)}
+                  className={`washi-chip ${symbolId === item.id ? 'is-active' : 'is-done'}`}
+                >
+                  {item.badge.replace('摺', '折')}
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-[14px] bg-[#FFF8EC] border border-dashed border-[#DD9A74] p-3 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <h1 className="font-black text-base text-[#3B281E] m-0">
+                  {active.title.replace(/摺/g, '折')}
+                </h1>
+                <button
+                  type="button"
+                  onClick={handleSpeak}
+                  aria-label="朗讀折法說明"
+                  className={`washi-btn !min-h-[48px] !px-3 text-xs shrink-0 ${
+                    speaking ? 'washi-btn-soft-active' : ''
+                  }`}
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>{speaking ? '重聽' : '聽說明'}</span>
+                </button>
+              </div>
+              <p className="text-xs sm:text-[13px] font-bold text-[#7C5E4B] leading-snug m-0">
+                {active.summary.replace(/藍色虛線/g, '霧藍虛線').replace(/紅橘色點劃線/g, '深陶紅點劃線')}
+              </p>
+              <div className="text-xs font-extrabold text-[#A6421F]">
+                💡 {active.tip}
+              </div>
+            </div>
+
+            {/* Washi Paper Color Selector */}
+            <div className="pt-1 border-t border-dashed border-[#E7D8C0] flex flex-col gap-1.5">
+              <span className="text-[11px] font-black text-[#7C5E4B]">
+                切換色紙顏色（同步套用到所有作品）
+              </span>
+              <div className="flex items-center justify-between gap-1">
+                {PLAN_A_WASHI_COLORS.map((preset) => {
+                  const isSel = preset.hex.toLowerCase() === paperHex.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-label={`選擇${preset.name}`}
+                      aria-pressed={isSel}
+                      onClick={() => onChangeColor(preset.hex)}
+                      className={`min-h-[48px] flex-1 rounded-[12px] border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors ${
+                        isSel
+                          ? 'bg-[#FCECE2] border-[#E06D43]'
+                          : 'bg-[#FFFDF7] border-[#E7D8C0] hover:bg-[#FFF8EC]'
+                      }`}
+                    >
+                      <span
+                        className="w-5 h-5 rounded-full border border-[#3B281E]/30 block"
+                        style={{ backgroundColor: preset.hex }}
+                      />
+                      <span className="text-[10px] font-extrabold text-[#3B281E] leading-none">
+                        {preset.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <BottomNav
+        activeTab="classroom"
+        onSelect={onNavigateTab}
+        totalStars={totalStars}
+      />
+    </div>
+  );
+};
