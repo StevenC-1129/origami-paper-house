@@ -160,6 +160,21 @@ function drawCrease(
   ctx.restore();
 }
 
+export function computeFaceSortKey(
+  face: PaperFace,
+  camera: CameraState,
+  sortByLayer = false
+): number {
+  const camVerts: Vec3[] = face.verts.map((v) => rotateCamera(v, camera.yaw, camera.pitch));
+  const avgZ = camVerts.reduce((acc, v) => acc + v[2], 0) / camVerts.length;
+  const worldZInCam = rotateCamera([0, 0, 1], camera.yaw, camera.pitch)[2];
+  if (sortByLayer) {
+    const layerSign = worldZInCam >= 0 ? 1 : -1;
+    return face.layer * layerSign * 100 + avgZ;
+  }
+  return avgZ + face.layer * 0.038 * worldZInCam;
+}
+
 export function renderPaperScene(
   ctx: CanvasRenderingContext2D,
   scene: PaperScene,
@@ -193,6 +208,10 @@ export function renderPaperScene(
   const whiteRgb: [number, number, number] = [255, 248, 236];
   const lightDir = norm([-0.36, 0.58, 0.74]);
 
+  const worldZInCam = rotateCamera([0, 0, 1], camera.yaw, camera.pitch)[2];
+  const sortByLayer = Boolean(scene.sortByLayer);
+  const layerSign = worldZInCam >= 0 ? 1 : -1;
+
   const projectedFaces = scene.faces.map((face: PaperFace) => {
     const camVerts: Vec3[] = face.verts.map((v) => rotateCamera(v, camera.yaw, camera.pitch));
     const screenVerts = face.verts.map((v) => projectPoint(v, camera, size));
@@ -202,7 +221,9 @@ export function renderPaperScene(
       face,
       screenVerts,
       avgZ,
-      sortKey: avgZ + face.layer * 0.022,
+      sortKey: sortByLayer
+        ? face.layer * layerSign * 100 + avgZ
+        : avgZ + face.layer * 0.038 * worldZInCam,
       nCam,
     };
   });
@@ -259,7 +280,7 @@ export function renderPaperScene(
   }
 
   // Optional 3D facial decorations (e.g., Little Fox eyes & nose in #3B281E)
-  if (scene.decorations && scene.decorations.length > 0) {
+  if (scene.decorations && scene.decorations.length > 0 && worldZInCam > 0.05) {
     for (const dec of scene.decorations) {
       if (dec.kind === 'dot') {
         const c = projectPoint(dec.center, camera, size);

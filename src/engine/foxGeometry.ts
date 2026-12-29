@@ -103,48 +103,50 @@ export function buildFoxScene(
     // Axis (M -> HL2) = (-0.64d, +0.36d, 0); v = L - M = (-d, 0, 0)
     // axis x v = (0, 0, +0.36d^2) -> +ang lifts L toward +Z!
     const EarTipL = rotateAroundAxis(L, M, sub(HL2, M), ang);
-    EarTipL[2] += Math.sin(ang * 0.5) * 0.02 + earT * 0.032;
+    EarTipL[2] += Math.sin(ang * 0.5) * 0.025 + earT * 0.045;
 
-    // Mirror: axis (M -> HR2) = (+0.64d, +0.36d, 0); v = R - M = (+d, 0, 0)
-    // axis x v = (0, 0, -0.36d^2) -> -ang lifts R toward +Z!
+    // Mirror: axis (M -> HR2) = (+0.58d, +0.42d, 0); v = R - M = (+d, 0, 0)
+    // axis x v = (0, 0, -0.42d^2) -> -ang lifts R toward +Z!
     const EarTipR = rotateAroundAxis(R, M, sub(HR2, M), -ang);
-    EarTipR[2] += Math.sin(ang * 0.5) * 0.02 + earT * 0.032;
+    EarTipR[2] += Math.sin(ang * 0.5) * 0.025 + earT * 0.045;
 
-    // Exact non-overlapping split of big triangle (L, R, T):
-    // Central base triangles: (M, HR2, T) and (M, T, HL2) — colored side UP (+Z)!
-    // Plus a thin white back backing slightly behind so back side in Step 2 looks crisp double-sided.
+    const earBaseZ = 0.014 * earT;
+
+    // Real 2-layer folded-triangle physics: after Step 0 folds White-UP/Colored-DOWN in half,
+    // both outer surfaces are colored (white stays tucked inside).
     const faces: PaperFace[] = [
       {
         id: 'fx-mid-l',
         verts: [M, T, HL2],
         frontIsColored: true,
+        doubleSidedColor: 'colored',
         group: 'head',
-        layer: 1,
+        layer: 0,
       },
       {
         id: 'fx-mid-r',
         verts: [M, HR2, T],
         frontIsColored: true,
+        doubleSidedColor: 'colored',
         group: 'head',
-        layer: 1,
+        layer: 0,
       },
-      // Left ear flap: at t=0, normal of [L, M, HL2] is +Z (frontIsColored: true -> colored UP).
-      // As it folds over toward viewer (+Z), its back (cream-white) side faces UP cleanly!
       {
         id: 'fx-ear-l',
-        verts: [L_to_tip(L, EarTipL, earT), M, HL2],
+        verts: [EarTipL, [M[0], M[1], earBaseZ], [HL2[0], HL2[1], earBaseZ]],
         frontIsColored: true,
+        doubleSidedColor: 'colored',
         group: 'ear-l',
-        layer: 2.2,
+        layer: 3.2,
         active: activeEars,
       },
-      // Right ear flap (exact mirror)
       {
         id: 'fx-ear-r',
-        verts: [L_to_tip(R, EarTipR, earT), HR2, M],
+        verts: [EarTipR, [HR2[0], HR2[1], earBaseZ], [M[0], M[1], earBaseZ]],
         frontIsColored: true,
+        doubleSidedColor: 'colored',
         group: 'ear-r',
-        layer: 2.2,
+        layer: 3.2,
         active: activeEars,
       },
     ];
@@ -176,6 +178,7 @@ export function buildFoxScene(
         { path: arrowR, arrowCurve: arrowR.map((v) => add(v, [0, 0.03, 0.06])), kind: 'fold' },
       ],
       dragGuide: { from: L, to: targetEnd.earTipL },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.14, pitch: 0.24, zoom: 0.98 },
     };
   }
@@ -184,12 +187,17 @@ export function buildFoxScene(
   if (sIdx === 2) {
     const { faces } = buildFoldedFoxFaces(1, false);
     const angle = e * Math.PI;
+    const layerScale = Math.cos(angle);
     const rot = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, y0 + d * 0.45, 0], [0, 1, 0], angle);
 
     return {
-      faces: faces.map((f) => ({ ...f, verts: f.verts.map(rot) })),
+      faces: faces.map((f) => ({
+        ...f,
+        verts: f.verts.map(rot),
+        layer: f.layer * layerScale,
+      })),
       creases: [
-        { from: rot([0, y0, 0.04]), to: rot([0, y0 + d * 0.96, 0.04]), kind: 'reference' },
+        { from: rot([0, y0, 0]), to: rot([0, y0 + d * 0.96, 0]), kind: 'reference' },
       ],
       targets: [],
       arrows: [
@@ -201,36 +209,34 @@ export function buildFoxScene(
       ],
       dragGuide: { from: [-0.7, y0 + 0.4, 0], to: [0.7, y0 + 0.4, 0] },
       hintRotationOnly: true,
+      sortByLayer: true,
       defaultCamera: { yaw: -0.16, pitch: 0.18, zoom: 0.98 },
     };
   }
 
-  // Step 3: Smooth front fox face (back side of Step 1 -> cream cheeks & colored ears!)
-  // Flip statically by PI around Y-axis, then fold tiny chin/add cute eyes & nose + happy bob!
+  // Step 3: Smooth front fox face (ears sit cleanly behind head triangle!)
   const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.045 : 0;
   const { faces } = buildFoldedFoxFaces(1, false);
   const flipY = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, y0 + d * 0.45, 0], [0, 1, 0], Math.PI);
 
-  // At flipY, front-facing faces are now the CREAM cheeks/forehead and the folded-back ears
-  // show their COLORED back face, matching a classic double-sided origami fox!
-  // Gently shift +Z so eyes & nose sit cleanly on the smooth front face.
   const finishedFaces = faces.map((f) => ({
     ...f,
     verts: f.verts.map(flipY).map((v): Vec3 => [v[0], v[1] + bob, v[2]]),
+    layer: -f.layer,
   }));
 
   const decorations: PaperScene['decorations'] = [];
   if (e > 0.15) {
     const faceZ = 0.055;
     decorations.push(
-      { kind: 'dot', center: [-0.26 * d, y0 + 0.34 * d + bob, faceZ], radius: 0.068 * Math.min(1, e * 1.4), fill: '#3B281E', layer: 5 },
-      { kind: 'dot', center: [0.26 * d, y0 + 0.34 * d + bob, faceZ], radius: 0.068 * Math.min(1, e * 1.4), fill: '#3B281E', layer: 5 },
+      { kind: 'dot', center: [-0.24 * d, y0 + 0.44 * d + bob, faceZ], radius: 0.068 * Math.min(1, e * 1.4), fill: '#3B281E', layer: 5 },
+      { kind: 'dot', center: [0.24 * d, y0 + 0.44 * d + bob, faceZ], radius: 0.068 * Math.min(1, e * 1.4), fill: '#3B281E', layer: 5 },
       {
         kind: 'poly',
         verts: [
-          [-0.12 * d, y0 + 0.14 * d + bob, faceZ],
-          [0.12 * d, y0 + 0.14 * d + bob, faceZ],
-          [0, y0 + 0.02 * d + bob, faceZ],
+          [-0.1 * d, y0 + 0.14 * d + bob, faceZ],
+          [0.1 * d, y0 + 0.14 * d + bob, faceZ],
+          [0, y0 + 0.01 * d + bob, faceZ],
         ],
         fill: '#3B281E',
         layer: 5,
@@ -245,10 +251,7 @@ export function buildFoxScene(
     arrows: [],
     decorations,
     dragGuide: { from: [0, y0, 0], to: [0, y0 + d * 0.8, 0] },
+    sortByLayer: true,
     defaultCamera: { yaw: -0.14, pitch: 0.14, zoom: 1.02 },
   };
-}
-
-function L_to_tip(_orig: Vec3, tip: Vec3, _t: number): Vec3 {
-  return tip;
 }

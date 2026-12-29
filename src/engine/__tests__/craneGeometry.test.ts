@@ -17,7 +17,8 @@ import {
   buildFinalCraneScene,
   computeSquareBaseVertices,
 } from '../craneGeometry';
-import { dist, triangleArea } from '../math3d';
+import { CameraState, dist, triangleArea } from '../math3d';
+import { computeFaceSortKey } from '../paperRenderer';
 
 function isFiniteVec(v: [number, number, number]): boolean {
   return Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2]);
@@ -216,6 +217,82 @@ describe('3D Crane Geometry & Rigid-Origami Verification', () => {
       for (const t of [0, 0.5, 1]) {
         const scene = buildSymbolDemoScene(demo.id, t);
         expect(scene.faces.length).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe('Flip Layer-Sorting Regression Verification', () => {
+  test('Fox Step 2 (t=1) and Step 3 (t=1) keep ALL head faces strictly in front of ALL ears and reverse from behind', () => {
+    for (const step of [2, 3]) {
+      const scene = buildOrigamiScene('fox', step, 1);
+      expect(scene.sortByLayer).toBe(true);
+      const heads = scene.faces.filter((f) => f.group === 'head');
+      const ears = scene.faces.filter((f) => f.group === 'ear-l' || f.group === 'ear-r');
+      expect(heads.length).toBe(2);
+      expect(ears.length).toBe(2);
+
+      for (const yaw of [-0.5, -0.16, 0, 0.16, 0.5]) {
+        for (const pitch of [0, 0.18, 0.3]) {
+          const cam: CameraState = { yaw, pitch, zoom: 1 };
+          for (const h of heads) {
+            for (const ear of ears) {
+              expect(computeFaceSortKey(h, cam, scene.sortByLayer)).toBeGreaterThan(
+                computeFaceSortKey(ear, cam, scene.sortByLayer)
+              );
+            }
+          }
+        }
+      }
+
+      // Orbiting to the back (yaw = PI) reverses order so ALL ears render in front of ALL head faces
+      const backCam: CameraState = { yaw: Math.PI, pitch: 0, zoom: 1 };
+      for (const h of heads) {
+        for (const ear of ears) {
+          expect(computeFaceSortKey(ear, backCam, scene.sortByLayer)).toBeGreaterThan(
+            computeFaceSortKey(h, backCam, scene.sortByLayer)
+          );
+        }
+      }
+    }
+  });
+
+  test('Heart Step 5 (t=1) keeps ALL heart body faces strictly in front of ALL back tabs', () => {
+    const scene = buildOrigamiScene('heart', 5, 1);
+    expect(scene.sortByLayer).toBe(true);
+    const body = scene.faces.filter((f) => f.group === 'heart-l' || f.group === 'heart-r');
+    const tabs = scene.faces.filter((f) => f.group === 'tab');
+    expect(body.length).toBeGreaterThan(0);
+    expect(tabs.length).toBe(4);
+
+    for (const yaw of [-0.4, -0.14, 0, 0.14, 0.4]) {
+      const cam: CameraState = { yaw, pitch: 0.14, zoom: 1.12 };
+      for (const b of body) {
+        for (const tab of tabs) {
+          expect(computeFaceSortKey(b, cam, scene.sortByLayer)).toBeGreaterThan(
+            computeFaceSortKey(tab, cam, scene.sortByLayer)
+          );
+        }
+      }
+    }
+  });
+
+  test('Crane Step 11 and Step 14 flips (t=1) sort ALL back faces strictly in front of ALL flipped front faces', () => {
+    for (const step of [11, 14]) {
+      const scene = buildCraneScene(step, 1);
+      expect(scene.sortByLayer).toBe(true);
+      const cam = scene.defaultCamera;
+      const frontNow = scene.faces.filter((f) => f.layer === 0);
+      const flippedBack = scene.faces.filter((f) => f.layer < 0);
+      expect(frontNow.length).toBeGreaterThan(0);
+      expect(flippedBack.length).toBeGreaterThan(0);
+
+      for (const fn of frontNow) {
+        for (const fb of flippedBack) {
+          expect(computeFaceSortKey(fn, cam, scene.sortByLayer)).toBeGreaterThan(
+            computeFaceSortKey(fb, cam, scene.sortByLayer)
+          );
+        }
       }
     }
   });

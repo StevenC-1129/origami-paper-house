@@ -62,6 +62,8 @@ export interface PaperScene {
   hintRotationOnly?: boolean;
   /** Optional opacity multiplier (0..1) for guide arrows and target outlines */
   arrowOpacity?: number;
+  /** Strictly order planar/flipped paper layers before centroid avgZ tie-breaking */
+  sortByLayer?: boolean;
 }
 
 const SQRT2 = Math.SQRT2;
@@ -78,9 +80,15 @@ function shiftVerts(verts: Vec3[], offset: Vec3): Vec3[] {
 
 function transformSceneY(scene: PaperScene, angle: number): PaperScene {
   const rot = (v: Vec3) => rotateAroundAxis(v, [0, 0, 0], [0, 1, 0], angle);
+  const layerScale = Math.cos(angle);
   return {
     ...scene,
-    faces: scene.faces.map((f) => ({ ...f, verts: f.verts.map(rot) })),
+    sortByLayer: true,
+    faces: scene.faces.map((f) => ({
+      ...f,
+      verts: f.verts.map(rot),
+      layer: f.layer * layerScale,
+    })),
     creases: scene.creases.map((c) => ({ ...c, from: rot(c.from), to: rot(c.to) })),
     targets: scene.targets.map((tg) => ({ ...tg, verts: tg.verts.map(rot) })),
     arrows: scene.arrows.map((ar) => ({

@@ -5,6 +5,7 @@ export interface SpeakOptions {
 }
 
 let activeTimer: number | null = null;
+let activeOnEnd: (() => void) | null = null;
 
 function clearSafetyTimer() {
   if (activeTimer !== null && typeof window !== 'undefined') {
@@ -15,18 +16,23 @@ function clearSafetyTimer() {
 
 export function stopSpeech(): void {
   clearSafetyTimer();
+  const endCb = activeOnEnd;
+  activeOnEnd = null;
   try {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.pause?.();
       window.speechSynthesis.cancel();
     }
   } catch {
     // Gracefully ignore restricted Web Speech implementations
   }
+  endCb?.();
 }
 
 /**
  * Kid-proof zh-TW Web Speech API TTS helper:
- * - Always calls cancel() immediately so rapid taps never overlap or queue.
+ * - Calls pause() then cancel() immediately so Android Chrome & desktop silence reliably.
+ * - Always invokes active onEnd callback on stop so React UI never stays stuck in speaking state.
  * - Uses a safety fallback timer so UI never freezes waiting on `onend`.
  */
 export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
@@ -44,10 +50,14 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
   const finish = () => {
     if (finished) return;
     finished = true;
+    if (activeOnEnd === finish) {
+      activeOnEnd = null;
+    }
     clearSafetyTimer();
     opts.onEnd?.();
   };
 
+  activeOnEnd = finish;
   activeTimer = window.setTimeout(finish, fallbackMs);
 
   try {

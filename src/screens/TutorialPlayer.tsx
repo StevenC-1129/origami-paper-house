@@ -195,6 +195,10 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   );
 
   const handleReplaySpeech = () => {
+    if (isSpeaking) {
+      stopSpeech();
+      return;
+    }
     speakZhTW(`${step.actionTitle}。${step.prompt}`, {
       onStart: () => setIsSpeaking(true),
       onEnd: () => setIsSpeaking(false),
@@ -204,16 +208,26 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   const handleTogglePlay = () => {
     if (isPlaying) {
       cancelAnim();
+      stopSpeech();
       return;
     }
     const startFrom = progressT >= 0.99 ? 0 : progressT;
-    if (startFrom === 0) setProgressT(0);
+    if (startFrom === 0) {
+      setProgressT(0);
+      if (!ttsMuted) {
+        speakZhTW(`${step.actionTitle}。${step.prompt}`, {
+          onStart: () => setIsSpeaking(true),
+          onEnd: () => setIsSpeaking(false),
+        });
+      }
+    }
     setSegmentDone(false);
     animateToEnd(startFrom);
   };
 
   const handlePrev = () => {
     cancelAnim();
+    stopSpeech();
     if (segmentDone) {
       setSegmentDone(false);
       setProgressT(0);
@@ -224,6 +238,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
 
   const handleNext = () => {
     cancelAnim();
+    stopSpeech();
     if (isFinalStep) {
       if (!segmentDone) {
         setProgressT(1);
@@ -258,7 +273,10 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
           <button
             type="button"
             id="go-back"
-            onClick={onBackHome}
+            onClick={() => {
+              stopSpeech();
+              onBackHome();
+            }}
             aria-label="返回作品庫"
             className="washi-btn !min-h-[48px] !min-w-[48px] !px-0 sm:!px-2.5 text-xs shrink-0"
           >
@@ -417,13 +435,18 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                 </div>
                 <button
                   type="button"
+                  id="pl-speak"
                   onClick={handleReplaySpeech}
-                  aria-label="重聽這一步的語音說明"
+                  aria-label={isSpeaking ? '停止語音說明' : '重聽這一步的語音說明'}
                   className={`washi-btn !w-12 !h-12 !p-0 shrink-0 ${
                     isSpeaking ? 'washi-btn-soft-active' : 'washi-btn-tint'
                   }`}
                 >
-                  <Volume2 className="w-5 h-5" />
+                  {isSpeaking ? (
+                    <Pause className="w-5 h-5 fill-current" />
+                  ) : (
+                    <Volume2 className="w-5 h-5" />
+                  )}
                 </button>
               </div>
 

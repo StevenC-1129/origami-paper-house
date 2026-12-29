@@ -50,6 +50,10 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
   useEffect(() => () => stopSpeech(), []);
 
   const handleSpeak = () => {
+    if (speaking) {
+      stopSpeech();
+      return;
+    }
     speakZhTW(`${active.title}。${active.summary}`, {
       onStart: () => setSpeaking(true),
       onEnd: () => setSpeaking(false),
@@ -111,13 +115,13 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
                 <button
                   type="button"
                   onClick={handleSpeak}
-                  aria-label="朗讀折法說明"
+                  aria-label={speaking ? '停止語音說明' : '朗讀折法說明'}
                   className={`washi-btn !min-h-[48px] !px-3 text-xs shrink-0 ${
                     speaking ? 'washi-btn-soft-active' : ''
                   }`}
                 >
                   <Volume2 className="w-4 h-4" />
-                  <span>{speaking ? '重聽' : '聽說明'}</span>
+                  <span>{speaking ? '停止' : '聽說明'}</span>
                 </button>
               </div>
               <p className="text-xs sm:text-[13px] font-bold text-[#7C5E4B] leading-snug m-0">

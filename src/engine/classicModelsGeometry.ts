@@ -325,22 +325,22 @@ export function buildHeartScene(
     const tipSR = rotX([0.78 * d, 0.24 * d, 0.02], [0.64 * d, 0.24 * d, 0.02], [0, 1, 0], rCorner);
 
     return [
-      { id: 'ht-l-low', verts: [O, [0, 0.34 * d, 0], ML], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-l', layer: 1.5, active: activeLobes },
-      { id: 'ht-r-low', verts: [O, MR, [0, 0.34 * d, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-r', layer: 1.5, active: activeLobes },
-      { id: 'ht-l-lobe', verts: [ML, [0, 0.34 * d, 0], [-0.18 * d, 0.58 * d, 0], TL, [-0.66 * d, 0.36 * d, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-l', layer: 1.6, active: activeLobes },
-      { id: 'ht-r-lobe', verts: [MR, [0.66 * d, 0.36 * d, 0], TR, [0.18 * d, 0.58 * d, 0], [0, 0.34 * d, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-r', layer: 1.6, active: activeLobes },
+      { id: 'ht-l-low', verts: [O, [0, 0.34 * d, 0], ML], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-l', layer: 0, active: activeLobes },
+      { id: 'ht-r-low', verts: [O, MR, [0, 0.34 * d, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-r', layer: 0, active: activeLobes },
+      { id: 'ht-l-lobe', verts: [ML, [0, 0.34 * d, 0], [-0.18 * d, 0.58 * d, 0], TL, [-0.66 * d, 0.36 * d, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-l', layer: 0, active: activeLobes },
+      { id: 'ht-r-lobe', verts: [MR, [0.66 * d, 0.36 * d, 0], TR, [0.18 * d, 0.58 * d, 0], [0, 0.34 * d, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-r', layer: 0, active: activeLobes },
       // Wing flaps seen folding up during Step 3
       ...(lobeT < 0.99
         ? [
-            { id: 'ht-wing-l', verts: [O, ML, wingL], frontIsColored: false, group: 'flap', layer: 2.2, active: activeLobes } as PaperFace,
-            { id: 'ht-wing-r', verts: [O, wingR, MR], frontIsColored: false, group: 'flap', layer: 2.2, active: activeLobes } as PaperFace,
+            { id: 'ht-wing-l', verts: [O, ML, wingL], frontIsColored: false, group: 'flap', layer: 2.0, active: activeLobes } as PaperFace,
+            { id: 'ht-wing-r', verts: [O, wingR, MR], frontIsColored: false, group: 'flap', layer: 2.0, active: activeLobes } as PaperFace,
           ]
         : []),
       // Tiny rounding tabs tucked back during Step 4
-      { id: 'ht-tab-tl', verts: [[-0.5 * d, 0.56 * d, 0.02], [-0.18 * d, 0.56 * d, 0.02], tipTL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.4, active: activeRound },
-      { id: 'ht-tab-tr', verts: [[0.18 * d, 0.56 * d, 0.02], [0.5 * d, 0.56 * d, 0.02], tipTR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.4, active: activeRound },
-      { id: 'ht-tab-sl', verts: [[-0.64 * d, 0.06 * d, 0.02], [-0.64 * d, 0.38 * d, 0.02], tipSL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.4, active: activeRound },
-      { id: 'ht-tab-sr', verts: [[0.64 * d, 0.38 * d, 0.02], [0.64 * d, 0.06 * d, 0.02], tipSR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.4, active: activeRound },
+      { id: 'ht-tab-tl', verts: [[-0.5 * d, 0.56 * d, 0.02], [-0.18 * d, 0.56 * d, 0.02], tipTL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
+      { id: 'ht-tab-tr', verts: [[0.18 * d, 0.56 * d, 0.02], [0.5 * d, 0.56 * d, 0.02], tipTR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
+      { id: 'ht-tab-sl', verts: [[-0.64 * d, 0.06 * d, 0.02], [-0.64 * d, 0.38 * d, 0.02], tipSL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
+      { id: 'ht-tab-sr', verts: [[0.64 * d, 0.38 * d, 0.02], [0.64 * d, 0.06 * d, 0.02], tipSR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
     ];
   };
 
@@ -398,10 +398,15 @@ export function buildHeartScene(
 
   // Step 5: Flip 180° to smooth front heart + gentle bob!
   const ang = e * Math.PI;
+  const layerScale = Math.cos(ang);
   const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.05 : 0;
   const rot = (v: Vec3): Vec3 => add(rotateAroundAxis(v, [0, 0, 0], [0, 1, 0], ang), [0, bob, 0]);
   return {
-    faces: buildHeartBody(1, 1).map((f) => ({ ...f, verts: f.verts.map(rot) })),
+    faces: buildHeartBody(1, 1).map((f) => ({
+      ...f,
+      verts: f.verts.map(rot),
+      layer: f.layer * layerScale,
+    })),
     creases: [{ from: [0, -0.58 * d + bob, 0.03], to: [0, 0.32 * d + bob, 0.03], kind: 'reference' }],
     targets: [],
     arrows: [
@@ -413,6 +418,7 @@ export function buildHeartScene(
     ],
     dragGuide: { from: [-0.68, 0, 0], to: [0.68, 0, 0] },
     hintRotationOnly: true,
+    sortByLayer: true,
     defaultCamera: { yaw: -0.14, pitch: 0.14, zoom: 1.12 },
   };
 }
