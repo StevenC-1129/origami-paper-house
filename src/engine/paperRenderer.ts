@@ -526,3 +526,203 @@ export function renderPaperScene(
     }
   }
 }
+
+export function renderStepDiagram2D(
+  ctx: CanvasRenderingContext2D,
+  scene: PaperScene,
+  opts: { paperHex: string; size: number }
+): void {
+  const { paperHex, size } = opts;
+  ctx.clearRect(0, 0, size, size);
+
+  const cam: CameraState =
+    Math.abs(scene.defaultCamera.yaw) > 0.48
+      ? { yaw: scene.defaultCamera.yaw, pitch: scene.defaultCamera.pitch, zoom: 1 }
+      : { yaw: 0, pitch: 0, zoom: 1 };
+
+  const orthoRot = (v: Vec3): { x: number; y: number; z: number } => {
+    const r = rotateCamera(v, cam.yaw, cam.pitch);
+    return { x: r[0], y: -r[1], z: r[2] };
+  };
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const expand = (v: Vec3) => {
+    const p = orthoRot(v);
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  };
+
+  for (const f of scene.faces) {
+    for (const v of f.verts) expand(v);
+  }
+  for (const c of scene.creases) {
+    expand(c.from);
+    expand(c.to);
+  }
+  for (const ar of scene.arrows) {
+    for (const v of ar.arrowCurve) expand(v);
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return;
+  const spanX = Math.max(1e-4, maxX - minX);
+  const spanY = Math.max(1e-4, maxY - minY);
+  const targetSpan = size * 0.72;
+  const scale = targetSpan / Math.max(spanX, spanY);
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const half = size * 0.5;
+
+  const toPx = (v: Vec3): { x: number; y: number } => {
+    const p = orthoRot(v);
+    return {
+      x: half + (p.x - cx) * scale,
+      y: half + (p.y - cy) * scale,
+    };
+  };
+
+  const sortByLayer = Boolean(scene.sortByLayer);
+  const sortedFaces = scene.faces
+    .map((face) => {
+      const camVerts = face.verts.map((v) => rotateCamera(v, cam.yaw, cam.pitch));
+      return {
+        face,
+        nCam: faceNormal(camVerts),
+        sortKey: computeFaceSortKey(face, cam, sortByLayer),
+      };
+    })
+    .sort((a, b) => a.sortKey - b.sortKey);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  for (const { face, nCam } of sortedFaces) {
+    if (face.verts.length < 3) continue;
+    const frontFacing = nCam[2] >= 0;
+    const frontIsColored = face.frontIsColored !== false;
+    let isColored = frontFacing ? frontIsColored : !frontIsColored;
+    if (face.doubleSidedColor === 'colored') isColored = true;
+    if (face.doubleSidedColor === 'white') isColored = false;
+
+    const pts = face.verts.map(toPx);
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+
+    ctx.fillStyle = isColored ? face.customHex || paperHex : '#FFF8EC';
+    ctx.fill();
+    ctx.strokeStyle = '#3B281E';
+    ctx.lineWidth = 1.15;
+    ctx.stroke();
+  }
+
+  for (const c of scene.creases) {
+    const p1 = toPx(c.from);
+    const p2 = toPx(c.to);
+    ctx.save();
+    ctx.lineCap = 'round';
+    if (c.kind === 'valley') {
+      ctx.setLineDash([4.5, 3.2]);
+      ctx.strokeStyle = '#FFFDF7';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#3B6EA5';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    } else if (c.kind === 'mountain') {
+      ctx.setLineDash([5.5, 2.5, 1.3, 2, 1.3, 2.5]);
+      ctx.strokeStyle = '#FFFDF7';
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#C44324';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = 'rgba(155, 132, 108, 0.65)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const ar of scene.arrows) {
+    const pts = ar.arrowCurve.map(toPx);
+    if (pts.length < 2) continue;
+
+    const trace = () => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    };
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    trace();
+    ctx.strokeStyle = '#FFFDF7';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    trace();
+    ctx.strokeStyle = '#3B281E';
+    ctx.lineWidth = 2.3;
+    ctx.stroke();
+
+    trace();
+    ctx.strokeStyle = '#E8A838';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    const drawMiniHead = (tip: { x: number; y: number }, prev: { x: number; y: number }) => {
+      const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+      const headLen = 5.5;
+      const headW = 3.2;
+      ctx.save();
+      ctx.translate(tip.x, tip.y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(headLen * 0.45, 0);
+      ctx.lineTo(-headLen * 0.65, -headW);
+      ctx.lineTo(-headLen * 0.4, 0);
+      ctx.lineTo(-headLen * 0.65, headW);
+      ctx.closePath();
+      ctx.strokeStyle = '#3B281E';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      ctx.fillStyle = '#E8A838';
+      ctx.fill();
+      ctx.restore();
+    };
+
+    drawMiniHead(pts[pts.length - 1], pts[pts.length - 2]);
+    if (ar.kind === 'flip') {
+      drawMiniHead(pts[0], pts[1]);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}

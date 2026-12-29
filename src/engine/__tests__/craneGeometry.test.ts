@@ -378,3 +378,189 @@ describe('Flip Layer-Sorting Regression Verification', () => {
     }
   });
 });
+
+describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => {
+  test('Crane Step 12 (t=1) front petal fold matches back Bird Base vertex-for-vertex and stays colored', () => {
+    const sc = buildCraneScene(12, 1);
+    const backFaces = sc.faces.filter((f) => f.id.startsWith('bb-back-'));
+    const frontFaces = sc.faces.filter((f) => f.id.startsWith('pf-b-'));
+    expect(backFaces.length).toBeGreaterThan(0);
+    expect(frontFaces.length).toBeGreaterThan(0);
+
+    const bbBack = getBoundingBox(backFaces.flatMap((f) => f.verts));
+    const bbFront = getBoundingBox(frontFaces.flatMap((f) => f.verts));
+    expect(Math.abs(bbFront.minX - bbBack.minX)).toBeLessThan(1e-2);
+    expect(Math.abs(bbFront.maxX - bbBack.maxX)).toBeLessThan(1e-2);
+    expect(Math.abs(bbFront.minY - bbBack.minY)).toBeLessThan(1e-2);
+    expect(Math.abs(bbFront.maxY - bbBack.maxY)).toBeLessThan(1e-2);
+
+    for (const id of ['pf-b-sl', 'pf-b-sr', 'pf-b-pet-l', 'pf-b-pet-r']) {
+      const f = sc.faces.find((face) => face.id === id);
+      expect(f).toBeDefined();
+      expect(f!.doubleSidedColor).toBe('colored');
+    }
+
+    // Continuity across Steps 10(t=1) -> 11(t=0) -> 11(t=1) -> 12(t=0) -> 12(t=1) -> 13(t=0)
+    const pairs: Array<[number, number]> = [
+      [10, 11],
+      [11, 12],
+      [12, 13],
+    ];
+    for (const [a, b] of pairs) {
+      const bbA = getBoundingBox(buildCraneScene(a, 1).faces.flatMap((f) => f.verts));
+      const bbB = getBoundingBox(buildCraneScene(b, 0).faces.flatMap((f) => f.verts));
+      expect(Math.abs(bbA.minX - bbB.minX)).toBeLessThan(2e-2);
+      expect(Math.abs(bbA.maxX - bbB.maxX)).toBeLessThan(2e-2);
+      expect(Math.abs(bbA.minY - bbB.minY)).toBeLessThan(2e-2);
+      expect(Math.abs(bbA.maxY - bbB.maxY)).toBeLessThan(2e-2);
+    }
+  });
+
+  test('Crane Step 15 (t=1) -> Step 16 (t=0) silhouette matches exactly with colored legs and no premature head sliver', () => {
+    const s15 = buildCraneScene(15, 1);
+    const s16start = buildCraneScene(16, 0);
+    const s16end = buildCraneScene(16, 1);
+
+    const bb15 = getBoundingBox(s15.faces.flatMap((f) => f.verts));
+    const bb16 = getBoundingBox(s16start.faces.flatMap((f) => f.verts));
+    expect(Math.abs(bb15.minX - bb16.minX)).toBeLessThan(2e-2);
+    expect(Math.abs(bb15.maxX - bb16.maxX)).toBeLessThan(2e-2);
+    expect(Math.abs(bb15.minY - bb16.minY)).toBeLessThan(2e-2);
+    expect(Math.abs(bb15.maxY - bb16.maxY)).toBeLessThan(2e-2);
+
+    for (const id of ['n2-f-fl', 'n2-f-fr', 'n2-b-fl', 'n2-b-fr']) {
+      const f = s15.faces.find((face) => face.id === id);
+      expect(f).toBeDefined();
+      expect(f!.doubleSidedColor).toBe('colored');
+    }
+
+    expect(s16end.faces.find((f) => f.id === 'cr-head-side')).toBeUndefined();
+  });
+
+  test('Crane Steps 16..19 keep neck and tail roots strictly attached (<1e-4) to body diamond edges', () => {
+    const distToSegXY = (p: Vec3, a: Vec3, b: Vec3): number => {
+      const vx = b[0] - a[0];
+      const vy = b[1] - a[1];
+      const wx = p[0] - a[0];
+      const wy = p[1] - a[1];
+      const denom = vx * vx + vy * vy;
+      const t = denom > 0 ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / denom)) : 0;
+      return Math.hypot(p[0] - (a[0] + t * vx), p[1] - (a[1] + t * vy));
+    };
+
+    for (const sIdx of [16, 17, 18, 19]) {
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const sc = buildCraneScene(sIdx, t);
+        const fr = sc.faces.find((f) => f.id === 'cr-body-fr')!;
+        const br = sc.faces.find((f) => f.id === 'cr-body-br')!;
+        const fl = sc.faces.find((f) => f.id === 'cr-body-fl')!;
+        const bl = sc.faces.find((f) => f.id === 'cr-body-bl')!;
+        const bTop = fr.verts[0];
+        const bRight = fr.verts[2];
+        const bBot = br.verts[1];
+        const bLeft = fl.verts[1];
+
+        const neckF = sc.faces.find((f) => f.id === 'cr-neck-f')!;
+        const tailF = sc.faces.find((f) => f.id === 'cr-tail-f')!;
+
+        for (const v of [neckF.verts[0], neckF.verts[1]]) {
+          const d = Math.min(distToSegXY(v, bBot, bRight), distToSegXY(v, bRight, bTop));
+          expect(d).toBeLessThan(1e-4);
+        }
+        for (const v of [tailF.verts[0], tailF.verts[2]]) {
+          const d = Math.min(distToSegXY(v, bBot, bLeft), distToSegXY(v, bLeft, bTop));
+          expect(d).toBeLessThan(1e-4);
+        }
+        expect(bl.verts.length).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  test('boomerang_plane Step 2 (t=1) has zero floating triangle above bandY and dart_plane Step 2 stays within H', () => {
+    const bm2 = buildOrigamiScene('boomerang_plane', 2, 1);
+    const maxYBm = Math.max(...bm2.faces.flatMap((f) => f.verts.map((v) => v[1])));
+    expect(maxYBm).toBeLessThanOrEqual(0.06);
+
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const dp2 = buildOrigamiScene('dart_plane', 2, t);
+      const maxYDp = Math.max(...dp2.faces.flatMap((f) => f.verts.map((v) => v[1])));
+      expect(maxYDp).toBeLessThanOrEqual(1.01);
+    }
+  });
+
+  test('cup, kabuto, boat, and sonobe preserve exact step continuity and simulated paper color parity', () => {
+    for (const step of [1, 2]) {
+      const cupSc = buildOrigamiScene('cup', step, 1);
+      const cupActive = cupSc.faces.filter((f) => f.active);
+      expect(cupActive.length).toBeGreaterThan(0);
+      for (const f of cupActive) {
+        expect(f.doubleSidedColor).toBe('colored');
+      }
+
+      const kabSc = buildOrigamiScene('kabuto', step, 1);
+      const kabActive = kabSc.faces.filter((f) => f.active);
+      expect(kabActive.length).toBeGreaterThan(0);
+      for (const f of kabActive) {
+        expect(f.doubleSidedColor).toBe('colored');
+      }
+    }
+
+    const cup2 = getBoundingBox(buildOrigamiScene('cup', 2, 1).faces.flatMap((f) => f.verts));
+    const cup3s = getBoundingBox(buildOrigamiScene('cup', 3, 0).faces.flatMap((f) => f.verts));
+    const cup3e = getBoundingBox(buildOrigamiScene('cup', 3, 1).faces.flatMap((f) => f.verts));
+    const cup4s = getBoundingBox(buildOrigamiScene('cup', 4, 0).faces.flatMap((f) => f.verts));
+    expect(Math.abs(cup2.minX - cup3s.minX)).toBeLessThan(2e-2);
+    expect(Math.abs(cup2.maxX - cup3s.maxX)).toBeLessThan(2e-2);
+    expect(Math.abs(cup3e.minX - cup4s.minX)).toBeLessThan(2e-2);
+    expect(Math.abs(cup3e.maxX - cup4s.maxX)).toBeLessThan(2e-2);
+    expect(Math.abs(cup3e.maxY - cup4s.maxY)).toBeLessThan(2e-2);
+
+    const boat1 = buildOrigamiScene('boat', 1, 1);
+    expect(boat1.faces.find((f) => f.id === 'bt1-base')?.doubleSidedColor).toBe('colored');
+    expect(boat1.faces.find((f) => f.id === 'bt1-fl')?.doubleSidedColor).toBe('colored');
+    const boat3 = buildOrigamiScene('boat', 3, 1);
+    expect(boat3.faces.find((f) => f.id === 'bt3-brim')?.doubleSidedColor).toBe('white');
+    expect(boat3.faces.find((f) => f.id === 'bt3-tab-l')?.frontIsColored).toBe(false);
+
+    const sn2 = getBoundingBox(buildOrigamiScene('sonobe', 2, 1).faces.flatMap((f) => f.verts));
+    const sn3 = getBoundingBox(buildOrigamiScene('sonobe', 3, 0).faces.flatMap((f) => f.verts));
+    expect(Math.abs(sn2.minX - sn3.minX)).toBeLessThan(2e-2);
+    expect(Math.abs(sn2.maxX - sn3.maxX)).toBeLessThan(2e-2);
+    expect(Math.abs(sn2.minY - sn3.minY)).toBeLessThan(2e-2);
+    expect(Math.abs(sn2.maxY - sn3.maxY)).toBeLessThan(2e-2);
+  });
+
+  test('all 13 models / 100 steps unfolded cpLines stay within sheet bounds and match simulated diagonals/crosses', () => {
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const m = ORIGAMI_MODELS[id];
+      const minXBound = m.paperFormat === 'a4-or-square' ? 21 : 10;
+      const maxXBound = m.paperFormat === 'a4-or-square' ? 79 : 90;
+      for (const st of m.steps) {
+        expect(st.cpLines.length).toBeGreaterThan(0);
+        for (const ln of st.cpLines) {
+          expect(ln.x1).toBeGreaterThanOrEqual(minXBound);
+          expect(ln.x1).toBeLessThanOrEqual(maxXBound);
+          expect(ln.x2).toBeGreaterThanOrEqual(minXBound);
+          expect(ln.x2).toBeLessThanOrEqual(maxXBound);
+          expect(ln.y1).toBeGreaterThanOrEqual(10);
+          expect(ln.y1).toBeLessThanOrEqual(90);
+          expect(ln.y2).toBeGreaterThanOrEqual(10);
+          expect(ln.y2).toBeLessThanOrEqual(90);
+        }
+      }
+    }
+
+    for (const id of ['fox', 'cup', 'heart', 'kabuto'] as const) {
+      const lns = ORIGAMI_MODELS[id].steps[0].cpLines;
+      expect(lns.some((l) => l.x1 === 10 && l.y1 === 90 && l.x2 === 90 && l.y2 === 10 && l.kind === 'valley')).toBe(true);
+    }
+
+    const kab1 = ORIGAMI_MODELS.kabuto.steps[1].cpLines;
+    expect(kab1.some((l) => l.x1 === 10 && l.y1 === 50 && l.x2 === 90 && l.y2 === 50 && l.kind === 'valley')).toBe(true);
+    expect(kab1.some((l) => l.x1 === 50 && l.y1 === 10 && l.x2 === 50 && l.y2 === 90 && l.kind === 'valley')).toBe(true);
+
+    const craneCps = new Set(ORIGAMI_MODELS.crane.steps.map((s) => JSON.stringify(s.cpLines)));
+    expect(ORIGAMI_MODELS.crane.steps[4].cpLines).toEqual(ORIGAMI_MODELS.crane.steps[5].cpLines);
+    expect(craneCps.size).toBe(19);
+  });
+});

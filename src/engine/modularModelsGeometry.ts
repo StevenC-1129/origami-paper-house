@@ -33,12 +33,12 @@ export function buildShurikenScene(
   const c1 = opts?.primaryHex || '#E06D43';
   const c2 = pickContrastHex(c1, 0);
 
-  // Step 0: Fold 2 contrasting sheets into slim strips side-by-side
+  // Step 0: Fold 2 contrasting sheets into slim strips side-by-side (exact match to Step 1)
   const makeStrip = (cx: number, color: string, foldRatio: number, idPrefix: string): PaperFace[] => {
-    const hw = 0.24;
-    const hh = 0.86;
+    const hw = 0.18;
+    const hh = 0.78;
     const ang = foldRatio * Math.PI * 0.96;
-    const flapEdge = rotateAroundAxis([cx + hw * 2.1, 0, 0], [cx + hw, 0, 0], [0, 1, 0], -ang);
+    const flapEdge = rotateAroundAxis([cx + hw * 3.0, 0, 0], [cx + hw, 0, 0], [0, 1, 0], -ang);
     const rightX = flapEdge[0];
     const zLift = flapEdge[2];
     return [
@@ -49,26 +49,26 @@ export function buildShurikenScene(
 
   if (s === 0) {
     return {
-      faces: [...makeStrip(-0.56, c1, e, 'sh0-a'), ...makeStrip(0.32, c2, e, 'sh0-b')],
+      faces: [...makeStrip(-0.56, c1, e, 'sh0-a'), ...makeStrip(0.56, c2, e, 'sh0-b')],
       creases: [
-        { from: [-0.32, -0.88, 0.04], to: [-0.32, 0.88, 0.04], kind: 'valley' },
-        { from: [0.56, -0.88, 0.04], to: [0.56, 0.88, 0.04], kind: 'valley' },
+        { from: [-0.38, -0.8, 0.04], to: [-0.38, 0.8, 0.04], kind: 'valley' },
+        { from: [0.74, -0.8, 0.04], to: [0.74, 0.8, 0.04], kind: 'valley' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-0.06, 0, 0.08], [-0.32, 0, 0.5], [-0.54, 0, 0.08]),
-          arrowCurve: sampleQuadBezier([-0.08, 0.1, 0.12], [-0.32, 0.12, 0.56], [-0.52, 0.1, 0.12]),
+          path: sampleQuadBezier([-0.02, 0, 0.08], [-0.38, 0, 0.48], [-0.74, 0, 0.08]),
+          arrowCurve: sampleQuadBezier([-0.06, 0.1, 0.12], [-0.38, 0.12, 0.54], [-0.7, 0.1, 0.12]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([0.82, 0, 0.08], [0.56, 0, 0.5], [0.34, 0, 0.08]),
-          arrowCurve: sampleQuadBezier([0.8, 0.1, 0.12], [0.56, 0.12, 0.56], [0.36, 0.1, 0.12]),
+          path: sampleQuadBezier([1.1, 0, 0.08], [0.74, 0, 0.48], [0.38, 0, 0.08]),
+          arrowCurve: sampleQuadBezier([1.06, 0.1, 0.12], [0.74, 0.12, 0.54], [0.42, 0.1, 0.12]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0.8, 0, 0], to: [0.34, 0, 0] },
-      defaultCamera: { yaw: -0.2, pitch: 0.34, zoom: 0.96 },
+      dragGuide: { from: [1.06, 0, 0], to: [0.38, 0, 0] },
+      defaultCamera: { yaw: -0.2, pitch: 0.34, zoom: 0.94 },
     };
   }
 
@@ -417,14 +417,70 @@ export function buildShurikenScene(
     };
   }
 
-  // Step 6: Flip, tuck final 2 pockets & spin celebration!
-  const spin = rawT >= 0.99 && opts?.bobPhase ? opts.bobPhase * 0.9 : e * Math.PI * 0.5;
+  // Step 6: Phase A (0..0.48) flip 180° around Y, Phase B (0.48..1.0) tuck final 2 pocket tips, then spin!
+  const spinning = rawT >= 0.99 && Boolean(opts?.bobPhase);
+  if (spinning) {
+    return {
+      faces: buildAssembledShuriken(1, opts!.bobPhase! * 0.9),
+      creases: [],
+      targets: [],
+      arrows: [],
+      dragGuide: { from: [-0.5, 0, 0], to: [0.5, 0, 0] },
+      defaultCamera: { yaw: -0.2, pitch: 0.24, zoom: 1.06 },
+    };
+  }
+  const flipT = Math.min(1, e / 0.48);
+  const tuckT = e > 0.48 ? easeInOutCubic((e - 0.48) / 0.52) : 0;
+  const flipAng = easeInOutCubic(flipT) * Math.PI;
+  const layerScale = Math.cos(flipAng);
+  const rotY = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, 0, 0], [0, 1, 0], flipAng);
+  const assembled = buildAssembledShuriken(1, 0).map((f) => ({
+    ...f,
+    verts: f.verts.map(rotY),
+    layer: f.layer * layerScale,
+  }));
+  if (e > 0.48) {
+    const tuckAng = tuckT * Math.PI * 0.92;
+    const tipN = rotateAroundAxis([0.26, 0.72, 0.04], [0, 0.26, 0.04], [1, 0, 0], tuckAng);
+    const tipS = rotateAroundAxis([-0.26, -0.72, 0.04], [0, -0.26, 0.04], [1, 0, 0], -tuckAng);
+    assembled.push(
+      { id: 'shk-tuck-n', verts: [[-0.22, 0.26, 0.05], [0.22, 0.26, 0.05], tipN], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'tuck-n', layer: 3.2, active: true },
+      { id: 'shk-tuck-s', verts: [[0.22, -0.26, 0.05], [-0.22, -0.26, 0.05], tipS], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'tuck-s', layer: 3.2, active: true }
+    );
+  }
   return {
-    faces: buildAssembledShuriken(1, spin),
-    creases: [],
+    faces: assembled,
+    creases:
+      e <= 0.48
+        ? []
+        : [
+            { from: [-0.24, 0.26, 0.07], to: [0.24, 0.26, 0.07], kind: 'valley' },
+            { from: [-0.24, -0.26, 0.07], to: [0.24, -0.26, 0.07], kind: 'valley' },
+          ],
     targets: [],
-    arrows: [],
+    arrows:
+      e <= 0.48
+        ? [
+            {
+              path: sampleQuadBezier([-0.7, 0, 0.28], [0, 0.42, 0.78], [0.7, 0, 0.28]),
+              arrowCurve: sampleQuadBezier([-0.72, 0.04, 0.32], [0, 0.46, 0.84], [0.72, 0.04, 0.32]),
+              kind: 'flip',
+            },
+          ]
+        : [
+            {
+              path: sampleQuadBezier([0, 0.68, 0.1], [0, 0.36, 0.42], [0, 0.06, 0.12]),
+              arrowCurve: sampleQuadBezier([0.1, 0.64, 0.14], [0.14, 0.36, 0.46], [0.08, 0.08, 0.16]),
+              kind: 'fold',
+            },
+            {
+              path: sampleQuadBezier([0, -0.68, 0.1], [0, -0.36, 0.42], [0, -0.06, 0.12]),
+              arrowCurve: sampleQuadBezier([-0.1, -0.64, 0.14], [-0.14, -0.36, 0.46], [-0.08, -0.08, 0.16]),
+              kind: 'fold',
+            },
+          ],
     dragGuide: { from: [-0.5, 0, 0], to: [0.5, 0, 0] },
+    sortByLayer: true,
     defaultCamera: { yaw: -0.2, pitch: 0.24, zoom: 1.06 },
   };
 }
@@ -555,45 +611,43 @@ export function buildSonobeScene(
     };
   }
 
-  // Step 3: Rigidly lift left & right triangular wing tabs UP 0° -> 90° around x = ±u!
+  // Step 3: Exact vertical parallelogram from Step 2 (u = 0.36) -> fold upper & lower wing tabs UP 90° around tilted central square!
   if (s === 3) {
-    const u = 0.42;
+    const u = 0.36;
     const ang = e * Math.PI * 0.5;
-    const lTip = rotateAroundAxis([-u * 2.0, u * 0.9, 0.015], [-u, 0, 0.015], [0, 1, 0], ang);
-    const rTip = rotateAroundAxis([u * 2.0, -u * 0.9, 0.015], [u, 0, 0.015], [0, 1, 0], -ang);
+    const topTip = rotateAroundAxis([-u, 2 * u, 0.015], [-u, 0, 0.015], [1, 1, 0], ang);
+    const botTip = rotateAroundAxis([u, -2 * u, 0.015], [u, 0, 0.015], [-1, -1, 0], ang);
     return {
       faces: [
-        { id: 'sn3-sq', verts: [[-u, -u, 0], [u, -u, 0], [u, u, 0], [-u, u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'center', layer: 1.2 },
-        // Pocket diagonal reference crease on center square
-        { id: 'sn3-p1', verts: [[-u, -u, 0.01], [u, -u, 0.01], [u, u, 0.01]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'pocket', layer: 1.4 },
-        // Left & right pointed wing tabs standing up 90°
-        { id: 'sn3-wl', verts: [[-u, -u, 0.015], [-u, u, 0.015], lTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-l', layer: 2.2, active: true },
-        { id: 'sn3-wr', verts: [[u, u, 0.015], [u, -u, 0.015], rTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-r', layer: 2.2, active: true },
+        { id: 'sn3-sq', verts: [[-u, 0, 0], [0, -u, 0], [u, 0, 0], [0, u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'center', layer: 1.2 },
+        { id: 'sn3-p1', verts: [[-u, 0, 0.01], [0, -u, 0.01], [u, 0, 0.01]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'pocket', layer: 1.4 },
+        { id: 'sn3-wl', verts: [[-u, 0, 0.015], [0, u, 0.015], topTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-l', layer: 2.2, active: true },
+        { id: 'sn3-wr', verts: [[u, 0, 0.015], [0, -u, 0.015], botTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-r', layer: 2.2, active: true },
       ],
       creases: [
-        { from: [-u, -u, 0.04], to: [-u, u, 0.04], kind: 'valley' },
-        { from: [u, -u, 0.04], to: [u, u, 0.04], kind: 'valley' },
-        { from: [-u, -u, 0.03], to: [u, u, 0.03], kind: 'reference' },
+        { from: [-u, 0, 0.04], to: [0, u, 0.04], kind: 'valley' },
+        { from: [u, 0, 0.04], to: [0, -u, 0.04], kind: 'valley' },
+        { from: [-u, 0, 0.03], to: [u, 0, 0.03], kind: 'reference' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-u * 2.0, u * 0.8, 0.06], [-u * 1.65, u * 0.72, 0.42], [-u, u * 0.65, u * 0.96]),
-          arrowCurve: sampleQuadBezier([-u * 1.94, u * 0.84, 0.12], [-u * 1.6, u * 0.78, 0.48], [-u * 1.02, u * 0.68, u * 0.94]),
+          path: sampleQuadBezier([-u, 2 * u, 0.06], [-u * 0.55, u * 1.65, u * 0.9], [0, u, u * 1.35]),
+          arrowCurve: sampleQuadBezier([-u + 0.04, 2 * u - 0.04, 0.1], [-u * 0.45, u * 1.7, u * 0.96], [0.02, u + 0.02, u * 1.35]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([u * 2.0, -u * 0.8, 0.06], [u * 1.65, -u * 0.72, 0.42], [u, -u * 0.65, u * 0.96]),
-          arrowCurve: sampleQuadBezier([u * 1.94, -u * 0.84, 0.12], [u * 1.6, -u * 0.78, 0.48], [u * 1.02, -u * 0.68, u * 0.94]),
+          path: sampleQuadBezier([u, -2 * u, 0.06], [u * 0.55, -u * 1.65, u * 0.9], [0, -u, u * 1.35]),
+          arrowCurve: sampleQuadBezier([u - 0.04, -2 * u + 0.04, 0.1], [u * 0.45, -u * 1.7, u * 0.96], [-0.02, -u - 0.02, u * 1.35]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [-u * 2.0, u * 0.7, 0], to: [-u, u * 0.65, u * 0.9] },
-      defaultCamera: { yaw: -0.46, pitch: 0.34, zoom: 1.04 },
+      dragGuide: { from: [-u, 2 * u, 0], to: [0, u, u * 1.3] },
+      defaultCamera: { yaw: -0.44, pitch: 0.32, zoom: 1.04 },
     };
   }
 
-  // Step 4: Showcase all 6 completed Sonobe units arranged in 3 color pairs!
+  // Step 4: Showcase all 6 completed Sonobe units folding their wing tabs sequentially!
   if (s === 4) {
     const colors = [c1, c1, c2, c2, c3, c3];
     const faces: PaperFace[] = [];
@@ -601,12 +655,16 @@ export function buildSonobeScene(
       const col = i % 3;
       const row = Math.floor(i / 3);
       const cx = (col - 1) * 0.78;
-      const cy = (0.5 - row) * 0.78 + Math.sin(e * Math.PI * 2 + i) * 0.04;
+      const tabT = easeInOutCubic(Math.max(0, Math.min(1, e * 6 - i)));
+      const cy = (0.5 - row) * 0.78 + Math.sin(tabT * Math.PI) * 0.06;
       const u = 0.2;
+      const tabAng = tabT * Math.PI * 0.5;
+      const lTip = rotateAroundAxis([cx - u * 2, cy + u, 0.015], [cx - u, cy + u, 0.015], [0, 1, 0], tabAng);
+      const rTip = rotateAroundAxis([cx + u * 2, cy - u, 0.015], [cx + u, cy - u, 0.015], [0, 1, 0], -tabAng);
       faces.push(
-        { id: `sn4-u${i}-c`, verts: [[cx - u, cy - u, 0], [cx + u, cy - u, 0], [cx + u, cy + u, 0], [cx - u, cy + u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 1.5 },
-        { id: `sn4-u${i}-l`, verts: [[cx - u, cy - u, 0.015], [cx - u, cy + u, 0.015], [cx - u, cy + u * 0.6, u * 1.05]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2 },
-        { id: `sn4-u${i}-r`, verts: [[cx + u, cy + u, 0.015], [cx + u, cy - u, 0.015], [cx + u, cy - u * 0.6, u * 1.05]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2 }
+        { id: `sn4-u${i}-c`, verts: [[cx - u, cy - u, 0], [cx + u, cy - u, 0], [cx + u, cy + u, 0], [cx - u, cy + u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 1.5, active: tabT > 0.02 && tabT < 0.98 },
+        { id: `sn4-u${i}-l`, verts: [[cx - u, cy - u, 0.015], [cx - u, cy + u, 0.015], lTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2, active: tabT > 0.02 && tabT < 0.98 },
+        { id: `sn4-u${i}-r`, verts: [[cx + u, cy + u, 0.015], [cx + u, cy - u, 0.015], rTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2, active: tabT > 0.02 && tabT < 0.98 }
       );
     }
     return {
@@ -654,7 +712,7 @@ export function buildSonobeScene(
 
   if (s === 5) {
     return {
-      faces: buildCubeFaces([true, false, false, true, true, false], [0, 0, 0, 0.35 * (1 - e), 0.35 * (1 - e), 0], -0.62, 0.42),
+      faces: buildCubeFaces([true, false, false, true, true, false], [0, 0, 0, 0.35 * (1 - e), 0.35 * (1 - e), 0], -0.64, 0.44),
       creases: [],
       targets: [],
       arrows: [
@@ -671,16 +729,27 @@ export function buildSonobeScene(
 
   if (s === 6) {
     return {
-      faces: buildCubeFaces([true, true, true, true, false, true], [0, 0, 0.32 * (1 - e), 0, 0, 0.32 * (1 - e)], -0.68, 0.48),
+      faces: buildCubeFaces([true, true, true, true, false, true], [0, 0, 0.34 * (1 - e), 0, 0, 0.34 * (1 - e)], -0.64, 0.44),
       creases: [],
       targets: [],
-      arrows: [],
-      dragGuide: { from: [-0.7, 0, 0], to: [-0.3, 0, 0] },
-      defaultCamera: { yaw: -0.18, pitch: 0.28, zoom: 1.08 },
+      arrows: [
+        {
+          path: sampleQuadBezier([-0.92, 0.08, 0.24], [-0.68, 0.04, 0.14], [-0.42, 0.0, 0.06]),
+          arrowCurve: sampleQuadBezier([-0.9, 0.14, 0.28], [-0.66, 0.1, 0.18], [-0.44, 0.04, 0.08]),
+          kind: 'pull',
+        },
+        {
+          path: sampleQuadBezier([0.08, -0.94, 0.12], [0.06, -0.72, 0.06], [0.02, -0.48, 0.0]),
+          arrowCurve: sampleQuadBezier([0.14, -0.9, 0.16], [0.12, -0.68, 0.1], [0.06, -0.48, 0.04]),
+          kind: 'pull',
+        },
+      ],
+      dragGuide: { from: [-0.8, 0, 0], to: [-0.35, 0, 0] },
+      defaultCamera: { yaw: -0.2, pitch: 0.26, zoom: 1.08 },
     };
   }
 
-  const spinY = -0.65 + (rawT >= 0.99 && opts?.bobPhase ? opts.bobPhase * 0.45 : e * 0.3);
+  const spinY = -0.64 + (rawT >= 0.99 && opts?.bobPhase ? opts.bobPhase * 0.45 : e * 0.28);
   return {
     faces: buildCubeFaces([true, true, true, true, true, true], [0, 0, 0, 0, 0.48 * (1 - e), 0], spinY, 0.44),
     creases: [],
@@ -693,7 +762,7 @@ export function buildSonobeScene(
       },
     ],
     dragGuide: { from: [0, 1.0, 0], to: [0, 0.54, 0] },
-    defaultCamera: { yaw: -0.16, pitch: 0.22, zoom: 1.08 },
+    defaultCamera: { yaw: -0.18, pitch: 0.24, zoom: 1.08 },
   };
 }
 
@@ -905,12 +974,13 @@ export function buildMagicStarScene(
     return faces;
   };
 
-  // Step 3: Showcase 8 alternating parallelogram units ready in a ring
+  // Step 3: Showcase 8 alternating parallelogram units gliding into an octagonal ring!
   if (s === 3) {
     const faces: PaperFace[] = [];
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const r = 0.72 + Math.sin(e * Math.PI * 2 + i) * 0.025;
+      const localT = easeInOutCubic(Math.max(0, Math.min(1, (e * 1.35 - i * 0.05) / 0.85)));
+      const r = lerp(0.98, 0.72, localT);
       const cx = Math.cos(a) * r;
       const cy = Math.sin(a) * r;
       const color = i % 2 === 0 ? c1 : c2;
@@ -924,14 +994,26 @@ export function buildMagicStarScene(
         customHex: color,
         group: `unit-${i}`,
         layer: i % 2 === 0 ? 2 : 1,
+        active: localT > 0.04 && localT < 0.96,
       });
     }
     return {
       faces,
       creases: [],
       targets: [],
-      arrows: [],
-      dragGuide: { from: [-0.6, 0, 0], to: [0.6, 0, 0] },
+      arrows: [
+        {
+          path: sampleQuadBezier([-1.02, 0, 0.1], [-0.88, 0, 0.24], [-0.74, 0, 0.1]),
+          arrowCurve: sampleQuadBezier([-1.0, 0.08, 0.12], [-0.86, 0.08, 0.28], [-0.74, 0.08, 0.12]),
+          kind: 'pull',
+        },
+        {
+          path: sampleQuadBezier([1.02, 0, 0.1], [0.88, 0, 0.24], [0.74, 0, 0.1]),
+          arrowCurve: sampleQuadBezier([1.0, -0.08, 0.12], [0.86, -0.08, 0.28], [0.74, -0.08, 0.12]),
+          kind: 'pull',
+        },
+      ],
+      dragGuide: { from: [-0.96, 0, 0], to: [-0.7, 0, 0] },
       defaultCamera: { yaw: -0.14, pitch: 0.2, zoom: 0.96 },
     };
   }

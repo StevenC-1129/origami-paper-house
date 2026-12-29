@@ -14,7 +14,8 @@ import { BottomNav, NavTab } from '../components/BottomNav';
 
 interface HomeScreenProps {
   totalStars: number;
-  completedModels: OrigamiModelId[];
+  watchedModels: OrigamiModelId[];
+  photographedModels: OrigamiModelId[];
   onStartModel: (modelId: OrigamiModelId) => void;
   onNavigateTab: (tab: NavTab) => void;
 }
@@ -32,7 +33,8 @@ const FILTER_OPTIONS: Array<{ id: FilterId; label: string }> = [
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   totalStars,
-  completedModels,
+  watchedModels,
+  photographedModels,
   onStartModel,
   onNavigateTab,
 }) => {
@@ -86,7 +88,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 主題作品庫
               </h2>
               <span className="text-[11px] font-extrabold text-[#7C5E4B] tabular-nums">
-                已完成 {completedModels.length} / {ORIGAMI_MODEL_ORDER.length} 件
+                已收集 {totalStars} / {ORIGAMI_MODEL_ORDER.length * 2} ★
               </span>
             </div>
 
@@ -118,7 +120,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               {visibleModels.map((m) => {
                 const isFox = m.id === 'fox';
                 const meta = DIFFICULTY_META[m.difficulty];
-                const isDone = completedModels.includes(m.id);
+                const earnedStars =
+                  (watchedModels.includes(m.id) ? 1 : 0) +
+                  (photographedModels.includes(m.id) ? 1 : 0);
                 const isMulti = m.sheetCount > 1;
                 const isA4OrSquare = m.paperFormat === 'a4-or-square';
 
@@ -138,16 +142,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         modelId={m.id}
                         className="w-12 h-12 rounded-[12px] shrink-0 shadow-[0_2px_6px_rgba(120,82,48,0.12)]"
                       />
-                      {isDone && (
+                      {earnedStars > 0 && (
                         <span
-                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full shrink-0 ${
+                          className={`inline-flex items-center justify-center gap-0.5 px-1.5 h-6 rounded-full shrink-0 ${
                             isFox
                               ? 'bg-[#FFFDF7] text-[#E8A838]'
                               : 'bg-[#FDF3DC] border border-[#E6C987] text-[#E8A838]'
                           }`}
-                          aria-label="已完成"
+                          aria-label={`已獲得 ${earnedStars} 顆星`}
                         >
-                          <Star className="w-3.5 h-3.5 fill-current" />
+                          <Star className="w-3 h-3 fill-current" />
+                          {earnedStars === 2 && <Star className="w-3 h-3 fill-current" />}
                         </span>
                       )}
                     </div>

@@ -354,50 +354,155 @@ function buildFoldedAirplane(opts: AirplaneWingOpts & {
   });
 }
 
-// Helper for mountain half-fold along center vertical spine (closing sheet in half)
-function buildHalfFoldSpineScene(
-  e: number,
-  colorHex: string,
-  noseY: number,
-  tailY: number,
-  halfW: number,
-  keelH = 0.22
-): PaperScene {
-  const ang = e * Math.PI * 0.49;
+// Helper for mountain half-fold along center vertical spine (closing sheet in half):
+// Phase A (0 -> 0.72): fold exact prior-step silhouette rigidly backward along Y spine in clear 3/4 view.
+// Phase B (0.72 -> 1.0): smoothly pitch-tilt into exact flying attitude matching next step's fuselage!
+function buildHalfFoldSpineScene(opts: {
+  e: number;
+  colorHex: string;
+  shape: 'dart' | 'pentagon' | 'flat';
+  noseY: number;
+  tailY: number;
+  halfW: number;
+  shoulderY?: number;
+  bandH?: number;
+  keelH?: number;
+}): PaperScene {
+  const { e, colorHex, shape, noseY, tailY, halfW, keelH = 0.22 } = opts;
+  const shoulderY = opts.shoulderY ?? noseY;
+  const bandH = opts.bandH ?? 0.24;
+
+  const p1 = Math.min(1, e / 0.72);
+  const p2 = e > 0.72 ? easeInOutCubic((e - 0.72) / 0.28) : 0;
+  const ang = easeInOutCubic(p1) * Math.PI * 0.49;
+  const tiltAng = p2 * (-Math.PI * 0.5 + 0.08);
+
   const rotL = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], -ang);
   const rotR = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], ang);
-  const shoulderY = noseY - (noseY - tailY) * 0.62;
-  const tipL: Vec3 = rotL([-halfW, shoulderY, 0]);
-  const tipR: Vec3 = rotR([halfW, shoulderY, 0]);
-  const tailL: Vec3 = rotL([-halfW * 0.85, tailY, 0]);
-  const tailR: Vec3 = rotR([halfW * 0.85, tailY, 0]);
+  const xformL = (p: Vec3): Vec3 =>
+    rotateAroundAxis(rotL(p), [0, 0, 0], [1, 0, 0], tiltAng);
+  const xformR = (p: Vec3): Vec3 =>
+    rotateAroundAxis(rotR(p), [0, 0, 0], [1, 0, 0], tiltAng);
+  const xformSpine = (p: Vec3): Vec3 =>
+    rotateAroundAxis(p, [0, 0, 0], [1, 0, 0], tiltAng);
+
+  let leftPoly: Vec3[];
+  let rightPoly: Vec3[];
+  if (shape === 'dart') {
+    leftPoly = [[0, noseY, 0], [-halfW, shoulderY, 0], [-halfW, tailY, 0], [0, tailY, 0]];
+    rightPoly = [[0, noseY, 0], [0, tailY, 0], [halfW, tailY, 0], [halfW, shoulderY, 0]];
+  } else {
+    leftPoly = [[0, noseY, 0], [-halfW, noseY, 0], [-halfW, tailY, 0], [0, tailY, 0]];
+    rightPoly = [[0, noseY, 0], [0, tailY, 0], [halfW, tailY, 0], [halfW, noseY, 0]];
+  }
+
+  const faces: PaperFace[] = [
+    {
+      id: 'hf-l',
+      verts: leftPoly.map(xformL),
+      frontIsColored: shape === 'dart' ? true : false,
+      doubleSidedColor: shape === 'dart' ? 'colored' : undefined,
+      customHex: colorHex,
+      group: 'half-l',
+      layer: 1.5,
+      active: e <= 0.72,
+    },
+    {
+      id: 'hf-r',
+      verts: rightPoly.map(xformR),
+      frontIsColored: shape === 'dart' ? true : false,
+      doubleSidedColor: shape === 'dart' ? 'colored' : undefined,
+      customHex: colorHex,
+      group: 'half-r',
+      layer: 1.5,
+      active: e <= 0.72,
+    },
+  ];
+
+  // Show exact colored folded nose layers cleanly matching the prior step!
+  if (shape === 'flat') {
+    const bandBot = noseY - bandH;
+    faces.push(
+      {
+        id: 'hf-band-l',
+        verts: ([[0, noseY, 0.015], [-halfW, noseY, 0.015], [-halfW, bandBot, 0.015], [0, bandBot, 0.015]] as Vec3[]).map(xformL),
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: colorHex,
+        group: 'half-l',
+        layer: 2.0,
+        active: e <= 0.72,
+      },
+      {
+        id: 'hf-band-r',
+        verts: ([[0, noseY, 0.015], [0, bandBot, 0.015], [halfW, bandBot, 0.015], [halfW, noseY, 0.015]] as Vec3[]).map(xformR),
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: colorHex,
+        group: 'half-r',
+        layer: 2.0,
+        active: e <= 0.72,
+      }
+    );
+  } else if (shape === 'pentagon') {
+    faces.push(
+      {
+        id: 'hf-nose-l',
+        verts: ([[0, noseY, 0.015], [-halfW, noseY, 0.015], [-halfW, noseY - halfW, 0.015], [0, noseY - halfW, 0.015]] as Vec3[]).map(xformL),
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: colorHex,
+        group: 'half-l',
+        layer: 2.0,
+        active: e <= 0.72,
+      },
+      {
+        id: 'hf-nose-r',
+        verts: ([[0, noseY, 0.015], [0, noseY - halfW, 0.015], [halfW, noseY - halfW, 0.015], [halfW, noseY, 0.015]] as Vec3[]).map(xformR),
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: colorHex,
+        group: 'half-r',
+        layer: 2.0,
+        active: e <= 0.72,
+      }
+    );
+  } else {
+    faces.push({
+      id: 'hf-in-keel',
+      verts: ([[0, noseY, 0.008], [-keelH * Math.cos(ang), tailY + 0.14, -keelH * Math.sin(ang) * 0.18], [0, tailY, 0.008]] as Vec3[]).map(xformL),
+      frontIsColored: false,
+      customHex: colorHex,
+      group: 'inner',
+      layer: 1.0,
+    });
+  }
 
   return {
-    faces: [
-      { id: 'hf-l', verts: [[0, noseY, 0], tipL, tailL, [0, tailY, 0]], frontIsColored: true, customHex: colorHex, group: 'half-l', layer: 1.5, active: true },
-      { id: 'hf-r', verts: [[0, noseY, 0], [0, tailY, 0], tailR, tipR], frontIsColored: true, customHex: colorHex, group: 'half-r', layer: 1.5, active: true },
-      { id: 'hf-in-l', verts: [[0, noseY, 0.008], [-keelH * Math.cos(ang), tailY + 0.14, -keelH * Math.sin(ang) * 0.18], [0, tailY, 0.008]], frontIsColored: false, customHex: colorHex, group: 'inner', layer: 1.0 },
-    ],
+    faces,
     creases: [
-      { from: [0, noseY, 0.015], to: rotL([-halfW * 0.42, tailY, 0.015]), kind: 'reference' },
-      { from: [0, noseY, 0.015], to: rotR([halfW * 0.42, tailY, 0.015]), kind: 'reference' },
-      { from: [0, tailY - 0.04, 0.03], to: [0, noseY + 0.04, 0.03], kind: 'mountain', label: '山', labelT: 0.5 },
+      { from: xformSpine([0, noseY, 0.025]), to: xformL([-halfW * 0.42, tailY, 0.025]), kind: 'reference' },
+      { from: xformSpine([0, noseY, 0.025]), to: xformR([halfW * 0.42, tailY, 0.025]), kind: 'reference' },
+      { from: xformSpine([0, tailY - 0.04, 0.035]), to: xformSpine([0, noseY + 0.04, 0.035]), kind: 'mountain', label: '山', labelT: 0.5 },
     ],
     targets: [],
-    arrows: [
-      {
-        path: sampleQuadBezier([-halfW * 0.82, -0.32, 0.06], [-halfW * 0.4, -0.3, -0.45], [-0.08, -0.32, -halfW * 0.6]),
-        arrowCurve: sampleQuadBezier([-halfW * 0.78, -0.26, 0.12], [-halfW * 0.35, -0.22, 0.36], [-0.08, -0.26, 0.12]),
-        kind: 'fold',
-      },
-      {
-        path: sampleQuadBezier([halfW * 0.82, -0.32, 0.06], [halfW * 0.4, -0.3, -0.45], [0.08, -0.32, -halfW * 0.6]),
-        arrowCurve: sampleQuadBezier([halfW * 0.78, -0.26, 0.12], [halfW * 0.35, -0.22, 0.36], [0.08, -0.26, 0.12]),
-        kind: 'fold',
-      },
-    ],
+    arrows:
+      e > 0.72
+        ? []
+        : [
+            {
+              path: sampleQuadBezier([-halfW * 0.82, -0.32, 0.06], [-halfW * 0.4, -0.3, -0.45], [-0.08, -0.32, -halfW * 0.6]).map(xformSpine),
+              arrowCurve: sampleQuadBezier([-halfW * 0.78, -0.26, 0.12], [-halfW * 0.35, -0.22, 0.36], [-0.08, -0.26, 0.12]).map(xformSpine),
+              kind: 'fold',
+            },
+            {
+              path: sampleQuadBezier([halfW * 0.82, -0.32, 0.06], [halfW * 0.4, -0.3, -0.45], [0.08, -0.32, -halfW * 0.6]).map(xformSpine),
+              arrowCurve: sampleQuadBezier([halfW * 0.78, -0.26, 0.12], [halfW * 0.35, -0.22, 0.36], [0.08, -0.26, 0.12]).map(xformSpine),
+              kind: 'fold',
+            },
+          ],
     dragGuide: { from: [-halfW, 0, 0], to: [0, 0, -0.4] },
-    defaultCamera: { yaw: lerp(-0.22, -0.78, e), pitch: lerp(0.32, 0.24, e), zoom: 1.0 },
+    defaultCamera: { yaw: lerp(-0.22, -0.84, p1) + p2 * 0.32, pitch: lerp(0.32, 0.26, p1) + p2 * 0.06, zoom: 1.0 },
   };
 }
 
@@ -412,54 +517,66 @@ export function buildDartPlaneScene(
   const s = Math.max(0, Math.min(5, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
   const color = opts?.primaryHex || '#E06D43';
+  const tan225 = Math.SQRT2 - 1; // exact 22.5° crease tangent
+  const dartYHit = H - W / tan225; // ≈ -0.6817
 
   if (s === 0) return buildCenterPreCreaseScene(e, color);
   if (s === 1) return buildNoseCornersScene(e, color);
 
-  // Step 2: Second narrow 22.5° dart nose fold!
+  // Step 2: Exact rigid 22.5° dart nose fold (no spike above H!)
   if (s === 2) {
     const ang = e * Math.PI * 0.985;
-    const axisL: Vec3 = [-W, H - W - 0.18, 0];
-    const axisR: Vec3 = [W, H - W - 0.18, 0];
+    const axisL: Vec3 = [-tan225, -1, 0];
+    const axisR: Vec3 = [tan225, -1, 0];
     const cornerL = rotateAroundAxis([-W, H - W, 0.015], [0, H, 0.015], axisL, -ang);
     const cornerR = rotateAroundAxis([W, H - W, 0.015], [0, H, 0.015], axisR, ang);
-    cornerL[2] += 0.025 * e;
-    cornerR[2] += 0.025 * e;
+    cornerL[2] += Math.sin(ang * 0.5) * 0.02 + 0.025 * e;
+    cornerR[2] += Math.sin(ang * 0.5) * 0.02 + 0.025 * e;
 
     return {
       faces: [
-        { id: 'dp2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, H - W, 0], [0, H, 0], [-W, H - W, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'dp2-in-l', verts: [[-W, H - W, 0.012], [0, H, 0.012], [0, H - W, 0.012]], frontIsColored: true, customHex: color, group: 'in', layer: 0.9 },
-        { id: 'dp2-in-r', verts: [[0, H, 0.012], [W, H - W, 0.012], [0, H - W, 0.012]], frontIsColored: true, customHex: color, group: 'in', layer: 0.9 },
-        { id: 'dp2-fl', verts: [[0, H, 0.015], [-W * 0.56, -H, 0.015], cornerL], frontIsColored: true, customHex: color, group: 'flap-l', layer: 2.0, active: true },
-        { id: 'dp2-fr', verts: [[0, H, 0.015], cornerR, [W * 0.56, -H, 0.015]], frontIsColored: true, customHex: color, group: 'flap-r', layer: 2.0, active: true },
+        { id: 'dp2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, dartYHit, 0], [0, H, 0], [-W, dartYHit, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
+        { id: 'dp2-in-l', verts: [[-W, H - W, 0.012], [0, H, 0.012], [0, H - W, 0.012]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'in', layer: 0.9 },
+        { id: 'dp2-in-r', verts: [[0, H, 0.012], [W, H - W, 0.012], [0, H - W, 0.012]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'in', layer: 0.9 },
+        { id: 'dp2-fl', verts: [[0, H, 0.015], [-W, dartYHit, 0.015], cornerL], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'flap-l', layer: 2.0, active: true },
+        { id: 'dp2-fr', verts: [[0, H, 0.015], cornerR, [W, dartYHit, 0.015]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'flap-r', layer: 2.0, active: true },
       ],
       creases: [
-        { from: [0, H, 0.04], to: [-W * 0.56, -H, 0.04], kind: 'valley' },
-        { from: [0, H, 0.04], to: [W * 0.56, -H, 0.04], kind: 'valley' },
+        { from: [0, H, 0.04], to: [-W, dartYHit, 0.04], kind: 'valley' },
+        { from: [0, H, 0.04], to: [W, dartYHit, 0.04], kind: 'valley' },
         { from: [0, -H, 0.02], to: [0, H, 0.02], kind: 'reference' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-W * 0.92, H - W, 0.08], [-W * 0.5, 0.06, 0.5], [-0.04, -0.04, 0.08]),
-          arrowCurve: sampleQuadBezier([-W * 0.86, H - W, 0.14], [-W * 0.48, 0.1, 0.56], [-0.08, 0, 0.14]),
+          path: sampleQuadBezier([-W * 0.96, H - W, 0.08], [-W * 0.52, 0.14, 0.5], [-0.04, H - W * Math.SQRT2, 0.08]),
+          arrowCurve: sampleQuadBezier([-W * 0.9, H - W, 0.14], [-W * 0.5, 0.18, 0.56], [-0.08, H - W * Math.SQRT2 + 0.04, 0.14]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([W * 0.92, H - W, 0.08], [W * 0.5, 0.06, 0.5], [0.04, -0.04, 0.08]),
-          arrowCurve: sampleQuadBezier([W * 0.86, H - W, 0.14], [W * 0.48, 0.1, 0.56], [0.08, 0, 0.14]),
+          path: sampleQuadBezier([W * 0.96, H - W, 0.08], [W * 0.52, 0.14, 0.5], [0.04, H - W * Math.SQRT2, 0.08]),
+          arrowCurve: sampleQuadBezier([W * 0.9, H - W, 0.14], [W * 0.5, 0.18, 0.56], [0.08, H - W * Math.SQRT2 + 0.04, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [-W, H - W, 0], to: [0, 0, 0] },
+      dragGuide: { from: [-W, H - W, 0], to: [0, H - W * Math.SQRT2, 0] },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.2, pitch: 0.3, zoom: 0.96 },
     };
   }
 
-  // Step 3: Mountain fold in half along center spine
+  // Step 3: Mountain fold in half along exact dart silhouette
   if (s === 3) {
-    return buildHalfFoldSpineScene(e, color, H, -H, W * 0.88, 0.22);
+    return buildHalfFoldSpineScene({
+      e,
+      colorHex: color,
+      shape: 'dart',
+      noseY: H,
+      tailY: -H,
+      halfW: W,
+      shoulderY: dartYHit,
+      keelH: 0.22,
+    });
   }
 
   // Step 4: Fold both sleek delta wings down & outward
@@ -495,9 +612,10 @@ export function buildDartPlaneScene(
     };
   }
 
-  // Step 5: Completed classic dart gliding flight bob!
-  const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.08 : 0;
-  const bank = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase * 0.7) * 0.14 : 0;
+  // Step 5: Animated dihedral angle adjustment (0° -> 12°) then gliding flight bob!
+  const gliding = rawT >= 0.99 && Boolean(opts?.bobPhase);
+  const bob = gliding ? Math.sin(opts!.bobPhase!) * 0.08 : 0;
+  const bank = gliding ? Math.sin(opts!.bobPhase! * 0.7) * 0.14 : 0;
   const baseFaces = buildFoldedAirplane({
     color,
     noseY: 1.0,
@@ -505,15 +623,29 @@ export function buildDartPlaneScene(
     keelH: 0.22,
     wingSpan: 0.72,
     wingFoldRatio: 1,
-    dihedralDeg: 10 * e,
+    dihedralDeg: 12 * e,
+    activePart: gliding ? 'none' : 'wings',
   });
   return {
     faces: transformFaces(baseFaces, (p) => add(rotateAroundAxis(p, [0, 0, 0], [0, 0, 1], bank), [0, bob, 0])),
-    creases: [],
+    creases: gliding ? [] : [{ from: [0, 0.22, -0.8], to: [0, 0.22, 0.9], kind: 'valley', label: '谷', labelT: 0.45 }],
     targets: [],
-    arrows: [],
-    dragGuide: { from: [-0.5, 0, 0], to: [0.5, 0, 0] },
-    defaultCamera: { yaw: -0.56, pitch: 0.28, zoom: 1.04 },
+    arrows: gliding
+      ? []
+      : [
+          {
+            path: sampleQuadBezier([-0.68, 0.22, 0.2], [-0.68, 0.36, 0.2], [-0.64, 0.46, 0.2]),
+            arrowCurve: sampleQuadBezier([-0.72, 0.24, 0.24], [-0.72, 0.38, 0.24], [-0.66, 0.48, 0.24]),
+            kind: 'fold',
+          },
+          {
+            path: sampleQuadBezier([0.68, 0.22, 0.2], [0.68, 0.36, 0.2], [0.64, 0.46, 0.2]),
+            arrowCurve: sampleQuadBezier([0.72, 0.24, 0.24], [0.72, 0.38, 0.24], [0.66, 0.48, 0.24]),
+            kind: 'fold',
+          },
+        ],
+    dragGuide: { from: [0.68, 0.22, 0.2], to: [0.64, 0.46, 0.2] },
+    defaultCamera: { yaw: -0.18, pitch: 0.16, zoom: 1.06 },
   };
 }
 
@@ -541,7 +673,7 @@ export function buildLoopPlaneScene(
     return {
       faces: [
         { id: 'lp2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, hingeY, 0], [-W, hingeY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'lp2-tri', verts: [[-W, hingeY, 0.02], [W, hingeY, 0.02], tip], frontIsColored: true, customHex: color, group: 'nose', layer: 2.0, active: true },
+        { id: 'lp2-tri', verts: [[-W, hingeY, 0.02], [W, hingeY, 0.02], tip], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose', layer: 2.0, active: true },
       ],
       creases: [{ from: [-W * 1.04, hingeY, 0.04], to: [W * 1.04, hingeY, 0.04], kind: 'valley' }],
       targets: [{ verts: [[-W, hingeY, 0.03], [W, hingeY, 0.03], [0, hingeY - W, 0.03]], label: '機鼻折下' }],
@@ -570,9 +702,10 @@ export function buildLoopPlaneScene(
     return {
       faces: [
         { id: 'lp3-base', verts: [[-W, -H, 0], [W, -H, 0], [W, hingeY, 0], [-W, hingeY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'lp3-fl', verts: [[-W, hingeY - W, 0.02], [0, hingeY, 0.02], TL], frontIsColored: false, customHex: color, group: 'fl', layer: 1.8, active: e <= 0.68 },
-        { id: 'lp3-fr', verts: [[0, hingeY, 0.02], [W, hingeY - W, 0.02], TR], frontIsColored: false, customHex: color, group: 'fr', layer: 1.8, active: e <= 0.68 },
-        { id: 'lp3-lock', verts: [[-0.22, hingeY - W + 0.24, 0.04], [0.22, hingeY - W + 0.24, 0.04], tabTip], frontIsColored: true, customHex: color, group: 'lock', layer: 2.5, active: e > 0.68 },
+        { id: 'lp3-nose-bg', verts: [[-W, hingeY, 0.01], [W, hingeY, 0.01], [0, hingeY - W, 0.01]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose-bg', layer: 0.8 },
+        { id: 'lp3-fl', verts: [[-W, hingeY - W, 0.02], [0, hingeY, 0.02], TL], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'fl', layer: 1.8, active: e <= 0.68 },
+        { id: 'lp3-fr', verts: [[0, hingeY, 0.02], [W, hingeY - W, 0.02], TR], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'fr', layer: 1.8, active: e <= 0.68 },
+        { id: 'lp3-lock', verts: [[-0.22, hingeY - W + 0.24, 0.04], [0.22, hingeY - W + 0.24, 0.04], tabTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'lock', layer: e > 0.68 ? 2.5 : 0.9, active: e > 0.68 },
       ],
       creases:
         e <= 0.68
@@ -604,13 +737,22 @@ export function buildLoopPlaneScene(
               },
             ],
       dragGuide: { from: [-W, hingeY, 0], to: [0, hingeY - W * 0.6, 0] },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.2, pitch: 0.3, zoom: 0.98 },
     };
   }
 
-  // Step 4: Mountain-fold in half
+  // Step 4: Mountain-fold in half along exact pentagon nose silhouette
   if (s === 4) {
-    return buildHalfFoldSpineScene(e, color, 0.72, -0.88, W * 0.96, 0.26);
+    return buildHalfFoldSpineScene({
+      e,
+      colorHex: color,
+      shape: 'pentagon',
+      noseY: H - W,
+      tailY: -H,
+      halfW: W,
+      keelH: 0.26,
+    });
   }
 
   // Step 5: Fold wide glider wings down & outward
@@ -752,44 +894,80 @@ export function buildBoomerangPlaneScene(
   if (s === 0) return buildCenterPreCreaseScene(e, color);
   if (s === 1) return buildNoseCornersScene(e, color);
 
-  // Step 2: Weighted double-folded boomerang nose (Phase A: fold point down, Phase B: fold narrow front band down again)
+  // Step 2: Weighted double-folded boomerang nose (Phase A: fold point down, Phase B: split cleanly along bandY and fold narrow front band down again)
   if (s === 2) {
-    const tA = Math.min(1, e / 0.55);
-    const tB = e > 0.55 ? easeInOutCubic((e - 0.55) / 0.45) : 0;
     const hA = H - W; // 0.28
-    const angA = tA * Math.PI * 0.98;
-    const tip = rotateAroundAxis([0, H, 0.02], [0, hA, 0.02], [1, 0, 0], angA);
-    const angB = tB * Math.PI * 0.98;
-    const bandY = hA - 0.2;
-    const foldTopL = rotateAroundAxis([-W, hA, 0.04], [0, bandY, 0.04], [1, 0, 0], angB);
-    const foldTopR = rotateAroundAxis([W, hA, 0.04], [0, bandY, 0.04], [1, 0, 0], angB);
+    const bandH = 0.24;
+    const bandY = hA - bandH; // 0.04
+    const cutX = W - bandH; // 0.48
+
+    if (e <= 0.52) {
+      const tA = easeInOutCubic(Math.min(1, e / 0.52));
+      const angA = tA * Math.PI * 0.985;
+      const tipA = rotateAroundAxis([0, H, 0.02], [0, hA, 0.02], [1, 0, 0], angA);
+      tipA[2] += Math.sin(angA * 0.5) * 0.02;
+      return {
+        faces: [
+          { id: 'bm2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, hA, 0], [-W, hA, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
+          { id: 'bm2-tri', verts: [[-W, hA, 0.02], [W, hA, 0.02], tipA], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose', layer: 2.0, active: true },
+        ],
+        creases: [{ from: [-W * 1.04, hA, 0.05], to: [W * 1.04, hA, 0.05], kind: 'valley' }],
+        targets: [{ verts: [[-W, hA, 0.03], [W, hA, 0.03], [0, hA - W, 0.03]], label: '機鼻折下' }],
+        arrows: [
+          {
+            path: sampleQuadBezier([0, H, 0.08], [0, hA, 0.64], [0, hA - W, 0.08]),
+            arrowCurve: sampleQuadBezier([0.16, H - 0.08, 0.14], [0.22, hA, 0.7], [0.16, hA - W + 0.08, 0.14]),
+            kind: 'fold',
+          },
+        ],
+        dragGuide: { from: [0, H, 0], to: [0, hA - W, 0] },
+        sortByLayer: true,
+        defaultCamera: { yaw: -0.22, pitch: 0.3, zoom: 0.96 },
+      };
+    }
+
+    const tB = easeInOutCubic((e - 0.52) / 0.48);
+    const angB = tB * Math.PI * 0.985;
+    const rotB = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, bandY, 0.03], [1, 0, 0], angB);
+    const bRL = rotB([-W, hA, 0.02]);
+    const bRR = rotB([W, hA, 0.02]);
+    const tRL = rotB([-W, hA, 0.03]);
+    const tRR = rotB([W, hA, 0.03]);
 
     return {
       faces: [
         { id: 'bm2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, bandY, 0], [-W, bandY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'bm2-band', verts: [[-W, bandY, 0.04], [W, bandY, 0.04], foldTopR, foldTopL], frontIsColored: true, customHex: color, group: 'band', layer: 2.3, active: e > 0.55 },
-        { id: 'bm2-tri', verts: [[-W, hA, 0.02], [W, hA, 0.02], tip], frontIsColored: true, customHex: color, group: 'nose', layer: 1.9, active: e <= 0.55 },
+        { id: 'bm2-tri-low', verts: [[-cutX, bandY, 0.015], [cutX, bandY, 0.015], [0, hA - W, 0.015]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose-low', layer: 1.0 },
+        { id: 'bm2-band-base', verts: [[-W, bandY, 0.02], [W, bandY, 0.02], bRR, bRL], frontIsColored: false, customHex: color, group: 'band', layer: 2.0, active: true },
+        { id: 'bm2-tri-band', verts: [[-cutX, bandY, 0.03], [cutX, bandY, 0.03], tRR, tRL], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'band-nose', layer: 2.4, active: true },
       ],
-      creases:
-        e <= 0.55
-          ? [{ from: [-W * 1.04, hA, 0.05], to: [W * 1.04, hA, 0.05], kind: 'valley' }]
-          : [{ from: [-W * 1.04, bandY, 0.06], to: [W * 1.04, bandY, 0.06], kind: 'valley' }],
+      creases: [{ from: [-W * 1.04, bandY, 0.06], to: [W * 1.04, bandY, 0.06], kind: 'valley' }],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([0, e <= 0.55 ? H : hA, 0.08], [0, bandY, 0.62], [0, -0.34, 0.08]),
-          arrowCurve: sampleQuadBezier([0.16, e <= 0.55 ? H - 0.1 : hA, 0.14], [0.22, bandY, 0.68], [0.16, -0.26, 0.14]),
+          path: sampleQuadBezier([0, hA, 0.08], [0, bandY, 0.56], [0, bandY - bandH, 0.08]),
+          arrowCurve: sampleQuadBezier([0.16, hA, 0.14], [0.22, bandY, 0.62], [0.16, bandY - bandH + 0.04, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0, H, 0], to: [0, -0.34, 0] },
+      dragGuide: { from: [0, hA, 0], to: [0, bandY - bandH, 0] },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.22, pitch: 0.3, zoom: 0.96 },
     };
   }
 
-  // Step 3: Fold in half along center spine
+  // Step 3: Fold in half along center spine preserving flat weighted nose silhouette
   if (s === 3) {
-    return buildHalfFoldSpineScene(e, color, 0.68, -0.84, W * 0.94, 0.2);
+    return buildHalfFoldSpineScene({
+      e,
+      colorHex: color,
+      shape: 'flat',
+      noseY: H - W - 0.24,
+      tailY: -H,
+      halfW: W,
+      bandH: 0.24,
+      keelH: 0.2,
+    });
   }
 
   // Step 4: Fold wide wings down & outward
@@ -1083,8 +1261,9 @@ export function buildDistancePlaneScene(
     return {
       faces: [
         { id: 'ds2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, xY, 0], [-W, xY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'ds2-fl', verts: [[-W, xY - W, 0.02], [0, xY, 0.02], TL], frontIsColored: true, customHex: color, group: 'fl', layer: 2.0, active: true },
-        { id: 'ds2-fr', verts: [[0, xY, 0.02], [W, xY - W, 0.02], TR], frontIsColored: true, customHex: color, group: 'fr', layer: 2.0, active: true },
+        { id: 'ds2-band-bg', verts: [[-W, xY - W, 0.008], [W, xY - W, 0.008], [W, xY, 0.008], [-W, xY, 0.008]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'band-bg', layer: 0.7 },
+        { id: 'ds2-fl', verts: [[-W, xY - W, 0.02], [0, xY, 0.02], TL], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'fl', layer: 2.0, active: true },
+        { id: 'ds2-fr', verts: [[0, xY, 0.02], [W, xY - W, 0.02], TR], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'fr', layer: 2.0, active: true },
       ],
       creases: [
         { from: [-W, xY - W, 0.05], to: [0, xY, 0.05], kind: 'valley' },
@@ -1104,6 +1283,7 @@ export function buildDistancePlaneScene(
         },
       ],
       dragGuide: { from: [-W, xY, 0], to: [0, xY - W, 0] },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.2, pitch: 0.3, zoom: 0.98 },
     };
   }
@@ -1116,9 +1296,10 @@ export function buildDistancePlaneScene(
     return {
       faces: [
         { id: 'ds3-base', verts: [[-W, -H, 0], [W, -H, 0], [W, xY, 0], [-W, xY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'ds3-fl', verts: [[-W, xY - W, 0.02], [0, xY, 0.02], [0, xY - W, 0.02]], frontIsColored: false, customHex: color, group: 'fl', layer: 1.4 },
-        { id: 'ds3-fr', verts: [[0, xY, 0.02], [W, xY - W, 0.02], [0, xY - W, 0.02]], frontIsColored: false, customHex: color, group: 'fr', layer: 1.4 },
-        { id: 'ds3-lock', verts: [[-0.26, lockH, 0.04], [0.26, lockH, 0.04], tip], frontIsColored: true, customHex: color, group: 'lock', layer: 2.5, active: true },
+        { id: 'ds3-band-bg', verts: [[-W, xY - W, 0.008], [W, xY - W, 0.008], [W, xY, 0.008], [-W, xY, 0.008]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'band-bg', layer: 0.7 },
+        { id: 'ds3-fl', verts: [[-W, xY - W, 0.02], [0, xY, 0.02], [0, xY - W, 0.02]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'fl', layer: 1.4 },
+        { id: 'ds3-fr', verts: [[0, xY, 0.02], [W, xY - W, 0.02], [0, xY - W, 0.02]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'fr', layer: 1.4 },
+        { id: 'ds3-lock', verts: [[-0.26, lockH, 0.04], [0.26, lockH, 0.04], tip], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'lock', layer: 2.5, active: true },
       ],
       creases: [{ from: [-0.3, lockH, 0.06], to: [0.3, lockH, 0.06], kind: 'valley' }],
       targets: [],
@@ -1130,13 +1311,22 @@ export function buildDistancePlaneScene(
         },
       ],
       dragGuide: { from: [0, xY - W, 0], to: [0, lockH + 0.24, 0] },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.2, pitch: 0.3, zoom: 1.02 },
     };
   }
 
   // Step 4: Mountain-fold cleanly in half with nose lock secured
   if (s === 4) {
-    return buildHalfFoldSpineScene(e, color, 0.86, -0.92, W * 0.92, 0.18);
+    return buildHalfFoldSpineScene({
+      e,
+      colorHex: color,
+      shape: 'pentagon',
+      noseY: xY,
+      tailY: -H,
+      halfW: W,
+      keelH: 0.18,
+    });
   }
 
   // Step 5: Fold long sleek wings down along a low fuselage keel
@@ -1219,7 +1409,7 @@ export function buildDistancePlaneScene(
     wingSpan: 0.94,
     wingFoldRatio: 1,
     dihedralDeg: 12,
-    elevatorDeg: 15 * e,
+    elevatorDeg: 24 * e,
     activePart: gliding ? 'none' : 'elevator',
     noseLock: true,
   });

@@ -293,8 +293,12 @@ function buildBirdBaseSideFaces(
   activeNarrow: boolean,
   prefix: string
 ): PaperFace[] {
-  const h = SQRT2 * s * 0.86; // scaled nicely to fit inside cream circle
-  const w = (2 - SQRT2) * s * 1.12;
+  const h = SQRT2 * s;
+  const w = (2 - SQRT2) * s;
+  const t225 = SQRT2 - 1;
+  const t1125 = Math.tan(Math.PI / 16);
+  const yN = (h * (t225 - t1125)) / (t225 + t1125);
+  const xN = (yN + h) * t1125;
   const signZ = isFront ? 1 : -1;
   const z = zOffset;
   const layerBase = isFront ? 3 : 0;
@@ -303,11 +307,9 @@ function buildBirdBaseSideFaces(
   const Bot: Vec3 = [0, -h, z];
   const WL: Vec3 = [-w, 0, z];
   const WR: Vec3 = [w, 0, z];
-  const Mid: Vec3 = [0, 0, z];
-
-  // Narrowing crease line connects Bot(0, -h) to upper waist point (-w*0.58, 0.22*h)
-  const NL: Vec3 = [-w * 0.56, 0.08 * h, z];
-  const NR: Vec3 = [w * 0.56, 0.08 * h, z];
+  const NL: Vec3 = [-xN, yN, z];
+  const NR: Vec3 = [xN, yN, z];
+  const Mid: Vec3 = [0, yN, z];
 
   const ang = easeInOutCubic(narrowProgress) * Math.PI * 0.99;
   const leftFlapAxis: Vec3 = sub(NL, Bot);
@@ -316,7 +318,6 @@ function buildBirdBaseSideFaces(
   // Rotate left & right lower flaps toward center line (+signZ direction = valley toward viewer on that side)
   const WL_rot = rotateAroundAxis(WL, Bot, leftFlapAxis, -signZ * ang);
   const WR_rot = rotateAroundAxis(WR, Bot, rightFlapAxis, signZ * ang);
-  // Nudge rotated tip slightly toward viewer side so it sits cleanly on top of the inner diamond
   const flapZBump = signZ * Math.sin(ang * 0.5) * 0.014;
   WL_rot[2] += flapZBump;
   WR_rot[2] += flapZBump;
@@ -325,20 +326,20 @@ function buildBirdBaseSideFaces(
     isFront ? [a, b, c] : [a, c, b];
 
   return [
-    // Upper solid wing (left & right)
-    { id: `${prefix}-ul`, verts: mkVerts(Top, WL, Mid), frontIsColored: true, group: `${prefix}-wing`, layer: layerBase },
-    { id: `${prefix}-ur`, verts: mkVerts(Top, Mid, WR), frontIsColored: true, group: `${prefix}-wing`, layer: layerBase },
+    // Exact area-conserving upper wing triangle
+    { id: `${prefix}-ut`, verts: mkVerts(Top, NL, NR), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-wing`, layer: layerBase },
     // Lower fixed center narrow kite body
-    { id: `${prefix}-cl`, verts: mkVerts(Mid, NL, Bot), frontIsColored: true, group: `${prefix}-body`, layer: layerBase },
-    { id: `${prefix}-cr`, verts: mkVerts(Mid, Bot, NR), frontIsColored: true, group: `${prefix}-body`, layer: layerBase },
-    // Lower side triangles that narrow inward
-    { id: `${prefix}-fl`, verts: mkVerts(Bot, NL, WL_rot), frontIsColored: true, group: `${prefix}-narrow-l`, layer: layerBase + signZ * 1, active: activeNarrow },
-    { id: `${prefix}-fr`, verts: mkVerts(Bot, WR_rot, NR), frontIsColored: true, group: `${prefix}-narrow-r`, layer: layerBase + signZ * 1, active: activeNarrow },
+    { id: `${prefix}-cl`, verts: mkVerts(Mid, NL, Bot), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-body`, layer: layerBase },
+    { id: `${prefix}-cr`, verts: mkVerts(Mid, Bot, NR), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-body`, layer: layerBase },
+    // Lower side triangles that narrow inward along exact 11.25° bisectors
+    { id: `${prefix}-fl`, verts: mkVerts(Bot, NL, WL_rot), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-narrow-l`, layer: layerBase + signZ * 1, active: activeNarrow },
+    { id: `${prefix}-fr`, verts: mkVerts(Bot, WR_rot, NR), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-narrow-r`, layer: layerBase + signZ * 1, active: activeNarrow },
   ];
 }
 
 /**
- * Stage 4 Petal Fold: front layer transitions continuously from Square Base diamond to Bird Base elongated diamond!
+ * Stage 4 Petal Fold: front layer transitions continuously from exact Square Base diamond
+ * onto exact Bird Base vertices (0, ±h), (±w, 0) where h = √2*s, w = (2-√2)*s.
  */
 function buildPetalFoldLayer(
   s: number,
@@ -347,68 +348,71 @@ function buildPetalFoldLayer(
   pRaw: number,
   active: boolean,
   prefix: string
-): { faces: PaperFace[]; tip: Vec3; target: Vec3 } {
+): {
+  faces: PaperFace[];
+  tip: Vec3;
+  target: Vec3;
+  kl: Vec3;
+  kr: Vec3;
+  bLow: Vec3;
+  w: number;
+  h: number;
+} {
   const p = easeInOutCubic(pRaw);
   const signZ = isFront ? 1 : -1;
   const layerBase = isFront ? 3 : 0;
-  const kp = kitePoints(s * 0.92, zOffset);
-  const ang = p * Math.PI * 0.992;
+  const h = SQRT2 * s;
+  const w = (2 - SQRT2) * s;
+  const kp = kitePoints(s, zOffset);
 
-  // Center horizontal hinge KL -> KR lifts the bottom corner B up and over into the top diamond apex!
-  const axis = sub(kp.KR, kp.KL);
-  const B_lift = rotateAroundAxis(kp.B, kp.KL, axis, -signZ * ang);
-  // Subtle height fit so top apex stays inside the circle cleanly
-  const topYScale = lerp(1, 0.72, p);
-  const B_pos: Vec3 = [B_lift[0], lerp(B_lift[1], B_lift[1] * topYScale, p), B_lift[2] + signZ * 0.015 * p];
+  const KL_cur: Vec3 = [lerp(kp.KL[0], -w, p), lerp(kp.KL[1], 0, p), zOffset];
+  const KR_cur: Vec3 = [lerp(kp.KR[0], w, p), lerp(kp.KR[1], 0, p), zOffset];
+  const MK_cur: Vec3 = [0, lerp(kp.MK[1], 0, p), zOffset];
+  const C_cur: Vec3 = [0, lerp(kp.C[1], h, p), zOffset - signZ * 0.002];
+  const B_low: Vec3 = [0, lerp(kp.B[1], -h, p), zOffset];
 
-  // Side corners L and R smoothly tuck inward onto centerline MK with realistic 3D lift arch
+  // Rising petal tip rotating 0° -> 180° up through +signZ
+  const ang = p * Math.PI;
+  const rad = lerp(kp.MK[1] - kp.B[1], h, p);
+  const B_pos: Vec3 = [
+    0,
+    MK_cur[1] - rad * Math.cos(ang),
+    zOffset + signZ * (rad * Math.sin(ang) + 0.008 * p),
+  ];
+
+  // Side wings sweep cleanly in a 3D +signZ arch from (±s, 0) to (0, 0)
   const arch = Math.sin(p * Math.PI) * 0.34 * signZ;
   const L_pos: Vec3 = [
     lerp(kp.L[0], 0, p),
-    lerp(kp.L[1], kp.MK[1] * 0.55, p),
-    kp.L[2] + arch * 0.6,
+    lerp(kp.L[1], 0, p),
+    zOffset + arch + signZ * 0.006 * p,
   ];
   const R_pos: Vec3 = [
     lerp(kp.R[0], 0, p),
-    lerp(kp.R[1], kp.MK[1] * 0.55, p),
-    kp.R[2] + arch * 0.6,
+    lerp(kp.R[1], 0, p),
+    zOffset + arch + signZ * 0.006 * p,
   ];
-
-  // Center lower waist sinks slightly inward to form the lower split leg apex
-  const B_low: Vec3 = [0, lerp(kp.B[1], -s * 0.95, p), zOffset + signZ * 0.005];
-  const C_adj: Vec3 = [0, lerp(kp.C[1], s * 0.92, p), zOffset];
 
   const mkVerts = (a: Vec3, b: Vec3, c: Vec3): Vec3[] =>
     isFront ? [a, b, c] : [a, c, b];
 
   const faces: PaperFace[] = [
-    // Fixed upper wing base behind the rising petal
-    { id: `${prefix}-top`, verts: mkVerts(C_adj, kp.KL, kp.KR), frontIsColored: true, group: `${prefix}-top`, layer: layerBase - signZ * 0.5 },
-    // Left/right side panels folding inward (showing colored exterior once tucked)
-    { id: `${prefix}-sl`, verts: mkVerts(kp.KL, L_pos, B_low), frontIsColored: true, group: `${prefix}-side-l`, layer: layerBase + signZ * 0.6, active },
-    { id: `${prefix}-sr`, verts: mkVerts(kp.KR, B_low, R_pos), frontIsColored: true, group: `${prefix}-side-r`, layer: layerBase + signZ * 0.6, active },
-    // Main petal flap rising upward around KL-KR (revealing white underside mid-lift, then settling colored!)
-    { id: `${prefix}-pet-l`, verts: mkVerts(kp.KL, B_pos, kp.MK), frontIsColored: false, group: `${prefix}-petal`, layer: layerBase + signZ * 1.2, active },
-    { id: `${prefix}-pet-r`, verts: mkVerts(kp.MK, B_pos, kp.KR), frontIsColored: false, group: `${prefix}-petal`, layer: layerBase + signZ * 1.2, active },
+    { id: `${prefix}-top`, verts: mkVerts(C_cur, KL_cur, KR_cur), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-top`, layer: layerBase - signZ * 0.6 },
+    { id: `${prefix}-pocket`, verts: mkVerts(KL_cur, B_low, KR_cur), frontIsColored: false, doubleSidedColor: 'white', group: `${prefix}-pocket`, layer: layerBase - signZ * 0.4 },
+    { id: `${prefix}-sl`, verts: mkVerts(KL_cur, L_pos, B_low), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-side-l`, layer: layerBase + signZ * 0.6, active },
+    { id: `${prefix}-sr`, verts: mkVerts(KR_cur, B_low, R_pos), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-side-r`, layer: layerBase + signZ * 0.6, active },
+    { id: `${prefix}-pet-l`, verts: mkVerts(KL_cur, B_pos, MK_cur), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-petal`, layer: layerBase + signZ * 1.2, active },
+    { id: `${prefix}-pet-r`, verts: mkVerts(MK_cur, B_pos, KR_cur), frontIsColored: true, doubleSidedColor: 'colored', group: `${prefix}-petal`, layer: layerBase + signZ * 1.2, active },
   ];
 
-  // If completed (p > 0.55), the outer flipped face reveals the crisp colored inner petal diamond
-  if (p > 0.52) {
-    faces.forEach((f) => {
-      if (f.group === `${prefix}-petal`) {
-        f.frontIsColored = false; // because flipped past 90°, normal flipped so back faces viewer!
-      }
-    });
-  }
+  const target: Vec3 = [0, h, zOffset + signZ * 0.02];
 
-  // Final target location of the lifted tip B
-  const target: Vec3 = [0, (kp.MK[1] + (kp.MK[1] - kp.B[1])) * 0.72, zOffset + signZ * 0.02];
-
-  return { faces, tip: kp.B, target };
+  return { faces, tip: kp.B, target, kl: KL_cur, kr: KR_cur, bLow: B_low, w, h };
 }
 
 /**
- * Stage 6: Full 3D Paper Crane with animated inside-reverse neck, tail, head/beak, and flapping wings!
+ * Stage 6: Full 3D Paper Crane starting VERTEX-FOR-VERTEX from Stage 5 (sIdx=15, t=1)
+ * exact narrowed Bird Base (sRef = 0.90, hBB = √2*0.90, wBB = (2-√2)*0.90, yN = 0.4469, xN = 0.3421).
  */
 export function buildFinalCraneScene(
   neckT: number,
@@ -423,90 +427,120 @@ export function buildFinalCraneScene(
   const hd = easeInOutCubic(headT);
   const wg = easeInOutCubic(wingT);
 
+  const sRef = 0.9;
+  const hBB = SQRT2 * sRef; // ≈ 1.2728
+  const t225 = SQRT2 - 1;
+  const t1125 = Math.tan(Math.PI / 16);
+  const yN = (hBB * (t225 - t1125)) / (t225 + t1125); // ≈ 0.4469
+  const xN = (yN + hBB) * t1125; // ≈ 0.3421
+
   // Subtle breathing/flapping after wing opening completes
   const flapAngle = wingT >= 0.99 ? Math.sin(flapPhase) * 0.14 : 0;
 
-  // Core puffed 3D diamond body (lofts thicker along ±Z as wings spread!)
-  const bodyZ = lerp(0.03, 0.24, wg);
-  const bodyYTop = lerp(0.32, 0.14, wg);
-  const bodyYBot = -0.34;
-  const bodyXL = -0.44;
-  const bodyXR = 0.44;
+  // Core puffed 3D diamond body (flush inside narrowed Bird Base at wg=0, puffs along ±Z at wg=1)
+  const bodyZ = lerp(0.024, 0.24, wg);
+  const bodyXL = -lerp(xN, 0.44, wg);
+  const bodyXR = lerp(xN, 0.44, wg);
+  const bodyYMid = lerp(yN, -0.06, wg);
 
-  const BF: Vec3 = [0, -0.02, bodyZ]; // front puff peak
-  const BB: Vec3 = [0, -0.02, -bodyZ]; // back puff peak
-  const BL: Vec3 = [bodyXL, -0.06, 0];
-  const BR: Vec3 = [bodyXR, -0.06, 0];
-  const BTop: Vec3 = [0, bodyYTop, 0];
-  const BBot: Vec3 = [0, bodyYBot, 0];
+  const BF: Vec3 = [0, lerp(yN * 0.3, -0.02, wg), bodyZ];
+  const BB: Vec3 = [0, lerp(yN * 0.3, -0.02, wg), -bodyZ];
+  const BL: Vec3 = [bodyXL, bodyYMid, 0];
+  const BR: Vec3 = [bodyXR, bodyYMid, 0];
+  const BTop: Vec3 = [0, lerp(yN + 0.14, 0.14, wg), 0];
+  const BBot: Vec3 = [0, -0.34, 0];
+  const bodyBoundary = (side: 1 | -1, sParam: number, z = 0): Vec3 => {
+    if (sParam <= 1) {
+      return [side * sParam * bodyXR, lerp(BBot[1], bodyYMid, sParam), z];
+    }
+    const u = sParam - 1;
+    return [side * lerp(bodyXR, 0, u), lerp(bodyYMid, BTop[1], u), z];
+  };
 
-  // Wings hinge along body side edges (BL -> BR upper line)
-  // Upright (+82° above horizontal) before spreading -> graceful open (-8° slight downward arc + flap!)
-  const wingTilt = lerp(1.38, -0.08, wg) + flapAngle;
-  const wingSpan = 1.06;
-  const wingTipY = Math.sin(wingTilt) * wingSpan;
+  // Symmetric 3-triangle front & back wings matching [Top(0, hBB), NL(-xN, yN), NR(+xN, yN)] at wg=0
+  const wingHalfW = lerp(xN, 0.44, wg);
+  const wingBaseY = lerp(yN, -0.04, wg);
+  const wingBaseZ = lerp(0.028, bodyZ * 0.58, wg);
+  const wingTilt = lerp(Math.PI * 0.5, -0.08, wg) + flapAngle;
+  const wingSpan = lerp(hBB - yN, 1.08, wg);
+  const wingTipX = lerp(0, -0.06, wg);
+  const wingTipY = wingBaseY + Math.sin(wingTilt) * wingSpan;
   const wingTipZ = Math.cos(wingTilt) * wingSpan;
-  const wingMidY = Math.sin(wingTilt + 0.12 * wg) * (wingSpan * 0.56);
-  const wingMidZ = Math.cos(wingTilt + 0.12 * wg) * (wingSpan * 0.56);
+  const wingMidY = wingBaseY + Math.sin(wingTilt + 0.12 * wg) * (wingSpan * 0.52);
+  const wingMidZ = Math.cos(wingTilt + 0.12 * wg) * (wingSpan * 0.52);
 
   // Front wing (+Z side)
-  const WFL_base: Vec3 = [-0.42, -0.04, bodyZ * 0.58];
-  const WFR_base: Vec3 = [0.42, -0.04, bodyZ * 0.58];
-  const WFMid: Vec3 = [0.02, wingMidY, bodyZ * 0.58 + wingMidZ];
-  const WFTip: Vec3 = [-0.08, wingTipY, bodyZ * 0.58 + wingTipZ];
+  const WFL_base: Vec3 = [-wingHalfW, wingBaseY, wingBaseZ];
+  const WFR_base: Vec3 = [wingHalfW, wingBaseY, wingBaseZ];
+  const WFMid: Vec3 = [wingTipX * 0.4, wingMidY, wingBaseZ + wingMidZ];
+  const WFTip: Vec3 = [wingTipX, wingTipY, wingBaseZ + wingTipZ];
 
   // Back wing (-Z side)
-  const WBL_base: Vec3 = [-0.42, -0.04, -bodyZ * 0.58];
-  const WBR_base: Vec3 = [0.42, -0.04, -bodyZ * 0.58];
-  const WBMid: Vec3 = [0.02, wingMidY, -bodyZ * 0.58 - wingMidZ];
-  const WBTip: Vec3 = [-0.08, wingTipY, -bodyZ * 0.58 - wingTipZ];
+  const WBL_base: Vec3 = [-wingHalfW, wingBaseY, -wingBaseZ];
+  const WBR_base: Vec3 = [wingHalfW, wingBaseY, -wingBaseZ];
+  const WBMid: Vec3 = [wingTipX * 0.4, wingMidY, -wingBaseZ - wingMidZ];
+  const WBTip: Vec3 = [wingTipX, wingTipY, -wingBaseZ - wingTipZ];
 
-  // Neck: starts pointing straight down (-90°) on right side, inside-reverse-folds up to +56°!
-  const neckRootL: Vec3 = [0.22, -0.14, 0.055];
-  const neckRootR: Vec3 = [0.22, -0.14, -0.055];
-  const neckRootTop: Vec3 = [0.42, 0.0, 0];
-  const neckAngle = lerp(-Math.PI * 0.48, 0.96, n); // radians from +X axis
-  const neckLen = 0.88;
+  // Neck: exact tapered bottom tip at (0.015, -hBB) when n=0, hd=0, root locked on right body edge
+  const wgLead = Math.pow(wg, 0.75);
+  const sTopN = lerp(1.0, lerp(0.72, 1.5, wgLead), n);
+  const sLowN = lerp(0.03, lerp(0.16, 0.88, wg), n);
+  const neckRootTop: Vec3 = bodyBoundary(1, sTopN, 0);
+  const neckRootL: Vec3 = bodyBoundary(1, sLowN, 0.026);
+  const neckRootR: Vec3 = bodyBoundary(1, sLowN, -0.026);
+  const neckStart: Vec3 = [
+    lerp(0.015, 0.5 * (neckRootTop[0] + neckRootL[0]), n),
+    lerp(-0.08, 0.5 * (neckRootTop[1] + neckRootL[1]), n),
+    0,
+  ];
+  const neckAngle = lerp(-Math.PI * 0.5, lerp(1.02, 0.96, wg), n);
+  const neckLen = lerp(hBB - 0.08, lerp(1.06, 0.96, wg), n);
   const neckDir: Vec3 = [Math.cos(neckAngle), Math.sin(neckAngle), 0];
   const neckPerp: Vec3 = [-Math.sin(neckAngle), Math.cos(neckAngle), 0];
 
-  const neckTipBase: Vec3 = add([0.3, -0.08, 0], scale(neckDir, neckLen * 0.72));
-  const neckJointF: Vec3 = add(neckTipBase, [0, 0, 0.03]);
-  const neckJointB: Vec3 = add(neckTipBase, [0, 0, -0.03]);
-  const neckJointOuter: Vec3 = add(neckTipBase, scale(neckPerp, -0.06));
+  const neckTipBase: Vec3 = add(neckStart, scale(neckDir, neckLen * 0.72));
+  const neckJointF: Vec3 = add(neckTipBase, [0, 0, 0.024]);
+  const neckJointB: Vec3 = add(neckTipBase, [0, 0, -0.024]);
+  const neckJointOuter: Vec3 = add(neckTipBase, scale(neckPerp, lerp(0.048, -0.055, n)));
 
-  // Head & Beak: top ~30% folds forward & slightly down (-110° relative to neck axis!)
+  // Head & Beak: smooth straight neck when hd=0, crisp head crown when hd=1
   const headAngle = neckAngle - lerp(0, 1.98, hd);
-  const headLen = 0.34;
+  const headLen = neckLen * 0.28;
+  const headPerp: Vec3 = [-Math.sin(headAngle), Math.cos(headAngle), 0];
   const beakTip: Vec3 = add(neckTipBase, [Math.cos(headAngle) * headLen, Math.sin(headAngle) * headLen, 0]);
-  const crownOffset: Vec3 = scale([Math.cos(headAngle + 1.2), Math.sin(headAngle + 1.2), 0], 0.085);
-  const headCrown: Vec3 = add(lerp3(neckTipBase, beakTip, 0.28), crownOffset);
+  const headCrown: Vec3 = add(lerp3(neckTipBase, beakTip, 0.22), scale(headPerp, lerp(0.046, 0.086, hd)));
 
-  // Tail: starts straight down (-90°) on left side, inside-reverse-folds up-left to +126° from +X!
-  const tailRootL: Vec3 = [-0.22, -0.14, 0.05];
-  const tailRootR: Vec3 = [-0.22, -0.14, -0.05];
-  const tailRootTop: Vec3 = [-0.42, 0.0, 0];
-  const tailAngle = lerp(-Math.PI * 0.52, Math.PI - 0.9, tl);
-  const tailLen = 0.94;
-  const tailTip: Vec3 = add([-0.3, -0.08, 0], [Math.cos(tailAngle) * tailLen, Math.sin(tailAngle) * tailLen, 0]);
+  // Tail: symmetric mirror at (-0.015, -hBB) when tl=0, root locked on left body edge
+  const sTopT = lerp(1.0, lerp(0.72, 1.5, wgLead), tl);
+  const sLowT = lerp(0.03, lerp(0.16, 0.88, wg), tl);
+  const tailRootTop: Vec3 = bodyBoundary(-1, sTopT, 0);
+  const tailRootL: Vec3 = bodyBoundary(-1, sLowT, 0.024);
+  const tailRootR: Vec3 = bodyBoundary(-1, sLowT, -0.024);
+  const tailStart: Vec3 = [
+    lerp(-0.015, 0.5 * (tailRootTop[0] + tailRootL[0]), tl),
+    lerp(-0.08, 0.5 * (tailRootTop[1] + tailRootL[1]), tl),
+    0,
+  ];
+  const tailAngle = lerp(-Math.PI * 0.5, Math.PI - lerp(1.02, 0.9, wg), tl);
+  const tailLen = lerp(hBB - 0.08, lerp(1.08, 0.98, wg), tl);
+  const tailTip: Vec3 = add(tailStart, [Math.cos(tailAngle) * tailLen, Math.sin(tailAngle) * tailLen, 0]);
 
-  // Back Wing (two slightly cambered triangles for graceful curve — colored exterior visible)
-  const wbNormalSide = wg > 0.35;
   const faces: PaperFace[] = [
     // Puffed 3D central diamond body (colored outward)
-    { id: 'cr-body-fl', verts: [BTop, BL, BF], frontIsColored: true, group: 'body', layer: 2 },
-    { id: 'cr-body-fr', verts: [BTop, BF, BR], frontIsColored: true, group: 'body', layer: 2 },
-    { id: 'cr-body-bl', verts: [BF, BL, BBot], frontIsColored: true, group: 'body', layer: 2 },
-    { id: 'cr-body-br', verts: [BF, BBot, BR], frontIsColored: true, group: 'body', layer: 2 },
+    { id: 'cr-body-fl', verts: [BTop, BL, BF], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 2 },
+    { id: 'cr-body-fr', verts: [BTop, BF, BR], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 2 },
+    { id: 'cr-body-bl', verts: [BF, BL, BBot], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 2 },
+    { id: 'cr-body-br', verts: [BF, BBot, BR], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 2 },
 
-    { id: 'cr-back-fl', verts: [BTop, BB, BL], frontIsColored: true, group: 'body', layer: 1 },
-    { id: 'cr-back-fr', verts: [BTop, BR, BB], frontIsColored: true, group: 'body', layer: 1 },
-    { id: 'cr-back-bl', verts: [BB, BBot, BL], frontIsColored: true, group: 'body', layer: 1 },
-    { id: 'cr-back-br', verts: [BB, BR, BBot], frontIsColored: true, group: 'body', layer: 1 },
+    { id: 'cr-back-fl', verts: [BTop, BB, BL], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 1 },
+    { id: 'cr-back-fr', verts: [BTop, BR, BB], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 1 },
+    { id: 'cr-back-bl', verts: [BB, BBot, BL], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 1 },
+    { id: 'cr-back-br', verts: [BB, BR, BBot], frontIsColored: true, doubleSidedColor: 'colored', group: 'body', layer: 1 },
 
-    // Back Wing (colored outer surface from top-3/4 view)
+    // Back Wing (3 symmetric colored triangles)
     { id: 'cr-wb-1', verts: [WBR_base, WBL_base, WBMid], frontIsColored: true, doubleSidedColor: 'colored', group: 'wings', layer: 0, active: highlightGroup === 'wings' },
     { id: 'cr-wb-2', verts: [WBL_base, WBTip, WBMid], frontIsColored: true, doubleSidedColor: 'colored', group: 'wings', layer: 0, active: highlightGroup === 'wings' },
+    { id: 'cr-wb-3', verts: [WBR_base, WBMid, WBTip], frontIsColored: true, doubleSidedColor: 'colored', group: 'wings', layer: 0, active: highlightGroup === 'wings' },
 
     // Tail (two crisp colored triangular channels)
     { id: 'cr-tail-f', verts: [tailRootTop, tailTip, tailRootL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tail', layer: 2, active: highlightGroup === 'tail' },
@@ -520,11 +554,14 @@ export function buildFinalCraneScene(
     // Head & pointed beak
     { id: 'cr-head-f', verts: [headCrown, neckJointF, beakTip], frontIsColored: true, doubleSidedColor: 'colored', group: 'head', layer: 3, active: highlightGroup === 'head' },
     { id: 'cr-head-b', verts: [headCrown, beakTip, neckJointB], frontIsColored: true, doubleSidedColor: 'colored', group: 'head', layer: 2.5, active: highlightGroup === 'head' },
-    { id: 'cr-head-side', verts: [neckJointOuter, beakTip, neckJointF], frontIsColored: false, group: 'head', layer: 2.2, active: highlightGroup === 'head' },
+    ...(hd > 0.08
+      ? [{ id: 'cr-head-side', verts: [neckJointOuter, beakTip, neckJointF], frontIsColored: false, group: 'head', layer: 2.2, active: highlightGroup === 'head' }]
+      : []),
 
-    // Front Wing (cambered two-triangle wing — colored outer surface, subtle shaded underside)
-    { id: 'cr-wf-1', verts: [WFL_base, WFR_base, WFMid], frontIsColored: true, doubleSidedColor: wbNormalSide ? 'colored' : undefined, group: 'wings', layer: 4, active: highlightGroup === 'wings' },
-    { id: 'cr-wf-2', verts: [WFL_base, WFMid, WFTip], frontIsColored: true, doubleSidedColor: wbNormalSide ? 'colored' : undefined, group: 'wings', layer: 4, active: highlightGroup === 'wings' },
+    // Front Wing (3 symmetric colored triangles)
+    { id: 'cr-wf-1', verts: [WFL_base, WFR_base, WFMid], frontIsColored: true, doubleSidedColor: 'colored', group: 'wings', layer: 4, active: highlightGroup === 'wings' },
+    { id: 'cr-wf-2', verts: [WFL_base, WFMid, WFTip], frontIsColored: true, doubleSidedColor: 'colored', group: 'wings', layer: 4, active: highlightGroup === 'wings' },
+    { id: 'cr-wf-3', verts: [WFR_base, WFTip, WFMid], frontIsColored: true, doubleSidedColor: 'colored', group: 'wings', layer: 4, active: highlightGroup === 'wings' },
   ];
 
   // Center the completed crane gracefully in the frame
@@ -538,27 +575,30 @@ export function buildFinalCraneScene(
   const arrows: MotionArrow[] = [];
   const targets: TargetOutline[] = [];
   let dragGuide: { from: Vec3; to: Vec3 } = { from: [0, -0.5, 0], to: [0, 0.5, 0] };
+  let defaultCamera: CameraState = { yaw: -0.48, pitch: 0.26, zoom: 1.02 };
 
   if (highlightGroup === 'neck') {
-    const startP: Vec3 = [0.3, -0.92, 0.08];
-    const endP: Vec3 = [0.92, 0.65, 0.08];
-    creases.push({ from: [0.22, -0.14, 0.12], to: [0.44, 0.0, 0.12], kind: 'mountain' });
+    const startP: Vec3 = [0.06, -1.12, 0.14];
+    const endP: Vec3 = [0.7, 0.88, 0.14];
+    creases.push({ from: bodyBoundary(1, 0.16, 0.08), to: bodyBoundary(1, 0.72, 0.08), kind: 'mountain' });
     arrows.push({
-      path: sampleQuadBezier(startP, [0.98, -0.35, 0.18], endP),
-      arrowCurve: sampleQuadBezier([0.45, -0.82, 0.25], [1.1, -0.15, 0.28], [0.92, 0.55, 0.22]),
+      path: sampleQuadBezier(startP, [0.92, -0.35, 0.18], endP),
+      arrowCurve: sampleQuadBezier([0.18, -1.0, 0.22], [1.02, -0.18, 0.28], [0.7, 0.78, 0.22]),
       kind: 'fold',
     });
     dragGuide = { from: startP, to: endP };
+    defaultCamera = { yaw: -0.24, pitch: 0.22, zoom: 0.96 };
   } else if (highlightGroup === 'tail') {
-    const startP: Vec3 = [-0.3, -0.92, 0.08];
-    const endP: Vec3 = [-0.96, 0.62, 0.08];
-    creases.push({ from: [-0.22, -0.14, 0.12], to: [-0.44, 0.0, 0.12], kind: 'mountain' });
+    const startP: Vec3 = [-0.06, -1.12, 0.14];
+    const endP: Vec3 = [-0.7, 0.88, 0.14];
+    creases.push({ from: bodyBoundary(-1, 0.16, 0.08), to: bodyBoundary(-1, 0.72, 0.08), kind: 'mountain' });
     arrows.push({
-      path: sampleQuadBezier(startP, [-0.98, -0.35, 0.18], endP),
-      arrowCurve: sampleQuadBezier([-0.45, -0.82, 0.25], [-1.1, -0.15, 0.28], [-0.96, 0.52, 0.22]),
+      path: sampleQuadBezier(startP, [-0.92, -0.35, 0.18], endP),
+      arrowCurve: sampleQuadBezier([-0.18, -1.0, 0.22], [-1.02, -0.18, 0.28], [-0.7, 0.78, 0.22]),
       kind: 'fold',
     });
     dragGuide = { from: startP, to: endP };
+    defaultCamera = { yaw: 0.22, pitch: 0.22, zoom: 0.96 };
   } else if (highlightGroup === 'head') {
     const startP: Vec3 = add(neckTipBase, [0.06, 0.22, 0.12]);
     const endP: Vec3 = add(neckTipBase, [0.34, -0.12, 0.12]);
@@ -569,20 +609,22 @@ export function buildFinalCraneScene(
       kind: 'fold',
     });
     dragGuide = { from: startP, to: endP };
+    defaultCamera = { yaw: -0.34, pitch: 0.22, zoom: 0.98 };
   } else if (highlightGroup === 'wings') {
-    const startP: Vec3 = [0, 0.85, 0.2];
-    const endP: Vec3 = [0, 0.02, 0.96];
+    const startP: Vec3 = [0, 1.04, 0.14];
+    const endP: Vec3 = [0, 0.05, 0.98];
     arrows.push({
-      path: sampleQuadBezier(startP, [0.22, 0.72, 0.78], endP),
-      arrowCurve: sampleQuadBezier([0.08, 0.9, 0.3], [0.28, 0.76, 0.88], [0.04, 0.08, 1.05]),
+      path: sampleQuadBezier(startP, [0.22, 0.78, 0.76], endP),
+      arrowCurve: sampleQuadBezier([0.08, 1.04, 0.24], [0.28, 0.82, 0.86], [0.04, 0.1, 1.05]),
       kind: 'pull',
     });
     arrows.push({
-      path: sampleQuadBezier([0, 0.85, -0.2], [-0.22, 0.72, -0.78], [0, 0.02, -0.96]),
-      arrowCurve: sampleQuadBezier([-0.08, 0.9, -0.3], [-0.28, 0.76, -0.88], [-0.04, 0.08, -1.05]),
+      path: sampleQuadBezier([0, 1.04, -0.14], [-0.22, 0.78, -0.76], [0, 0.05, -0.98]),
+      arrowCurve: sampleQuadBezier([-0.08, 1.04, -0.24], [-0.28, 0.82, -0.86], [-0.04, 0.1, -1.05]),
       kind: 'pull',
     });
     dragGuide = { from: startP, to: endP };
+    defaultCamera = { yaw: -0.48, pitch: 0.26, zoom: 1.02 };
   }
 
   return {
@@ -591,7 +633,7 @@ export function buildFinalCraneScene(
     targets,
     arrows,
     dragGuide,
-    defaultCamera: { yaw: -0.46, pitch: 0.24, zoom: 1.02 },
+    defaultCamera,
   };
 }
 
@@ -610,8 +652,9 @@ export function buildCraneScene(
 
   // ── STAGE 1: Pre-creasing (+ and X) ────────────────────────────
   if (sIdx === 0) {
-    // White side UP initially -> frontIsColored = false
-    const ang = e * Math.PI * 0.992;
+    // White side UP initially -> fold bottom to top (0..0.68) and unfold (0.68..1.0) leaving crease!
+    const fFrac = e <= 0.68 ? easeInOutCubic(e / 0.68) : 1 - easeInOutCubic((e - 0.68) / 0.32);
+    const ang = fFrac * Math.PI * 0.985;
     const BL = rotateAroundAxis([-a, -a, 0], [0, 0, 0], [1, 0, 0], -ang);
     const BR = rotateAroundAxis([a, -a, 0], [0, 0, 0], [1, 0, 0], -ang);
     BL[2] += Math.sin(ang * 0.5) * 0.015;
@@ -636,8 +679,9 @@ export function buildCraneScene(
   }
 
   if (sIdx === 1) {
-    // Unfolded with horizontal crease; right half valley-folds left
-    const ang = e * Math.PI * 0.992;
+    // Unfolded with horizontal crease; right half valley-folds left (0..0.68) and unfolds (0.68..1.0)!
+    const fFrac = e <= 0.68 ? easeInOutCubic(e / 0.68) : 1 - easeInOutCubic((e - 0.68) / 0.32);
+    const ang = fFrac * Math.PI * 0.985;
     const TR = rotateAroundAxis([a, a, 0], [0, 0, 0], [0, 1, 0], -ang);
     const BR = rotateAroundAxis([a, -a, 0], [0, 0, 0], [0, 1, 0], -ang);
     TR[2] += Math.sin(ang * 0.5) * 0.015;
@@ -664,15 +708,23 @@ export function buildCraneScene(
     };
   }
 
+  const dDiamond = 1.02 * 0.72 * SQRT2; // Exact match to computeSquareBaseVertices(0, 1.02) diagonal half-length!
+  const aDiamond = dDiamond * S2;
+
   if (sIdx === 2) {
-    // Flip 180° around Y axis so Colored side now faces UP!
+    // Phase A (0..0.78): Flip 180° around Y axis so Colored side faces UP!
+    // Phase B (0.78..1.0): Rotate 45° around Z and gently scale to Step 3 diamond!
+    const flipT = Math.min(1, e / 0.78);
+    const spinT = e > 0.78 ? easeInOutCubic((e - 0.78) / 0.22) : 0;
+    const sCur = lerp(a, aDiamond, spinT);
+    const spinAng = spinT * (Math.PI * 0.25);
     const flipScene: PaperScene = {
       faces: [
-        { id: 's2-main', verts: [[-a, -a, 0], [a, -a, 0], [a, a, 0], [-a, a, 0]], frontIsColored: false, group: 'sheet', layer: 1, active: true },
+        { id: 's2-main', verts: [[-sCur, -sCur, 0], [sCur, -sCur, 0], [sCur, sCur, 0], [-sCur, sCur, 0]], frontIsColored: false, group: 'sheet', layer: 1, active: true },
       ],
       creases: [
-        { from: [-a, 0, 0.015], to: [a, 0, 0.015], kind: 'reference' },
-        { from: [0, -a, 0.015], to: [0, a, 0.015], kind: 'reference' },
+        { from: [-sCur, 0, 0.015], to: [sCur, 0, 0.015], kind: 'reference' },
+        { from: [0, -sCur, 0.015], to: [0, sCur, 0.015], kind: 'reference' },
       ],
       targets: [],
       arrows: [
@@ -686,18 +738,21 @@ export function buildCraneScene(
       defaultCamera: { yaw: -0.18, pitch: 0.32, zoom: 0.98 },
       hintRotationOnly: true,
     };
-    const rotated = transformSceneY(flipScene, e * Math.PI);
-    // Keep flip arrow static in front of paper so direction is always readable
+    const rotated = transformSceneY(flipScene, easeInOutCubic(flipT) * Math.PI);
+    const rotZ = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, 0, 0], [0, 0, 1], spinAng);
+    rotated.faces = rotated.faces.map((f) => ({ ...f, verts: f.verts.map(rotZ) }));
+    rotated.creases = rotated.creases.map((c) => ({ ...c, from: rotZ(c.from), to: rotZ(c.to) }));
     rotated.arrows = flipScene.arrows;
     rotated.dragGuide = flipScene.dragGuide;
     return rotated;
   }
 
   if (sIdx === 3) {
-    // Colored side UP, rotated 45° diamond (corners Top, Right, Bottom, Left)
-    // Valley fold bottom corner UP to top corner along horizontal diagonal!
-    const d = a * SQRT2 * 0.82;
-    const ang = e * Math.PI * 0.992;
+    // Colored side UP, exact diamond matching Step 4 computeSquareBaseVertices(0, 1.02)
+    // Fold bottom corner UP to top corner (0..0.68) and unfold (0.68..1.0) leaving diagonal X creases!
+    const d = dDiamond;
+    const fFrac = e <= 0.68 ? easeInOutCubic(e / 0.68) : 1 - easeInOutCubic((e - 0.68) / 0.32);
+    const ang = fFrac * Math.PI * 0.985;
     const Bot = rotateAroundAxis([0, -d, 0], [0, 0, 0], [1, 0, 0], -ang);
     Bot[2] += Math.sin(ang * 0.5) * 0.02;
     return {
@@ -726,7 +781,7 @@ export function buildCraneScene(
 
   // ── STAGE 2: Exact Rigid-Origami Square Base Collapse ──────────
   if (sIdx === 4) {
-    const theta = lerp(0.06 * Math.PI, 0.62 * Math.PI, e);
+    const theta = lerp(0.02 * Math.PI, 0.62 * Math.PI, e);
     const v = computeSquareBaseVertices(theta, 1.02);
     return {
       faces: buildSquareBaseMesh(theta, 1.02, true),
@@ -760,16 +815,18 @@ export function buildCraneScene(
 
   if (sIdx === 5) {
     const theta = lerp(0.62 * Math.PI, 0.99 * Math.PI, e);
-    const v = computeSquareBaseVertices(theta, 1.08);
+    const sScale = lerp(1.02, 1.77, e);
+    const halfD = sScale * 0.72 * SQRT2;
+    const v = computeSquareBaseVertices(theta, sScale);
     return {
-      faces: buildSquareBaseMesh(theta, 1.08, false),
+      faces: buildSquareBaseMesh(theta, sScale, false),
       creases: [
         { from: v.C, to: v.L, kind: 'valley', label: '谷', labelT: 0.56 },
         { from: v.C, to: v.B, kind: 'valley', label: '谷', labelT: 0.56 },
         { from: v.C, to: v.TL, kind: 'mountain', label: '山', labelT: 0.6 },
         { from: v.C, to: v.BR, kind: 'mountain', label: '山', labelT: 0.6 },
       ],
-      targets: [{ verts: [[0, 0.56, 0.08], [-0.56, 0, 0.08], [0, -0.56, 0.08], [0.56, 0, 0.08]] }],
+      targets: [{ verts: [[0, halfD * 0.5, 0.08], [-halfD * 0.5, 0, 0.08], [0, -halfD * 0.5, 0.08], [halfD * 0.5, 0, 0.08]] }],
       arrows: [
         {
           path: sampleQuadBezier([0, 0.1, 0.72], [0, 0.04, 0.4], [0, -0.02, 0.08]),
@@ -778,12 +835,12 @@ export function buildCraneScene(
         },
       ],
       dragGuide: { from: [0, 0.3, 0.4], to: [0, -0.25, 0] },
-      defaultCamera: { yaw: -0.32, pitch: 0.28, zoom: 1.12 },
+      defaultCamera: { yaw: -0.32, pitch: 0.28, zoom: lerp(1.05, 1.0, e) },
     };
   }
 
-  // ── STAGE 3: Kite Pre-creases on Square Base ───────────────────
-  const ks = 1.02;
+  // ── STAGE 3: Kite Pre-creases on Square Base (exact s = 0.90) ──
+  const ks = 0.9;
   const kp = kitePoints(ks, 0.025);
   const backSB = buildSquareBaseSideFaces(ks, -0.025, 0, 'sb-back', false);
 
@@ -923,11 +980,11 @@ export function buildCraneScene(
     return {
       faces: [...backSB, ...petal.faces],
       creases: [
-        { from: kp.KL, to: kp.KR, kind: 'valley' },
-        { from: kp.B, to: kp.KL, kind: 'valley' },
-        { from: kp.B, to: kp.KR, kind: 'valley' },
+        { from: [petal.kl[0], petal.kl[1], 0.05], to: [petal.kr[0], petal.kr[1], 0.05], kind: 'valley' },
+        { from: [0, petal.bLow[1], 0.05], to: [petal.kl[0], petal.kl[1], 0.05], kind: 'valley' },
+        { from: [0, petal.bLow[1], 0.05], to: [petal.kr[0], petal.kr[1], 0.05], kind: 'valley' },
       ],
-      targets: [{ verts: [kp.KL, petal.target, kp.KR] }],
+      targets: [{ verts: [[-petal.w, 0, 0.045], [0, petal.h, 0.045], [petal.w, 0, 0.045]] }],
       arrows: [
         {
           path: sampleQuadBezier(kp.B, [0, 0.15, 0.92], petal.target),
@@ -936,6 +993,7 @@ export function buildCraneScene(
         },
       ],
       dragGuide: { from: kp.B, to: petal.target },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.34, pitch: 0.26, zoom: 0.94 },
     };
   }
@@ -971,11 +1029,11 @@ export function buildCraneScene(
     return {
       faces: [...frontDone, ...petalFront.faces],
       creases: [
-        { from: kp.KL, to: kp.KR, kind: 'valley' },
-        { from: kp.B, to: kp.KL, kind: 'valley' },
-        { from: kp.B, to: kp.KR, kind: 'valley' },
+        { from: [petalFront.kl[0], petalFront.kl[1], 0.05], to: [petalFront.kr[0], petalFront.kr[1], 0.05], kind: 'valley' },
+        { from: [0, petalFront.bLow[1], 0.05], to: [petalFront.kl[0], petalFront.kl[1], 0.05], kind: 'valley' },
+        { from: [0, petalFront.bLow[1], 0.05], to: [petalFront.kr[0], petalFront.kr[1], 0.05], kind: 'valley' },
       ],
-      targets: [{ verts: [kp.KL, petalFront.target, kp.KR] }],
+      targets: [{ verts: [[-petalFront.w, 0, 0.045], [0, petalFront.h, 0.045], [petalFront.w, 0, 0.045]] }],
       arrows: [
         {
           path: sampleQuadBezier(kp.B, [0, 0.15, 0.92], petalFront.target),
@@ -984,37 +1042,43 @@ export function buildCraneScene(
         },
       ],
       dragGuide: { from: kp.B, to: petalFront.target },
+      sortByLayer: true,
       defaultCamera: { yaw: -0.32, pitch: 0.24, zoom: 0.94 },
     };
   }
 
-  // ── STAGE 5: Narrowing Lower Legs ──────────────────────────────
+  // ── STAGE 5: Narrowing Lower Legs (exact 11.25° bisectors) ─────
+  const hBB = SQRT2 * ks;
+  const wBB = (2 - SQRT2) * ks;
+  const t225 = SQRT2 - 1;
+  const t1125 = Math.tan(Math.PI / 16);
+  const yN = (hBB * (t225 - t1125)) / (t225 + t1125);
+  const xN = (yN + hBB) * t1125;
+
   if (sIdx === 13) {
-    const h = SQRT2 * ks * 0.86;
-    const w = (2 - SQRT2) * ks * 1.12;
     return {
       faces: [
         ...buildBirdBaseSideFaces(ks, -0.03, false, 0, false, 'n-b'),
         ...buildBirdBaseSideFaces(ks, 0.03, true, e, true, 'n-f'),
       ],
       creases: [
-        { from: [0, -h, 0.05], to: [-w * 0.56, 0.08 * h, 0.05], kind: 'valley' },
-        { from: [0, -h, 0.05], to: [w * 0.56, 0.08 * h, 0.05], kind: 'valley' },
+        { from: [0, -hBB, 0.05], to: [-xN, yN, 0.05], kind: 'valley' },
+        { from: [0, -hBB, 0.05], to: [xN, yN, 0.05], kind: 'valley' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-w, 0, 0.08], [-w * 0.42, -0.22, 0.45], [-0.04, -0.28, 0.08]),
-          arrowCurve: sampleQuadBezier([-w * 0.96, 0.0, 0.12], [-w * 0.42, -0.26, 0.52], [-0.08, -0.28, 0.14]),
+          path: sampleQuadBezier([-wBB, 0, 0.08], [-wBB * 0.48, 0.04, 0.42], [-0.03, 0.1, 0.08]),
+          arrowCurve: sampleQuadBezier([-wBB * 0.94, 0.0, 0.12], [-wBB * 0.48, 0.06, 0.48], [-0.05, 0.1, 0.14]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([w, 0, 0.08], [w * 0.42, -0.22, 0.45], [0.04, -0.28, 0.08]),
-          arrowCurve: sampleQuadBezier([w * 0.96, 0.0, 0.12], [w * 0.42, -0.26, 0.52], [0.08, -0.28, 0.14]),
+          path: sampleQuadBezier([wBB, 0, 0.08], [wBB * 0.48, 0.04, 0.42], [0.03, 0.1, 0.08]),
+          arrowCurve: sampleQuadBezier([wBB * 0.94, 0.0, 0.12], [wBB * 0.48, 0.06, 0.48], [0.05, 0.1, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [w, -0.05, 0], to: [0, -0.22, 0] },
+      dragGuide: { from: [wBB, 0, 0], to: [0.03, 0.1, 0] },
       defaultCamera: { yaw: -0.2, pitch: 0.22, zoom: 0.96 },
     };
   }
@@ -1045,31 +1109,29 @@ export function buildCraneScene(
   }
 
   if (sIdx === 15) {
-    const h = SQRT2 * ks * 0.86;
-    const w = (2 - SQRT2) * ks * 1.12;
     return {
       faces: [
         ...buildBirdBaseSideFaces(ks, -0.03, false, 1, false, 'n2-b'),
         ...buildBirdBaseSideFaces(ks, 0.03, true, e, true, 'n2-f'),
       ],
       creases: [
-        { from: [0, -h, 0.05], to: [-w * 0.56, 0.08 * h, 0.05], kind: 'valley' },
-        { from: [0, -h, 0.05], to: [w * 0.56, 0.08 * h, 0.05], kind: 'valley' },
+        { from: [0, -hBB, 0.05], to: [-xN, yN, 0.05], kind: 'valley' },
+        { from: [0, -hBB, 0.05], to: [xN, yN, 0.05], kind: 'valley' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-w, 0, 0.08], [-w * 0.42, -0.22, 0.45], [-0.04, -0.28, 0.08]),
-          arrowCurve: sampleQuadBezier([-w * 0.96, 0.0, 0.12], [-w * 0.42, -0.26, 0.52], [-0.08, -0.28, 0.14]),
+          path: sampleQuadBezier([-wBB, 0, 0.08], [-wBB * 0.48, 0.04, 0.42], [-0.03, 0.1, 0.08]),
+          arrowCurve: sampleQuadBezier([-wBB * 0.94, 0.0, 0.12], [-wBB * 0.48, 0.06, 0.48], [-0.05, 0.1, 0.14]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([w, 0, 0.08], [w * 0.42, -0.22, 0.45], [0.04, -0.28, 0.08]),
-          arrowCurve: sampleQuadBezier([w * 0.96, 0.0, 0.12], [w * 0.42, -0.26, 0.52], [0.08, -0.28, 0.14]),
+          path: sampleQuadBezier([wBB, 0, 0.08], [wBB * 0.48, 0.04, 0.42], [0.03, 0.1, 0.08]),
+          arrowCurve: sampleQuadBezier([wBB * 0.94, 0.0, 0.12], [wBB * 0.48, 0.06, 0.48], [0.05, 0.1, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [w, -0.05, 0], to: [0, -0.22, 0] },
+      dragGuide: { from: [wBB, 0, 0], to: [0.03, 0.1, 0] },
       defaultCamera: { yaw: -0.2, pitch: 0.22, zoom: 0.96 },
     };
   }

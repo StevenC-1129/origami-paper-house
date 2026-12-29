@@ -75,6 +75,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   const autoDelayRef = useRef<number | null>(null);
   const flapRafRef = useRef<number | null>(null);
   const awardedRef = useRef<boolean>(false);
+  const visitedStepsRef = useRef<Set<number>>(
+    new Set([Math.max(0, Math.min(spec.totalSteps - 1, initialStepIndex))])
+  );
   const isFinalStepRef = useRef<boolean>(isFinalStep);
   isFinalStepRef.current = isFinalStep;
 
@@ -120,14 +123,17 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
 
   // Reset state when switching models
   useEffect(() => {
-    setStepIdx(Math.max(0, Math.min(ORIGAMI_MODELS[modelId].totalSteps - 1, initialStepIndex)));
+    const startIdx = Math.max(0, Math.min(ORIGAMI_MODELS[modelId].totalSteps - 1, initialStepIndex));
+    setStepIdx(startIdx);
     awardedRef.current = false;
+    visitedStepsRef.current = new Set([startIdx]);
     setShowWhy(false);
     setShowCp(false);
   }, [modelId, initialStepIndex]);
 
   // Reset view & auto-play clear step demonstration (380ms crease preview -> 2000ms smooth 3D fold)
   useEffect(() => {
+    visitedStepsRef.current.add(stepIdx);
     cancelAnim();
     const s = buildOrigamiScene(modelId, stepIdx, 0, { primaryHex: paperHex });
     setCamera(s.defaultCamera);
@@ -155,13 +161,17 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
     return () => stopSpeech();
   }, [ttsMuted, stepIdx, modelId, step.actionTitle, step.prompt]);
 
-  // Award star badge gently once completed
+  // Award watched star (+1) strictly once every step 0..totalSteps-1 has been visited
   useEffect(() => {
-    if (allComplete && !awardedRef.current) {
+    if (
+      allComplete &&
+      !awardedRef.current &&
+      visitedStepsRef.current.size >= spec.totalSteps
+    ) {
       awardedRef.current = true;
       onCompleteModel(modelId);
     }
-  }, [allComplete, modelId, onCompleteModel]);
+  }, [allComplete, modelId, onCompleteModel, spec.totalSteps]);
 
   // Idle flapping / happy bob / spin / morph after completion
   useEffect(() => {
@@ -254,10 +264,27 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   };
 
   const displayT = segmentDone ? 1 : progressT;
+  const watchedAllSteps = visitedStepsRef.current.size >= spec.totalSteps;
+  let diagramT = 0.02;
+  if (modelId === 'boomerang_plane' && stepIdx === 2) {
+    diagramT = displayT > 0.52 ? 0.58 : 0.02;
+  } else if (modelId === 'loop_plane' && stepIdx === 3) {
+    diagramT = displayT > 0.68 ? 0.72 : 0.02;
+  } else if (modelId === 'magicstar' && stepIdx === 4) {
+    diagramT = displayT > 0.55 ? 0.6 : 0.02;
+  } else if (modelId === 'shuriken' && stepIdx === 6) {
+    diagramT = displayT > 0.48 ? 0.54 : 0.02;
+  } else if (modelId === 'crane' && (stepIdx === 4 || stepIdx === 5)) {
+    diagramT = 0.35;
+  }
   const activeScene = buildOrigamiScene(modelId, stepIdx, displayT, {
     flapPhase,
     primaryHex: paperHex,
   });
+  const diagramScene = buildOrigamiScene(modelId, stepIdx, diagramT, {
+    primaryHex: paperHex,
+  });
+  const diagramKey = `${modelId}-${stepIdx}-${diagramT}`;
   const headerProgress =
     ((stepIdx + (segmentDone ? 1 : displayT)) / spec.totalSteps) * 100;
 
@@ -350,6 +377,8 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               cpLines={step.cpLines}
               paperFormat={spec.paperFormat}
               showCornerDiagram={!allComplete && !segmentDone}
+              diagramScene={diagramScene}
+              diagramKey={diagramKey}
               sizeClassName="relative w-[min(56vw,216px)] h-[min(56vw,216px)] sm:w-[296px] sm:h-[296px] lg:w-[356px] lg:h-[356px] shrink-0 select-none"
             />
 
@@ -433,7 +462,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
             ) : (
               <div className="px-3 py-0.5 sm:py-1 rounded-full bg-[#FFFDF7] border border-[#E7D8C0] text-[#7C5E4B] text-[11px] sm:text-xs font-extrabold text-center max-w-full truncate shrink-0 shadow-[0_2px_8px_rgba(108,70,36,0.09)]">
                 {allComplete
-                  ? `🎉 ${spec.name}完成囉！獲得 ${spec.starsReward} 顆星星`
+                  ? watchedAllSteps
+                    ? `🎉 ${spec.name}看完教學囉！獲得 1 顆星星（拍照再＋1★）`
+                    : '🎉 抵達最後一步！從頭完整看完每一步可獲得 1 顆星星'
                   : step.introPill}
               </div>
             )}
@@ -521,7 +552,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               {/* Tip bar */}
               <div className="washi-tip-bar !py-1.5 sm:!py-2.5">
                 {allComplete
-                  ? '✨ 摺好作品囉！星星貼紙已存進作品櫃'
+                  ? watchedAllSteps
+                    ? '✨ 看完所有步驟已得 1 顆星！幫作品拍張照再拿第 2 顆星'
+                    : '✨ 幫作品拍張照可領 1 顆星；從第 1 步完整看完也能再拿 1 顆星'
                   : step.mnemonic}
               </div>
 
@@ -563,7 +596,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                     <div className="rounded-[12px] bg-[#FFF8EC] border border-[#E7D8C0] p-2.5 flex items-center gap-3">
                       <svg
                         viewBox="0 0 100 100"
-                        className="w-16 h-16 shrink-0 bg-[#FFFDF7] rounded-lg border border-[#E7D4B3]"
+                        className="w-20 h-20 shrink-0 bg-[#FFFDF7] rounded-lg border border-[#E7D4B3]"
                         aria-label="展開折痕圖預覽"
                       >
                         <rect
@@ -596,8 +629,8 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                       <div className="text-[11px] font-bold text-[#7C5E4B] leading-snug">
                         <div className="font-black text-[#3B281E] mb-0.5">
                           {spec.paperFormat === 'a4-or-square'
-                            ? 'A4／色紙折痕展開圖（CP）'
-                            : '正方形折痕展開圖（CP）'}
+                            ? '展開折痕圖（整張紙還原攤平・A4/色紙）'
+                            : '展開折痕圖（整張紙還原攤平）'}
                         </div>
                         <div>藍虛線＝谷折・紅雙點劃線＝山折・細褐＝既有折痕</div>
                       </div>

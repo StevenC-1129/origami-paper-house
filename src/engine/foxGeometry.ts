@@ -215,13 +215,18 @@ export function buildFoxScene(
   }
 
   // Step 3: Smooth front fox face (ears sit cleanly behind head triangle!)
-  const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.045 : 0;
+  const introNod = Math.sin(e * Math.PI) * 0.045;
+  const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.045 : introNod;
+  const nodTilt = rawT < 0.99 ? Math.sin(e * Math.PI) * 0.08 : 0;
   const { faces } = buildFoldedFoxFaces(1, false);
   const flipY = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, y0 + d * 0.45, 0], [0, 1, 0], Math.PI);
 
   const finishedFaces = faces.map((f) => ({
     ...f,
-    verts: f.verts.map(flipY).map((v): Vec3 => [v[0], v[1] + bob, v[2]]),
+    verts: f.verts
+      .map(flipY)
+      .map((v): Vec3 => rotateAroundAxis(v, [0, y0 + d * 0.35, 0], [0, 0, 1], nodTilt))
+      .map((v): Vec3 => [v[0], v[1] + bob, v[2]]),
     layer: -f.layer,
   }));
 

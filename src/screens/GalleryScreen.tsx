@@ -17,7 +17,8 @@ export interface GalleryPhoto {
 }
 
 interface GalleryScreenProps {
-  completedModels: OrigamiModelId[];
+  watchedModels: OrigamiModelId[];
+  photographedModels: OrigamiModelId[];
   photos: GalleryPhoto[];
   onAddPhoto: (photo: GalleryPhoto) => void;
   onDeletePhoto: (id: string) => void;
@@ -56,7 +57,8 @@ async function compressImage(file: File): Promise<string> {
 }
 
 export const GalleryScreen: React.FC<GalleryScreenProps> = ({
-  completedModels,
+  watchedModels,
+  photographedModels,
   photos,
   onAddPhoto,
   onDeletePhoto,
@@ -73,6 +75,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
     e.target.value = '';
     if (!file) return;
     try {
+      const alreadyPhotographed = photographedModels.includes(selectedModel);
       const dataUrl = await compressImage(file);
       onAddPhoto({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -81,7 +84,11 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
         dataUrl,
         at: Date.now(),
       });
-      setUploadNotice('已收藏進作品櫃，獲得一顆星星貼紙 ✨');
+      setUploadNotice(
+        alreadyPhotographed
+          ? '已收藏進作品櫃 ✨（此作品拍照星星已領取）'
+          : '已收藏進作品櫃，獲得拍照星星＋1 ★'
+      );
       window.setTimeout(() => setUploadNotice(null), 2600);
     } catch {
       setUploadNotice('這張照片暫時無法讀取，請再試一次。');
@@ -105,8 +112,8 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                 <div className="font-black text-base text-[#3B281E]">
                   已收集 {totalStars} 顆星星貼紙
                 </div>
-                <div className="text-xs font-bold text-[#7C5E4B] tabular-nums">
-                  已完成 {completedModels.length} / {ORIGAMI_MODEL_ORDER.length} 件作品
+                <div className="text-[11px] sm:text-xs font-bold text-[#7C5E4B] tabular-nums">
+                  看完教學 {watchedModels.length}/{ORIGAMI_MODEL_ORDER.length}（+1★）・拍照收藏 {photographedModels.length}/{ORIGAMI_MODEL_ORDER.length}（+1★）
                 </div>
               </div>
             </div>
@@ -114,23 +121,29 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
 
           <div
             className="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 chips-scroll"
-            aria-label="作品完成狀態"
+            aria-label="作品收集狀態"
           >
             {ORIGAMI_MODEL_ORDER.map((id) => {
-              const done = completedModels.includes(id);
+              const watched = watchedModels.includes(id);
+              const photographed = photographedModels.includes(id);
+              const earnedCount = (watched ? 1 : 0) + (photographed ? 1 : 0);
+              const starText = earnedCount === 2 ? '★★' : earnedCount === 1 ? '★☆' : '☆☆';
+              const statusLabel = `${ORIGAMI_MODELS[id].name}：${watched ? '已看完教學' : '未看完教學'}、${photographed ? '已拍照收藏' : '未拍照收藏'}`;
               return (
                 <button
                   key={id}
                   type="button"
+                  aria-label={statusLabel}
                   onClick={() => onStartModel(id)}
                   className={`px-3 min-h-[48px] shrink-0 rounded-full text-xs font-extrabold border transition-colors whitespace-nowrap ${
-                    done
+                    earnedCount === 2
                       ? 'bg-[#FFFDF7] border-[#E8A838] text-[#7C3F21]'
+                      : earnedCount === 1
+                      ? 'bg-[#FFF8EC] border-[#DFB775] text-[#7C4E1B]'
                       : 'bg-[#FAF4E8] border-[#E7D8C0] text-[#7C5E4B]'
                   }`}
                 >
-                  {done ? '★ ' : '☆ '}
-                  {ORIGAMI_MODELS[id].shortName}
+                  {starText} {ORIGAMI_MODELS[id].shortName}
                 </button>
               );
             })}

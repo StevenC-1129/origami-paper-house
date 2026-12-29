@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { CreaseLine2D, PaperFormat } from '../data/origamiCatalog';
 import type { PaperScene } from '../engine/craneGeometry';
 import { CameraState, clamp, projectPoint } from '../engine/math3d';
-import { PaperViewMode, renderPaperScene } from '../engine/paperRenderer';
+import { PaperViewMode, renderPaperScene, renderStepDiagram2D } from '../engine/paperRenderer';
 
 interface PaperStageProps {
   scene: PaperScene;
@@ -20,6 +20,8 @@ interface PaperStageProps {
   cpLines?: CreaseLine2D[];
   paperFormat?: PaperFormat;
   showCornerDiagram?: boolean;
+  diagramScene?: PaperScene;
+  diagramKey?: string;
 }
 
 const SPARKLES = [
@@ -46,18 +48,36 @@ export const PaperStage: React.FC<PaperStageProps> = ({
   onWrongGesture,
   blingKey = 0,
   sizeClassName,
-  cpLines,
-  paperFormat = 'square',
   showCornerDiagram = false,
+  diagramScene,
+  diagramKey,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [stageSize, setStageSize] = useState(300);
   const [pipExpanded, setPipExpanded] = useState(false);
 
   useEffect(() => {
     setPipExpanded(false);
-  }, [cpLines]);
+  }, [diagramKey]);
+
+  useEffect(() => {
+    const pip = pipCanvasRef.current;
+    if (!pip || !showCornerDiagram || !diagramScene) return;
+    const rect = pip.getBoundingClientRect();
+    const cssSize = Math.max(44, Math.round(Math.min(rect.width || 56, rect.height || 56)));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const px = Math.round(cssSize * dpr);
+    if (pip.width !== px || pip.height !== px) {
+      pip.width = px;
+      pip.height = px;
+    }
+    const ctx = pip.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderStepDiagram2D(ctx, diagramScene, { paperHex, size: cssSize });
+  }, [diagramScene, paperHex, showCornerDiagram, pipExpanded]);
 
   const dragRef = useRef<{
     pointerId: number;
@@ -229,53 +249,25 @@ export const PaperStage: React.FC<PaperStageProps> = ({
         onPointerCancel={handlePointerUp}
       />
 
-      {showCornerDiagram && cpLines && cpLines.length > 0 && (
+      {showCornerDiagram && diagramScene && (
         <button
           id="corner-pip"
           type="button"
           onClick={() => setPipExpanded((v) => !v)}
           onPointerDown={(e) => e.stopPropagation()}
-          aria-label={pipExpanded ? '縮小 2D 折法圖' : '放大 2D 折法圖'}
+          aria-label={pipExpanded ? '縮小 2D 步驟圖' : '放大 2D 步驟圖'}
           aria-expanded={pipExpanded}
-          className={`absolute top-0 right-0 z-20 w-[60px] h-[60px] sm:w-[76px] sm:h-[76px] rounded-[12px] bg-[#FFFDF9]/95 border border-[#DFC9AB] shadow-[0_4px_12px_rgba(102,68,38,0.16)] flex flex-col items-center justify-center p-1 cursor-pointer transition-transform duration-200 origin-top-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B6EA5] ${
-            pipExpanded ? 'scale-[1.45]' : 'scale-100 hover:scale-105'
+          className={`absolute top-0 right-0 z-20 w-[62px] h-[64px] sm:w-[78px] sm:h-[80px] rounded-[12px] bg-[#FFFDF9]/95 border border-[#DFC9AB] shadow-[0_4px_12px_rgba(102,68,38,0.16)] flex flex-col items-center justify-center p-1 cursor-pointer transition-transform duration-200 origin-top-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B6EA5] ${
+            pipExpanded ? 'scale-[1.7]' : 'scale-100 hover:scale-105'
           }`}
         >
-          <svg
-            viewBox="0 0 100 100"
-            className="w-full h-full flex-1 min-h-0"
+          <canvas
+            ref={pipCanvasRef}
+            className="w-full h-full flex-1 min-h-0 block"
             aria-hidden="true"
-          >
-            <rect
-              x={paperFormat === 'a4-or-square' ? '21' : '10'}
-              y="10"
-              width={paperFormat === 'a4-or-square' ? '58' : '80'}
-              height="80"
-              rx="2"
-              fill="#F6E3CE"
-              stroke="#B9A692"
-              strokeWidth="2.2"
-            />
-            {cpLines.map((ln, idx) => (
-              <line
-                key={idx}
-                x1={ln.x1}
-                y1={ln.y1}
-                x2={ln.x2}
-                y2={ln.y2}
-                strokeWidth={ln.kind === 'existing' ? '2' : '3.6'}
-                className={
-                  ln.kind === 'valley'
-                    ? 'crease-valley'
-                    : ln.kind === 'mountain'
-                    ? 'crease-mountain'
-                    : 'crease-existing'
-                }
-              />
-            ))}
-          </svg>
+          />
           <span className="text-[8px] sm:text-[9px] font-black leading-none text-[#7C5E4B] tracking-tight pt-0.5">
-            2D折法
+            2D步驟
           </span>
         </button>
       )}

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import {
-  ORIGAMI_MODELS,
+  ORIGAMI_MODEL_ORDER,
   OrigamiModelId,
   PLAN_A_WASHI_COLORS,
   isOrigamiModelId,
@@ -17,7 +17,7 @@ type RouteState =
   | { kind: 'player'; modelId: OrigamiModelId; stepIdx: number };
 
 const STORAGE_COLOR_KEY = 'washi_origami_color_v1';
-const STORAGE_DONE_KEY = 'washi_origami_done_v1';
+const STORAGE_WATCHED_KEY = 'washi_origami_watched_v2';
 const STORAGE_PHOTOS_KEY = 'washi_origami_photos_v1';
 
 function loadColor(): string {
@@ -30,9 +30,9 @@ function loadColor(): string {
   return PLAN_A_WASHI_COLORS[0].hex; // Terracotta #E06D43 default
 }
 
-function loadCompleted(): OrigamiModelId[] {
+function loadWatched(): OrigamiModelId[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_DONE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_WATCHED_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -68,7 +68,7 @@ function loadPhotos(): GalleryPhoto[] {
 export const App: React.FC = () => {
   const [route, setRoute] = useState<RouteState>({ kind: 'tab', tab: 'library' });
   const [paperHex, setPaperHex] = useState<string>(loadColor);
-  const [completedModels, setCompletedModels] = useState<OrigamiModelId[]>(loadCompleted);
+  const [watchedModels, setWatchedModels] = useState<OrigamiModelId[]>(loadWatched);
   const [photos, setPhotos] = useState<GalleryPhoto[]>(loadPhotos);
 
   const handleColorChange = useCallback((hex: string) => {
@@ -81,11 +81,11 @@ export const App: React.FC = () => {
   }, []);
 
   const handleCompleteModel = useCallback((modelId: OrigamiModelId) => {
-    setCompletedModels((prev) => {
+    setWatchedModels((prev) => {
       if (prev.includes(modelId)) return prev;
       const next = [...prev, modelId];
       try {
-        window.localStorage.setItem(STORAGE_DONE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_WATCHED_KEY, JSON.stringify(next));
       } catch {
         // Ignore quota errors
       }
@@ -117,11 +117,10 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const modelStars = completedModels.reduce(
-    (sum, id) => sum + ORIGAMI_MODELS[id].starsReward,
-    0
+  const photographedModels: OrigamiModelId[] = ORIGAMI_MODEL_ORDER.filter((id) =>
+    photos.some((p) => p.modelId === id)
   );
-  const totalStars = modelStars + photos.length;
+  const totalStars = watchedModels.length + photographedModels.length;
 
   const openModel = (modelId: OrigamiModelId, stepIdx = 0) => {
     setRoute({ kind: 'player', modelId, stepIdx });
@@ -136,7 +135,8 @@ export const App: React.FC = () => {
       {route.kind === 'tab' && route.tab === 'library' && (
         <HomeScreen
           totalStars={totalStars}
-          completedModels={completedModels}
+          watchedModels={watchedModels}
+          photographedModels={photographedModels}
           onStartModel={(id) => openModel(id, 0)}
           onNavigateTab={navigateTab}
         />
@@ -153,7 +153,8 @@ export const App: React.FC = () => {
 
       {route.kind === 'tab' && route.tab === 'gallery' && (
         <GalleryScreen
-          completedModels={completedModels}
+          watchedModels={watchedModels}
+          photographedModels={photographedModels}
           photos={photos}
           onAddPhoto={handleAddPhoto}
           onDeletePhoto={handleDeletePhoto}
