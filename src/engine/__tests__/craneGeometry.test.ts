@@ -488,6 +488,77 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
     }
   });
 
+  test('all 4 paper airplanes have zero protruding static corners after folding', () => {
+    const W = 0.68;
+    const tan225 = Math.SQRT2 - 1;
+    const dp2 = buildOrigamiScene('dart_plane', 2, 1);
+    for (const f of dp2.faces) {
+      for (const v of f.verts) {
+        if (v[1] > 0.25) {
+          expect(Math.abs(v[0])).toBeLessThanOrEqual(W * tan225 + 0.04);
+        }
+      }
+    }
+
+    for (const [id, step] of [
+      ['loop_plane', 3],
+      ['distance_plane', 2],
+      ['distance_plane', 3],
+    ] as const) {
+      const sc = buildOrigamiScene(id, step, 1);
+      for (const f of sc.faces) {
+        if (f.active) continue;
+        for (const v of f.verts) {
+          expect(Math.hypot(Math.abs(v[0]) - 0.68, v[1] - 0.28)).toBeGreaterThan(0.05);
+        }
+      }
+    }
+
+    const ds0 = buildOrigamiScene('distance_plane', 0, 0.5);
+    const ds0Top = ds0.faces.find((f) => f.id === 'ds0-top');
+    expect(ds0Top).toBeDefined();
+    expect(ds0Top!.verts.length).toBe(3);
+  });
+
+  test('airplane keel profiles match sharp vs flat noses and sonobe S1 preserves rigid edge lengths', () => {
+    for (const step of [4, 5]) {
+      const dp = buildOrigamiScene('dart_plane', step, 1);
+      const keel = dp.faces.find((f) => f.id === 'pl-keel-l');
+      expect(keel).toBeDefined();
+      expect(keel!.verts.length).toBe(3);
+    }
+
+    for (const [id, steps, maxFrontH] of [
+      ['loop_plane', [5, 6], 0.025],
+      ['distance_plane', [5, 6, 7], 0.025],
+    ] as const) {
+      for (const step of steps) {
+        const sc = buildOrigamiScene(id, step, 1);
+        const keel = sc.faces.find((f) => f.id === 'pl-keel-l')!;
+        expect(keel.verts.length).toBe(4);
+        expect(dist(keel.verts[0], keel.verts[3])).toBeLessThanOrEqual(maxFrontH);
+      }
+    }
+
+    for (const step of [4, 5, 6]) {
+      const bm = buildOrigamiScene('boomerang_plane', step, 1);
+      const keel = bm.faces.find((f) => f.id === 'pl-keel-l')!;
+      expect(keel.verts.length).toBe(4);
+      expect(dist(keel.verts[0], keel.verts[3])).toBeGreaterThanOrEqual(0.18);
+    }
+
+    const sn0 = buildOrigamiScene('sonobe', 1, 0);
+    const sn1 = buildOrigamiScene('sonobe', 1, 1);
+    for (const fid of ['sn1-tl', 'sn1-br']) {
+      const f0 = sn0.faces.find((f) => f.id === fid)!;
+      const f1 = sn1.faces.find((f) => f.id === fid)!;
+      for (let i = 0; i < f0.verts.length; i++) {
+        const j = (i + 1) % f0.verts.length;
+        expect(Math.abs(dist(f0.verts[i], f0.verts[j]) - dist(f1.verts[i], f1.verts[j]))).toBeLessThan(1e-3);
+      }
+    }
+  });
+
   test('cup, kabuto, boat, and sonobe preserve exact step continuity and simulated paper color parity', () => {
     for (const step of [1, 2]) {
       const cupSc = buildOrigamiScene('cup', step, 1);

@@ -538,8 +538,8 @@ export function buildSonobeScene(
   // Step 1: Fold opposite top-left & bottom-right 45° corners
   if (s === 1) {
     const ang = e * Math.PI * 0.97;
-    const cTL = rotateAroundAxis([-0.36, 0.72, 0.03], [0, 0.36, 0.03], [1, 1, 0], ang);
-    const cBR = rotateAroundAxis([0.36, -0.72, 0.03], [0, -0.36, 0.03], [1, 1, 0], -ang);
+    const cTL = rotateAroundAxis([-0.36, 0.72, 0.03], [-0.36, 0.36, 0.03], [1, 1, 0], ang);
+    const cBR = rotateAroundAxis([0.36, -0.72, 0.03], [0.36, -0.36, 0.03], [1, 1, 0], -ang);
     return {
       faces: [
         { id: 'sn1-base', verts: [[-0.36, -0.72, 0], [0.36, -0.72, 0], [0.36, 0.72, 0], [-0.36, 0.72, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'base', layer: 1 },
