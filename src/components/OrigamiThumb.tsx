@@ -7,9 +7,9 @@ interface OrigamiThumbProps {
 }
 
 /**
- * Warm Washi geometric origami badge thumbnails for all 9 models.
+ * Warm Washi geometric origami badge thumbnails for all 13 models.
  * Reuses the official hero fox illustration for `fox` and crisp inline
- * faceted paper SVGs for the remaining 8 models.
+ * faceted paper SVGs for the remaining 12 models.
  */
 export const OrigamiThumb: React.FC<OrigamiThumbProps> = ({ modelId, className = 'w-12 h-12 rounded-[12px] shrink-0' }) => {
   if (modelId === 'fox') {
@@ -51,6 +51,50 @@ export const OrigamiThumb: React.FC<OrigamiThumbProps> = ({ modelId, className =
           <polygon points="22,20 35,20 31,26 19,28" fill="#F5A7C4" />
           <polygon points="45,20 58,20 61,28 49,26" fill="#F5A7C4" />
           <line x1="40" y1="28" x2="40" y2="63" stroke="#FFF8EC" strokeWidth="1.3" strokeDasharray="3 2.5" />
+        </g>
+      )}
+
+      {modelId === 'dart_plane' && (
+        <g stroke="#3B281E" strokeWidth="1.7" strokeLinejoin="round">
+          <polygon points="68,16 12,42 34,47" fill="#E06D43" />
+          <polygon points="68,16 34,47 42,64" fill="#C4532E" />
+          <polygon points="68,16 42,64 56,50" fill="#EB8258" />
+          <polygon points="68,16 34,47 40,51" fill="#FFF8EC" />
+          <line x1="15" y1="57" x2="31" y2="50" stroke="#4F759B" strokeWidth="1.6" strokeDasharray="3 2.5" strokeLinecap="round" />
+        </g>
+      )}
+
+      {modelId === 'loop_plane' && (
+        <g stroke="#3B281E" strokeWidth="1.6" strokeLinejoin="round">
+          <circle cx="38" cy="40" r="22" fill="none" stroke="#C4532E" strokeWidth="1.7" strokeDasharray="4 3" />
+          <path d="M55 25 L60 19 L65 26" fill="none" stroke="#C4532E" strokeWidth="1.9" strokeLinecap="round" />
+          <polygon points="59,33 15,43 34,49" fill="#E8A838" />
+          <polygon points="59,33 34,49 41,61" fill="#FFF8EC" />
+          <polygon points="59,33 41,61 54,51" fill="#E06D43" />
+          <line x1="25" y1="46" x2="36" y2="54" stroke="#C4532E" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
+        </g>
+      )}
+
+      {modelId === 'boomerang_plane' && (
+        <g stroke="#3B281E" strokeWidth="1.6" strokeLinejoin="round">
+          <path d="M18,52 C14,22 52,14 64,34 C72,48 56,64 34,62" fill="none" stroke="#4F759B" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
+          <polygon points="34,62 41,56 41,66" fill="#4F759B" stroke="none" />
+          <polygon points="63,25 17,40 36,46" fill="#669472" />
+          <polygon points="63,25 36,46 43,58" fill="#FFF8EC" />
+          <polygon points="63,25 43,58 56,49" fill="#4F7A5A" />
+          <polygon points="17,40 21,30 28,37" fill="#E8A838" />
+          <polygon points="56,49 62,40 60,52" fill="#E8A838" />
+        </g>
+      )}
+
+      {modelId === 'distance_plane' && (
+        <g stroke="#3B281E" strokeWidth="1.6" strokeLinejoin="round">
+          <line x1="10" y1="54" x2="26" y2="54" stroke="#E8A838" strokeWidth="1.8" strokeLinecap="round" />
+          <line x1="14" y1="62" x2="36" y2="62" stroke="#4F759B" strokeWidth="1.5" strokeDasharray="3 2.5" strokeLinecap="round" />
+          <polygon points="71,22 11,36 33,44" fill="#4F759B" />
+          <polygon points="71,22 33,44 38,57" fill="#FFF8EC" />
+          <polygon points="71,22 38,57 62,40" fill="#638AB0" />
+          <polygon points="71,22 33,44 39,47" fill="#E8A838" />
         </g>
       )}
 

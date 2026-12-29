@@ -33,7 +33,7 @@ export function buildShurikenScene(
   const c1 = opts?.primaryHex || '#E06D43';
   const c2 = pickContrastHex(c1, 0);
 
-  // Helper: flat strip centered at x0
+  // Step 0: Fold 2 contrasting sheets into slim strips side-by-side
   const makeStrip = (cx: number, color: string, foldRatio: number, idPrefix: string): PaperFace[] => {
     const hw = 0.24;
     const hh = 0.86;
@@ -47,7 +47,6 @@ export function buildShurikenScene(
     ];
   };
 
-  // Step 0: Fold 2 contrasting sheets into slim strips side-by-side
   if (s === 0) {
     return {
       faces: [...makeStrip(-0.56, c1, e, 'sh0-a'), ...makeStrip(0.32, c2, e, 'sh0-b')],
@@ -75,99 +74,305 @@ export function buildShurikenScene(
 
   // Step 1: Horizontal center midpoint pre-crease on both strips
   if (s === 1) {
-    const hw = 0.24;
-    const hh = 0.82;
+    const hw = 0.18;
+    const hh = 0.78;
     const bend = Math.sin(e * Math.PI) * 0.72 * Math.PI;
-    const topL = rotateAroundAxis([-0.46, hh, 0], [0, 0, 0], [1, 0, 0], bend);
-    const topR = rotateAroundAxis([0.46, hh, 0], [0, 0, 0], [1, 0, 0], bend);
+    const topL = rotateAroundAxis([-0.56, hh, 0], [0, 0, 0], [1, 0, 0], bend);
+    const topR = rotateAroundAxis([0.56, hh, 0], [0, 0, 0], [1, 0, 0], bend);
     return {
       faces: [
-        { id: 'sh1-ab', verts: [[-0.46 - hw, -hh, 0], [-0.46 + hw, -hh, 0], [-0.46 + hw, 0, 0], [-0.46 - hw, 0, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'a', layer: 1 },
-        { id: 'sh1-at', verts: [[-0.46 - hw, 0, 0], [-0.46 + hw, 0, 0], [topL[0] + hw, topL[1], topL[2]], [topL[0] - hw, topL[1], topL[2]]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'a', layer: 1.8, active: true },
-        { id: 'sh1-bb', verts: [[0.46 - hw, -hh, 0], [0.46 + hw, -hh, 0], [0.46 + hw, 0, 0], [0.46 - hw, 0, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'b', layer: 1 },
-        { id: 'sh1-bt', verts: [[0.46 - hw, 0, 0], [0.46 + hw, 0, 0], [topR[0] + hw, topR[1], topR[2]], [topR[0] - hw, topR[1], topR[2]]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'b', layer: 1.8, active: true },
+        { id: 'sh1-ab', verts: [[-0.56 - hw, -hh, 0], [-0.56 + hw, -hh, 0], [-0.56 + hw, 0, 0], [-0.56 - hw, 0, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'a', layer: 1 },
+        { id: 'sh1-at', verts: [[-0.56 - hw, 0, 0], [-0.56 + hw, 0, 0], [topL[0] + hw, topL[1], topL[2]], [topL[0] - hw, topL[1], topL[2]]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'a', layer: 1.8, active: true },
+        { id: 'sh1-bb', verts: [[0.56 - hw, -hh, 0], [0.56 + hw, -hh, 0], [0.56 + hw, 0, 0], [0.56 - hw, 0, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'b', layer: 1 },
+        { id: 'sh1-bt', verts: [[0.56 - hw, 0, 0], [0.56 + hw, 0, 0], [topR[0] + hw, topR[1], topR[2]], [topR[0] - hw, topR[1], topR[2]]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'b', layer: 1.8, active: true },
       ],
       creases: [
-        { from: [-0.74, 0, 0.04], to: [-0.18, 0, 0.04], kind: 'valley' },
-        { from: [0.18, 0, 0.04], to: [0.74, 0, 0.04], kind: 'valley' },
+        { from: [-0.78, 0, 0.04], to: [-0.34, 0, 0.04], kind: 'valley' },
+        { from: [0.34, 0, 0.04], to: [0.78, 0, 0.04], kind: 'valley' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-0.46, hh, 0.08], [-0.46, 0, 0.56], [-0.46, -hh, 0.08]),
-          arrowCurve: sampleQuadBezier([-0.38, hh * 0.85, 0.14], [-0.34, 0, 0.62], [-0.38, -hh * 0.85, 0.14]),
+          path: sampleQuadBezier([-0.56, hh, 0.08], [-0.56, 0, 0.54], [-0.56, -hh, 0.08]),
+          arrowCurve: sampleQuadBezier([-0.48, hh * 0.85, 0.14], [-0.44, 0, 0.6], [-0.48, -hh * 0.85, 0.14]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([0.46, hh, 0.08], [0.46, 0, 0.56], [0.46, -hh, 0.08]),
-          arrowCurve: sampleQuadBezier([0.54, hh * 0.85, 0.14], [0.58, 0, 0.62], [0.54, -hh * 0.85, 0.14]),
+          path: sampleQuadBezier([0.56, hh, 0.08], [0.56, 0, 0.54], [0.56, -hh, 0.08]),
+          arrowCurve: sampleQuadBezier([0.64, hh * 0.85, 0.14], [0.68, 0, 0.6], [0.64, -hh * 0.85, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [-0.46, hh, 0], to: [-0.46, -hh, 0] },
+      dragGuide: { from: [-0.56, hh, 0], to: [-0.56, -hh, 0] },
       defaultCamera: { yaw: -0.18, pitch: 0.3, zoom: 1.0 },
     };
   }
 
-  // Helper: Mirror Z-unit / Reverse-Z-unit
-  const makeZUnit = (cx: number, color: string, mirror: number, armFold: number, tipFold: number, prefix: string): PaperFace[] => {
-    const hw = 0.22;
-    const armEndY = lerp(0.76, 0.24, armFold);
-    const armEndX = cx + mirror * lerp(0, 0.56, armFold);
-    const tipZ = tipFold * 0.04;
-    const topBladeX = armEndX + mirror * lerp(0.06, -0.16, tipFold);
-    const botBladeX = cx - mirror * lerp(0, 0.56, armFold);
-    const botTipX = botBladeX - mirror * lerp(0.06, -0.16, tipFold);
+  // Exact rigid 3D mirror Z-unit generator for Steps 2, 3, and 4
+  const makeRigidZUnit = (
+    cx: number,
+    color: string,
+    mirror: 1 | -1,
+    armRatio: number,
+    bladeRatio: number,
+    tuckRatio: number,
+    prefix: string
+  ): PaperFace[] => {
+    const hw = 0.18;
+    const armLen = 0.58;
+    const angArm = armRatio * Math.PI * 0.985;
+    const angBlade = bladeRatio * Math.PI * 0.985;
+    const angTuck = tuckRatio * Math.PI * 0.78;
 
-    return [
-      // Central square body
-      { id: `${prefix}-c`, verts: [[cx - hw, -hw, 0], [cx + hw, -hw, 0], [cx + hw, hw, 0], [cx - hw, hw, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: prefix, layer: 1 },
-      // Top Z arm + sharp blade point
-      { id: `${prefix}-t1`, verts: [[cx - hw, hw, 0.015], [cx + hw, hw, 0.015], [armEndX + mirror * hw, armEndY, 0.03 + tipZ], [topBladeX, armEndY + 0.36, 0.04 + tipZ]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: prefix, layer: 1.8, active: s === 2 || s === 3 || s === 4 },
-      // Bottom mirror arm + sharp blade point
-      { id: `${prefix}-b1`, verts: [[cx + hw, -hw, 0.015], [cx - hw, -hw, 0.015], [botBladeX - mirror * hw, -armEndY, 0.03 + tipZ], [botTipX, -armEndY - 0.36, 0.04 + tipZ]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: prefix, layer: 1.8, active: s === 2 || s === 3 || s === 4 },
+    // Stationary central band including the two 45° elbow gussets
+    const cL = cx - hw;
+    const cR = cx + hw;
+
+    // Top elbow diagonal crease: for mirror=+1, from [cx-hw, hw] -> [cx+hw, 3*hw]
+    const topA: Vec3 = [cx - mirror * hw, hw, 0];
+    const topB: Vec3 = [cx + mirror * hw, hw * 3, 0];
+    const topAxis: Vec3 = [mirror, 1, 0];
+    const topRot = (p: Vec3): Vec3 => rotateAroundAxis(p, topA, topAxis, mirror * angArm);
+
+    // Bottom elbow diagonal crease: mirror=+1 goes LEFT from [cx+hw, -hw] -> [cx-hw, -3*hw]
+    const botA: Vec3 = [cx + mirror * hw, -hw, 0];
+    const botB: Vec3 = [cx - mirror * hw, -hw * 3, 0];
+    const botAxis: Vec3 = [-mirror, -1, 0];
+    const botRot = (p: Vec3): Vec3 => rotateAroundAxis(p, botA, botAxis, mirror * angArm);
+
+    const faces: PaperFace[] = [
+      // Central body (always flat at z=0)
+      {
+        id: `${prefix}-c`,
+        verts: [[cL, -hw, 0], [cR, -hw, 0], [cR, hw, 0], [cL, hw, 0]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: prefix,
+        layer: 1.0,
+      },
+      // Top elbow stationary triangle
+      {
+        id: `${prefix}-te`,
+        verts:
+          mirror === 1
+            ? [topA, [cR, hw, 0], topB]
+            : [topA, topB, [cL, hw, 0]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: prefix,
+        layer: 1.0,
+      },
+      // Bottom elbow stationary triangle
+      {
+        id: `${prefix}-be`,
+        verts:
+          mirror === 1
+            ? [botA, [cL, -hw, 0], botB]
+            : [botA, botB, [cR, -hw, 0]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: prefix,
+        layer: 1.0,
+      },
     ];
+
+    if (s === 2) {
+      // Rigid 45° elbow fold from vertical strip to Z-shape
+      const topStrip = [
+        topA,
+        topB,
+        topRot([cx + mirror * hw, hw + armLen, 0.015]),
+        topRot([cx - mirror * hw, hw + armLen, 0.015]),
+      ];
+      const botStrip = [
+        botA,
+        botB,
+        botRot([cx - mirror * hw, -hw - armLen, 0.015]),
+        botRot([cx + mirror * hw, -hw - armLen, 0.015]),
+      ];
+      faces.push(
+        { id: `${prefix}-ta`, verts: topStrip, frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: `${prefix}-t`, layer: 2.0, active: true },
+        { id: `${prefix}-ba`, verts: botStrip, frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: `${prefix}-b`, layer: 2.0, active: true }
+      );
+      return faces;
+    }
+
+    // Steps 3 & 4: Arms are folded sideways into horizontal Z-arms; now fold tips into sharp blades, then tuck inward!
+    const topEndX = cx - mirror * hw + mirror * armLen;
+    const topMidX = topEndX - mirror * (hw * 2);
+    const botEndX = cx + mirror * hw - mirror * armLen;
+    const botMidX = botEndX + mirror * (hw * 2);
+
+    // Top blade corner folds diagonally down-inward to form sharp tip at [topEndX, hw]
+    const topHinge1: Vec3 = [topMidX, hw * 3, 0.018];
+    const topHinge2: Vec3 = [topEndX, hw, 0.018];
+    const topCorner = rotateAroundAxis(
+      [topEndX, hw * 3, 0.018],
+      topHinge1,
+      [mirror, -1, 0],
+      mirror * angBlade
+    );
+
+    // Bottom blade corner folds diagonally up-inward to form sharp tip at [botEndX, -hw]
+    const botHinge1: Vec3 = [botMidX, -hw * 3, 0.018];
+    const botHinge2: Vec3 = [botEndX, -hw, 0.018];
+    const botCorner = rotateAroundAxis(
+      [botEndX, -hw * 3, 0.018],
+      botHinge1,
+      [-mirror, 1, 0],
+      mirror * angBlade
+    );
+
+    // Tuck pivot along outer vertical edge of central square (x = cx + mirror * hw)
+    const tuckTop = (p: Vec3): Vec3 =>
+      angTuck > 0.001
+        ? rotateAroundAxis(p, [cx + mirror * hw, hw, 0.02], [0, 1, 0], -mirror * angTuck)
+        : p;
+    const tuckBot = (p: Vec3): Vec3 =>
+      angTuck > 0.001
+        ? rotateAroundAxis(p, [cx - mirror * hw, -hw, 0.02], [0, 1, 0], -mirror * angTuck)
+        : p;
+
+    const topArmBase: Vec3[] = [
+      [cx + mirror * hw, hw, 0.015],
+      [cx + mirror * hw, hw * 3, 0.015],
+      tuckTop(topHinge1),
+      tuckTop(topHinge2),
+    ];
+    const botArmBase: Vec3[] = [
+      [cx - mirror * hw, -hw, 0.015],
+      [cx - mirror * hw, -hw * 3, 0.015],
+      tuckBot(botHinge1),
+      tuckBot(botHinge2),
+    ];
+
+    faces.push(
+      {
+        id: `${prefix}-tbase`,
+        verts: topArmBase,
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: `${prefix}-t`,
+        layer: 1.7 + tuckRatio * 0.6,
+        active: s === 4,
+      },
+      {
+        id: `${prefix}-tblade`,
+        verts: [tuckTop(topHinge1), tuckTop(topHinge2), tuckTop(topCorner)],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: `${prefix}-t`,
+        layer: 2.3,
+        active: s === 3 || s === 4,
+      },
+      {
+        id: `${prefix}-bbase`,
+        verts: botArmBase,
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: `${prefix}-b`,
+        layer: 1.7 + tuckRatio * 0.6,
+        active: s === 4,
+      },
+      {
+        id: `${prefix}-bblade`,
+        verts: [tuckBot(botHinge1), tuckBot(botHinge2), tuckBot(botCorner)],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: `${prefix}-b`,
+        layer: 2.3,
+        active: s === 3 || s === 4,
+      }
+    );
+    return faces;
   };
 
   if (s === 2 || s === 3 || s === 4) {
     const arm = s === 2 ? e : 1;
-    const tip = s === 2 ? 0 : s === 3 ? e : 1;
-    const sep = s === 4 ? lerp(0.56, 0.48, e) : 0.56;
+    const blade = s === 2 ? 0 : s === 3 ? e : 1;
+    const tuck = s === 4 ? e : 0;
+    const sep = s === 4 ? lerp(0.56, 0.52, e) : 0.56;
+    const hw = 0.18;
     return {
       faces: [
-        ...makeZUnit(-sep, c1, 1, arm, tip, 'sh-a'),
-        ...makeZUnit(sep, c2, -1, arm, tip, 'sh-b'),
+        ...makeRigidZUnit(-sep, c1, 1, arm, blade, tuck, 'sh-a'),
+        ...makeRigidZUnit(sep, c2, -1, arm, blade, tuck, 'sh-b'),
       ],
       creases:
         s === 2
           ? [
-              { from: [-sep - 0.24, 0.22, 0.05], to: [-sep + 0.24, 0.22, 0.05], kind: 'valley' },
-              { from: [sep - 0.24, 0.22, 0.05], to: [sep + 0.24, 0.22, 0.05], kind: 'valley' },
+              { from: [-sep - hw, hw, 0.04], to: [-sep + hw, hw * 3, 0.04], kind: 'valley' },
+              { from: [-sep + hw, -hw, 0.04], to: [-sep - hw, -hw * 3, 0.04], kind: 'valley' },
+              { from: [sep + hw, hw, 0.04], to: [sep - hw, hw * 3, 0.04], kind: 'valley' },
+              { from: [sep - hw, -hw, 0.04], to: [sep + hw, -hw * 3, 0.04], kind: 'valley' },
             ]
           : s === 3
           ? [
-              { from: [-sep - 0.16, 0.46, 0.06], to: [-sep + 0.42, 0.2, 0.06], kind: 'valley' },
-              { from: [sep + 0.16, 0.46, 0.06], to: [sep - 0.42, 0.2, 0.06], kind: 'valley' },
+              { from: [-sep - hw + 0.22, hw * 3, 0.05], to: [-sep - hw + 0.58, hw, 0.05], kind: 'valley' },
+              { from: [-sep + hw - 0.22, -hw * 3, 0.05], to: [-sep + hw - 0.58, -hw, 0.05], kind: 'valley' },
+              { from: [sep + hw - 0.22, hw * 3, 0.05], to: [sep + hw - 0.58, hw, 0.05], kind: 'valley' },
+              { from: [sep - hw + 0.22, -hw * 3, 0.05], to: [sep - hw + 0.58, -hw, 0.05], kind: 'valley' },
             ]
           : [
-              { from: [-sep - 0.22, -0.22, 0.06], to: [-sep + 0.22, 0.22, 0.06], kind: 'valley' },
-              { from: [sep + 0.22, -0.22, 0.06], to: [sep - 0.22, 0.22, 0.06], kind: 'valley' },
+              { from: [-sep + hw, hw, 0.05], to: [-sep + hw, hw * 3, 0.05], kind: 'valley' },
+              { from: [-sep - hw, -hw, 0.05], to: [-sep - hw, -hw * 3, 0.05], kind: 'valley' },
+              { from: [sep - hw, hw, 0.05], to: [sep - hw, hw * 3, 0.05], kind: 'valley' },
+              { from: [sep + hw, -hw, 0.05], to: [sep + hw, -hw * 3, 0.05], kind: 'valley' },
             ],
       targets: [],
-      arrows: [
-        {
-          path: sampleQuadBezier([-sep, 0.64, 0.08], [-sep + 0.22, 0.48, 0.48], [-sep + 0.46, 0.26, 0.08]),
-          arrowCurve: sampleQuadBezier([-sep + 0.04, 0.66, 0.12], [-sep + 0.26, 0.5, 0.52], [-sep + 0.48, 0.28, 0.12]),
-          kind: 'fold',
-        },
-        {
-          path: sampleQuadBezier([sep, 0.64, 0.08], [sep - 0.22, 0.48, 0.48], [sep - 0.46, 0.26, 0.08]),
-          arrowCurve: sampleQuadBezier([sep - 0.04, 0.66, 0.12], [sep - 0.26, 0.5, 0.52], [sep - 0.48, 0.28, 0.12]),
-          kind: 'fold',
-        },
-      ],
-      dragGuide: { from: [-sep, 0.64, 0], to: [-sep + 0.46, 0.26, 0] },
-      defaultCamera: { yaw: -0.18, pitch: 0.26, zoom: 1.0 },
+      arrows:
+        s === 2
+          ? [
+              {
+                path: sampleQuadBezier([-sep, 0.72, 0.08], [-sep + 0.2, 0.54, 0.44], [-sep + 0.38, 0.24, 0.08]),
+                arrowCurve: sampleQuadBezier([-sep + 0.02, 0.74, 0.12], [-sep + 0.22, 0.56, 0.48], [-sep + 0.38, 0.28, 0.12]),
+                kind: 'fold',
+              },
+              {
+                path: sampleQuadBezier([sep, 0.72, 0.08], [sep - 0.2, 0.54, 0.44], [sep - 0.38, 0.24, 0.08]),
+                arrowCurve: sampleQuadBezier([sep - 0.02, 0.74, 0.12], [sep - 0.22, 0.56, 0.48], [sep - 0.38, 0.28, 0.12]),
+                kind: 'fold',
+              },
+            ]
+          : s === 3
+          ? [
+              {
+                path: sampleQuadBezier([-sep + 0.4, hw * 3, 0.08], [-sep + 0.24, hw * 2.1, 0.36], [-sep + 0.04, hw, 0.08]),
+                arrowCurve: sampleQuadBezier([-sep + 0.38, hw * 3 + 0.04, 0.12], [-sep + 0.22, hw * 2.1, 0.42], [-sep + 0.06, hw + 0.04, 0.12]),
+                kind: 'fold',
+              },
+              {
+                path: sampleQuadBezier([sep - 0.4, hw * 3, 0.08], [sep - 0.24, hw * 2.1, 0.36], [sep - 0.04, hw, 0.08]),
+                arrowCurve: sampleQuadBezier([sep - 0.38, hw * 3 + 0.04, 0.12], [sep - 0.22, hw * 2.1, 0.42], [sep - 0.06, hw + 0.04, 0.12]),
+                kind: 'fold',
+              },
+            ]
+          : [
+              {
+                path: sampleQuadBezier([-sep + 0.4, hw * 1.4, 0.08], [-sep + 0.1, hw * 1.4, 0.44], [-sep - 0.18, hw * 1.4, 0.12]),
+                arrowCurve: sampleQuadBezier([-sep + 0.38, hw * 1.8, 0.12], [-sep + 0.1, hw * 1.8, 0.48], [-sep - 0.16, hw * 1.8, 0.16]),
+                kind: 'fold',
+              },
+              {
+                path: sampleQuadBezier([sep - 0.4, hw * 1.4, 0.08], [sep - 0.1, hw * 1.4, 0.44], [sep + 0.18, hw * 1.4, 0.12]),
+                arrowCurve: sampleQuadBezier([sep - 0.38, hw * 1.8, 0.12], [sep - 0.1, hw * 1.8, 0.48], [sep + 0.16, hw * 1.8, 0.16]),
+                kind: 'fold',
+              },
+            ],
+      dragGuide:
+        s === 2
+          ? { from: [-sep, 0.72, 0], to: [-sep + 0.38, 0.24, 0] }
+          : s === 3
+          ? { from: [-sep + 0.4, hw * 3, 0], to: [-sep + 0.04, hw, 0] }
+          : { from: [-sep + 0.4, hw * 1.4, 0], to: [-sep - 0.18, hw * 1.4, 0] },
+      defaultCamera: { yaw: -0.26, pitch: 0.3, zoom: 1.0 },
     };
   }
 
@@ -178,17 +383,13 @@ export function buildShurikenScene(
     const hw = 0.26;
     const bl = 0.96;
 
-    // 4 blades: top & bottom from Sheet 1 (c1); left & right from Sheet 2 (c2)
     return [
-      // Sheet 1 (center + North & South blades)
       { id: 'shk-c1', verts: [[-hw, -hw, 0.02], [hw, -hw, 0.02], [hw, hw, 0.02], [-hw, hw, 0.02]].map((v) => add(v as Vec3, [-offset, 0, 0])).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'sheet1', layer: 2.0 },
       { id: 'shk-n', verts: [[-hw, hw, 0.025], [hw, hw, 0.025], [0, bl, 0.03]].map((v) => add(v as Vec3, [-offset, 0, 0])).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'sheet1', layer: 2.2 },
       { id: 'shk-s', verts: [[hw, -hw, 0.025], [-hw, -hw, 0.025], [0, -bl, 0.03]].map((v) => add(v as Vec3, [-offset, 0, 0])).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'sheet1', layer: 2.2 },
-      // Sheet 2 (center under + West & East blades)
       { id: 'shk-c2', verts: [[-hw, -hw, -0.02], [hw, -hw, -0.02], [hw, hw, -0.02], [-hw, hw, -0.02]].map((v) => add(v as Vec3, [offset, 0, 0])).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'sheet2', layer: 1.0 },
       { id: 'shk-w', verts: [[-hw, hw, 0.03], [-bl, 0, 0.035], [-hw, -hw, 0.03]].map((v) => add(v as Vec3, [offset, 0, 0])).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'sheet2', layer: 2.5 },
       { id: 'shk-e', verts: [[hw, -hw, 0.03], [bl, 0, 0.035], [hw, hw, 0.03]].map((v) => add(v as Vec3, [offset, 0, 0])).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'sheet2', layer: 2.5 },
-      // Subtle center woven seam highlight triangles
       { id: 'shk-seam-1', verts: ([[-hw, 0, 0.04], [0, hw, 0.04], [0, 0, 0.045]] as Vec3[]).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'seam', layer: 2.7 },
       { id: 'shk-seam-2', verts: ([[hw, 0, 0.04], [0, -hw, 0.04], [0, 0, 0.045]] as Vec3[]).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'seam', layer: 2.7 },
     ];
@@ -311,46 +512,84 @@ export function buildSonobeScene(
     };
   }
 
-  // Step 2: Fold flaps across into a clean parallelogram!
-  // Step 3: Fold outer wing triangles into square center + 2 pockets + 2 tabs!
-  if (s === 2 || s === 3) {
-    const foldWing = s === 2 ? e : 1;
-    const tuck = s === 3 ? e : 0;
-    const u = 0.42;
-    const wingExt = lerp(u * 2.1, u * 1.9, tuck);
-    const wingZ = lerp(0.03, 0.24, tuck);
+  // Step 2: Rigid 3D diagonal flaps folding from tall strip into the classic Sonobe parallelogram!
+  if (s === 2) {
+    const u = 0.36;
+    const ang = e * Math.PI * 0.985;
+    // Bottom-left flap rotates around [-u, 0] -> [u, -2u] (axis [1, -1, 0]) up through +Z to [u, 0]
+    const blTip = rotateAroundAxis([-u, -2 * u, 0.02], [-u, 0, 0.02], [1, -1, 0], -ang);
+    // Top-right flap rotates around [u, 0] -> [-u, 2u] (axis [-1, 1, 0]) up through +Z to [-u, 0]
+    const trTip = rotateAroundAxis([u, 2 * u, 0.02], [u, 0, 0.02], [-1, 1, 0], -ang);
     return {
       faces: [
-        { id: 'sn2-sq', verts: [[-u, -u, 0], [u, -u, 0], [u, u, 0], [-u, u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'center', layer: 1.5 },
-        { id: 'sn2-wl', verts: [[-u, -u, 0.01], [-u, u, 0.01], [-wingExt, u * 0.9, wingZ]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-l', layer: 2, active: true },
-        { id: 'sn2-wr', verts: [[u, u, 0.01], [u, -u, 0.01], [wingExt, -u * 0.9, wingZ]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-r', layer: 2, active: true },
-        // Pocket crease diagonals visible on center square
-        ...(foldWing > 0.2
-          ? [
-              { id: 'sn2-p1', verts: [[-u, -u, 0.02], [u, -u, 0.02], [u, u, 0.02]] as Vec3[], frontIsColored: true, doubleSidedColor: 'colored' as const, customHex: c1, group: 'pocket', layer: 1.7 },
-            ].map((f) => ({ ...f }))
-          : []),
+        // Central parallelogram body
+        { id: 'sn2-body', verts: [[-u, 0, 0], [u, -2 * u, 0], [u, 0, 0], [-u, 2 * u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'base', layer: 1.0 },
+        // Small tucked 45° corner indicators from Step 1
+        { id: 'sn2-c1', verts: [[-u, u, 0.015], [0, 2 * u, 0.015], [0, u, 0.015]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'detail', layer: 1.3 },
+        { id: 'sn2-c2', verts: [[u, -u, 0.015], [0, -2 * u, 0.015], [0, -u, 0.015]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'detail', layer: 1.3 },
+        // Rigid bottom-left folding flap
+        { id: 'sn2-fl', verts: [[-u, 0, 0.02], [u, -2 * u, 0.02], blTip], frontIsColored: false, customHex: c1, group: 'flap-bl', layer: 2.2, active: true },
+        // Rigid top-right folding flap
+        { id: 'sn2-fr', verts: [[u, 0, 0.02], [-u, 2 * u, 0.02], trTip], frontIsColored: false, customHex: c1, group: 'flap-tr', layer: 2.2, active: true },
       ],
       creases: [
-        { from: [-u, -u, 0.04], to: [-u, u, 0.04], kind: 'valley' },
-        { from: [u, -u, 0.04], to: [u, u, 0.04], kind: 'valley' },
-        { from: [-u, -u, 0.035], to: [u, u, 0.035], kind: 'reference' },
+        { from: [-u, 0, 0.05], to: [u, -2 * u, 0.05], kind: 'valley' },
+        { from: [u, 0, 0.05], to: [-u, 2 * u, 0.05], kind: 'valley' },
+        { from: [-u, 0, 0.035], to: [u, 0, 0.035], kind: 'reference' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-wingExt, u * 0.85, 0.08], [-u * 1.4, u * 0.5, 0.42], [-u, 0.1, 0.12]),
-          arrowCurve: sampleQuadBezier([-wingExt * 0.94, u * 0.82, 0.14], [-u * 1.4, u * 0.55, 0.48], [-u, 0.16, 0.16]),
+          path: sampleQuadBezier([-u, -2 * u, 0.08], [0, -u, 0.56], [u, 0, 0.08]),
+          arrowCurve: sampleQuadBezier([-u + 0.04, -2 * u + 0.06, 0.14], [0, -u + 0.04, 0.62], [u - 0.04, -0.04, 0.14]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([wingExt, -u * 0.85, 0.08], [u * 1.4, -u * 0.5, 0.42], [u, -0.1, 0.12]),
-          arrowCurve: sampleQuadBezier([wingExt * 0.94, -u * 0.82, 0.14], [u * 1.4, -u * 0.55, 0.48], [u, -0.16, 0.16]),
+          path: sampleQuadBezier([u, 2 * u, 0.08], [0, u, 0.56], [-u, 0, 0.08]),
+          arrowCurve: sampleQuadBezier([u - 0.04, 2 * u - 0.06, 0.14], [0, u - 0.04, 0.62], [-u + 0.04, 0.04, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [-wingExt, u * 0.8, 0], to: [-u, 0.1, 0] },
-      defaultCamera: { yaw: -0.24, pitch: 0.3, zoom: 1.04 },
+      dragGuide: { from: [-u, -2 * u, 0], to: [u, 0, 0] },
+      defaultCamera: { yaw: -0.32, pitch: 0.3, zoom: 1.02 },
+    };
+  }
+
+  // Step 3: Rigidly lift left & right triangular wing tabs UP 0° -> 90° around x = ±u!
+  if (s === 3) {
+    const u = 0.42;
+    const ang = e * Math.PI * 0.5;
+    const lTip = rotateAroundAxis([-u * 2.0, u * 0.9, 0.015], [-u, 0, 0.015], [0, 1, 0], ang);
+    const rTip = rotateAroundAxis([u * 2.0, -u * 0.9, 0.015], [u, 0, 0.015], [0, 1, 0], -ang);
+    return {
+      faces: [
+        { id: 'sn3-sq', verts: [[-u, -u, 0], [u, -u, 0], [u, u, 0], [-u, u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'center', layer: 1.2 },
+        // Pocket diagonal reference crease on center square
+        { id: 'sn3-p1', verts: [[-u, -u, 0.01], [u, -u, 0.01], [u, u, 0.01]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'pocket', layer: 1.4 },
+        // Left & right pointed wing tabs standing up 90°
+        { id: 'sn3-wl', verts: [[-u, -u, 0.015], [-u, u, 0.015], lTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-l', layer: 2.2, active: true },
+        { id: 'sn3-wr', verts: [[u, u, 0.015], [u, -u, 0.015], rTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'wing-r', layer: 2.2, active: true },
+      ],
+      creases: [
+        { from: [-u, -u, 0.04], to: [-u, u, 0.04], kind: 'valley' },
+        { from: [u, -u, 0.04], to: [u, u, 0.04], kind: 'valley' },
+        { from: [-u, -u, 0.03], to: [u, u, 0.03], kind: 'reference' },
+      ],
+      targets: [],
+      arrows: [
+        {
+          path: sampleQuadBezier([-u * 2.0, u * 0.8, 0.06], [-u * 1.65, u * 0.72, 0.42], [-u, u * 0.65, u * 0.96]),
+          arrowCurve: sampleQuadBezier([-u * 1.94, u * 0.84, 0.12], [-u * 1.6, u * 0.78, 0.48], [-u * 1.02, u * 0.68, u * 0.94]),
+          kind: 'fold',
+        },
+        {
+          path: sampleQuadBezier([u * 2.0, -u * 0.8, 0.06], [u * 1.65, -u * 0.72, 0.42], [u, -u * 0.65, u * 0.96]),
+          arrowCurve: sampleQuadBezier([u * 1.94, -u * 0.84, 0.12], [u * 1.6, -u * 0.78, 0.48], [u * 1.02, -u * 0.68, u * 0.94]),
+          kind: 'fold',
+        },
+      ],
+      dragGuide: { from: [-u * 2.0, u * 0.7, 0], to: [-u, u * 0.65, u * 0.9] },
+      defaultCamera: { yaw: -0.46, pitch: 0.34, zoom: 1.04 },
     };
   }
 
@@ -366,8 +605,8 @@ export function buildSonobeScene(
       const u = 0.2;
       faces.push(
         { id: `sn4-u${i}-c`, verts: [[cx - u, cy - u, 0], [cx + u, cy - u, 0], [cx + u, cy + u, 0], [cx - u, cy + u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 1.5 },
-        { id: `sn4-u${i}-l`, verts: [[cx - u, cy - u, 0.015], [cx - u, cy + u, 0.015], [cx - u * 1.85, cy + u * 0.8, 0.08]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2 },
-        { id: `sn4-u${i}-r`, verts: [[cx + u, cy + u, 0.015], [cx + u, cy - u, 0.015], [cx + u * 1.85, cy - u * 0.8, 0.08]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2 }
+        { id: `sn4-u${i}-l`, verts: [[cx - u, cy - u, 0.015], [cx - u, cy + u, 0.015], [cx - u, cy + u * 0.6, u * 1.05]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2 },
+        { id: `sn4-u${i}-r`, verts: [[cx + u, cy + u, 0.015], [cx + u, cy - u, 0.015], [cx + u, cy - u * 0.6, u * 1.05]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2 }
       );
     }
     return {
@@ -376,7 +615,7 @@ export function buildSonobeScene(
       targets: [],
       arrows: [],
       dragGuide: { from: [-0.6, 0, 0], to: [0.6, 0, 0] },
-      defaultCamera: { yaw: -0.18, pitch: 0.22, zoom: 1.02 },
+      defaultCamera: { yaw: -0.32, pitch: 0.34, zoom: 1.02 },
     };
   }
 
@@ -405,7 +644,6 @@ export function buildSonobeScene(
       const p1 = add(add(add(d.center, sh), [d.u[0], d.u[1], d.u[2]]), [-d.v[0], -d.v[1], -d.v[2]]);
       const p2 = add(add(add(d.center, sh), [d.u[0], d.u[1], d.u[2]]), [d.v[0], d.v[1], d.v[2]]);
       const p3 = add(add(add(d.center, sh), [-d.u[0], -d.u[1], -d.u[2]]), [d.v[0], d.v[1], d.v[2]]);
-      // Split along signature Sonobe diagonal crease into 2 crisp triangles!
       faces.push(
         { id: `cb-${d.id}-1`, verts: [p0, p1, p2].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 },
         { id: `cb-${d.id}-2`, verts: [p0, p2, p3].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 }
@@ -415,7 +653,6 @@ export function buildSonobeScene(
   };
 
   if (s === 5) {
-    // 3-unit corner interlock (front, right, top)
     return {
       faces: buildCubeFaces([true, false, false, true, true, false], [0, 0, 0, 0.35 * (1 - e), 0.35 * (1 - e), 0], -0.62, 0.42),
       creases: [],
@@ -433,7 +670,6 @@ export function buildSonobeScene(
   }
 
   if (s === 6) {
-    // 5-unit open box (all except top)
     return {
       faces: buildCubeFaces([true, true, true, true, false, true], [0, 0, 0.32 * (1 - e), 0, 0, 0.32 * (1 - e)], -0.68, 0.48),
       creases: [],
@@ -444,7 +680,6 @@ export function buildSonobeScene(
     };
   }
 
-  // Step 7: Lock 6th top lid unit + celebratory slow rotation!
   const spinY = -0.65 + (rawT >= 0.99 && opts?.bobPhase ? opts.bobPhase * 0.45 : e * 0.3);
   return {
     faces: buildCubeFaces([true, true, true, true, true, true], [0, 0, 0, 0, 0.48 * (1 - e), 0], spinY, 0.44),
@@ -463,24 +698,26 @@ export function buildSonobeScene(
 }
 
 // ============================================================================
-// 3. 八片變形飛鏢環 (8-Sheet Transforming Ninja Star — 6 steps, 2 stages)
+// 3. 八片變形飛鏢環 (8-Sheet Transforming Ninja Star — 7 steps, 2 stages)
 // ============================================================================
 export function buildMagicStarScene(
   stepIdx: number,
   rawT: number,
   opts?: { bobPhase?: number; primaryHex?: string }
 ): PaperScene {
-  const s = Math.max(0, Math.min(5, Math.floor(stepIdx)));
+  const s = Math.max(0, Math.min(6, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
   const c1 = opts?.primaryHex || '#E06D43';
   const c2 = pickContrastHex(c1, 0);
+  const hw = 0.72;
 
   // Step 0: Diagonal crease + fold top two corners into house shape
   if (s === 0) {
-    const hw = 0.72;
-    const ang = e * Math.PI * 0.96;
-    const TL = rotateAroundAxis([-hw, hw, 0], [0, hw, 0], [-0.7, -0.7, 0], -ang);
-    const TR = rotateAroundAxis([hw, hw, 0], [0, hw, 0], [0.7, -0.7, 0], ang);
+    const ang = e * Math.PI * 0.985;
+    const TL = rotateAroundAxis([-hw, hw, 0], [0, hw, 0], [-0.7071, -0.7071, 0], -ang);
+    const TR = rotateAroundAxis([hw, hw, 0], [0, hw, 0], [0.7071, -0.7071, 0], ang);
+    TL[2] += 0.018 * e;
+    TR[2] += 0.018 * e;
     return {
       faces: [
         { id: 'ms0-base', verts: [[-hw, -hw, 0], [hw, -hw, 0], [hw, 0, 0], [0, hw, 0], [-hw, 0, 0]], frontIsColored: false, customHex: c1, group: 'base', layer: 0 },
@@ -510,27 +747,130 @@ export function buildMagicStarScene(
     };
   }
 
-  // Step 1: Fold house shape in half & inside-reverse-fold top corner into sliding parallelogram unit
+  // Step 1: Fold house shape rigidly in half vertically (left half onto right half -> right trapezoid!)
   if (s === 1) {
-    const rev = e;
-    const tipX = lerp(0.56, 0.18, rev);
-    const tipY = lerp(0.68, 0.08, rev);
+    const ang = e * Math.PI * 0.985;
+    const shiftX = -hw * 0.5 * e;
+    const rotLeft = (p: Vec3): Vec3 => {
+      const r = rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], ang);
+      return [r[0] + shiftX, r[1], r[2]];
+    };
+    const sh = (p: Vec3): Vec3 => [p[0] + shiftX, p[1], p[2]];
+
     return {
       faces: [
-        { id: 'ms1-body', verts: [[-0.68, -0.34, 0], [0.24, -0.34, 0], [0.68, 0.34, 0], [-0.24, 0.34, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'unit', layer: 1 },
-        { id: 'ms1-rev', verts: [[0.24, -0.34, 0.025], [0.68, 0.34, 0.025], [tipX, tipY, 0.08 + Math.sin(rev * Math.PI) * 0.18]], frontIsColored: true, doubleSidedColor: 'colored', customHex: c1, group: 'rev', layer: 2, active: true },
+        // Stationary right half (white lower trapezoid + colored roof flap from Step 0)
+        {
+          id: 'ms1-rb',
+          verts: ([[0, -hw, 0], [hw, -hw, 0], [hw, 0, 0], [0, hw, 0]] as Vec3[]).map(sh),
+          frontIsColored: false,
+          customHex: c1,
+          group: 'right-base',
+          layer: 0.2,
+        },
+        {
+          id: 'ms1-rt',
+          verts: ([[0, hw, 0.018], [hw, 0, 0.018], [0, 0, 0.018]] as Vec3[]).map(sh),
+          frontIsColored: true,
+          customHex: c1,
+          group: 'right-roof',
+          layer: 1.0,
+        },
+        // Active left half folding rigidly over Y-axis onto right half (white outside flips to colored exterior!)
+        {
+          id: 'ms1-lb',
+          verts: ([[0, -hw, 0.008], [0, hw, 0.008], [-hw, 0, 0.008], [-hw, -hw, 0.008]] as Vec3[]).map(rotLeft),
+          frontIsColored: false,
+          customHex: c1,
+          group: 'left-half',
+          layer: 2.2,
+          active: true,
+        },
+        {
+          id: 'ms1-lt',
+          verts: ([[0, hw, 0.022], [-hw, 0, 0.022], [0, 0, 0.022]] as Vec3[]).map(rotLeft),
+          frontIsColored: true,
+          customHex: c1,
+          group: 'left-roof',
+          layer: e < 0.5 ? 2.5 : 0.6,
+          active: true,
+        },
       ],
-      creases: [{ from: [0.24, -0.34, 0.05], to: [0.68, 0.34, 0.05], kind: 'mountain' }],
-      targets: [],
+      creases: [{ from: [shiftX, -hw * 1.04, 0.04], to: [shiftX, hw * 1.04, 0.04], kind: 'valley' }],
+      targets: [
+        {
+          verts: [[shiftX, -hw, 0.03], [hw + shiftX, -hw, 0.03], [hw + shiftX, 0, 0.03], [shiftX, hw, 0.03]],
+          label: '右半邊',
+        },
+      ],
       arrows: [
         {
-          path: sampleQuadBezier([0.68, 0.34, 0.08], [0.46, 0.34, 0.44], [0.16, 0.04, 0.08]),
-          arrowCurve: sampleQuadBezier([0.66, 0.38, 0.12], [0.44, 0.38, 0.48], [0.18, 0.08, 0.12]),
+          path: sampleQuadBezier([-hw + shiftX, -0.18, 0.08], [shiftX, -0.18, 0.72], [hw + shiftX, -0.18, 0.08]),
+          arrowCurve: sampleQuadBezier([-hw * 0.92 + shiftX, -0.04, 0.14], [shiftX, 0.02, 0.8], [hw * 0.92 + shiftX, -0.04, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0.68, 0.34, 0], to: [0.16, 0.04, 0] },
-      defaultCamera: { yaw: -0.22, pitch: 0.3, zoom: 1.1 },
+      dragGuide: { from: [-hw, 0, 0], to: [hw, 0, 0] },
+      defaultCamera: { yaw: -0.28, pitch: 0.3, zoom: 1.04 },
+    };
+  }
+
+  // Step 2: True 2-phase exact spherical-kinematics 3D Inside-Reverse Fold!
+  // Phase A (0 -> 0.28): Open the front & back walls around the left spine to expose the white interior pocket.
+  // Phase B (0.28 -> 1.0): Push the bottom-left corner strictly rigidly inside along the 90° arc into the pocket!
+  if (s === 2) {
+    const w = hw; // 0.72
+    const xL = -w * 0.5; // -0.36
+    const yT = w; // +0.72
+    const yB = -w; // -0.72
+
+    let phi = 0;
+    let alpha = 0;
+    if (e <= 0.28) {
+      alpha = easeInOutCubic(e / 0.28) * (Math.PI * 0.5);
+    } else {
+      phi = easeInOutCubic((e - 0.28) / 0.72) * (Math.PI * 0.5);
+      alpha = Math.acos(Math.min(1, Math.tan(phi * 0.5)));
+    }
+
+    const eps = alpha < 0.04 ? 0.008 : 0;
+    const T: Vec3 = [xL, yT, 0];
+    const ML: Vec3 = [xL, 0, 0];
+    const BL_pos: Vec3 = [xL + w * Math.sin(phi), -w * Math.cos(phi), 0];
+    const MR_f: Vec3 = [xL + w * Math.cos(alpha), 0, w * Math.sin(alpha) + eps];
+    const MR_b: Vec3 = [xL + w * Math.cos(alpha), 0, -w * Math.sin(alpha) - eps];
+    const BR_f: Vec3 = [xL + w * Math.cos(alpha), yB, w * Math.sin(alpha) + eps];
+    const BR_b: Vec3 = [xL + w * Math.cos(alpha), yB, -w * Math.sin(alpha) - eps];
+
+    const revF_z = e > 0.28 && eps > 0 ? 0 : 0.003 * eps;
+    const BL_f: Vec3 = [BL_pos[0], BL_pos[1], revF_z];
+    const BL_b: Vec3 = [BL_pos[0], BL_pos[1], -revF_z];
+
+    return {
+      faces: [
+        // Front wall (colored outside, cream-white pocket interior!)
+        { id: 'ms2-wall-f', verts: [T, ML, BR_f, MR_f], frontIsColored: true, customHex: c1, group: 'wall-f', layer: 2.0 },
+        // Back wall (colored outside -Z, cream-white pocket interior +Z!)
+        { id: 'ms2-wall-b', verts: [T, MR_b, BR_b, ML], frontIsColored: true, customHex: c1, group: 'wall-b', layer: 0.6 },
+        // Active inner-reverse triangle (front + back halves folding cleanly inside the white pocket)
+        { id: 'ms2-rev-f', verts: [ML, BL_f, BR_f], frontIsColored: true, customHex: c1, group: 'rev-f', layer: 2.4, active: true },
+        { id: 'ms2-rev-b', verts: [ML, BR_b, BL_b], frontIsColored: true, customHex: c1, group: 'rev-b', layer: 0.4, active: true },
+      ],
+      creases: [
+        { from: [ML[0], ML[1], ML[2] + 0.02], to: [BR_f[0], BR_f[1], BR_f[2] + 0.02], kind: 'mountain' },
+        { from: [ML[0], ML[1], ML[2] - 0.02], to: [BR_b[0], BR_b[1], BR_b[2] - 0.02], kind: 'mountain' },
+        { from: [xL, -w, 0.02], to: [xL, w, 0.02], kind: 'reference' },
+      ],
+      targets: [],
+      arrows: [
+        {
+          path: sampleQuadBezier([xL, yB, 0.08], [xL + 0.28, -0.42, 0.34], [xL + w, 0, 0.08]),
+          arrowCurve: sampleQuadBezier([xL + 0.04, yB + 0.06, 0.14], [xL + 0.28, -0.34, 0.4], [xL + w - 0.02, -0.02, 0.14]),
+          kind: 'fold',
+        },
+      ],
+      dragGuide: { from: [xL, yB, 0], to: [xL + w, 0, 0] },
+      defaultCamera: { yaw: -0.44, pitch: 0.28, zoom: 1.15 },
     };
   }
 
@@ -538,7 +878,6 @@ export function buildMagicStarScene(
   const buildRing = (morphT: number, count: number, spread: number, spinRad: number): PaperFace[] => {
     const faces: PaperFace[] = [];
     const rotZ = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, 0, 0], [0, 0, 1], spinRad);
-    // morphT = 0 -> wide octagonal ring (open hole); morphT = 1 -> tight 8-point ninja star!
     const innerR = lerp(0.56, 0.24, morphT);
     const outerR = lerp(0.88, 1.04, morphT);
     const width = lerp(0.32, 0.22, morphT);
@@ -555,7 +894,7 @@ export function buildMagicStarScene(
       const side1Y = Math.sin(a - width) * (innerR + 0.18 + spread);
       const side2X = Math.cos(a + width) * (innerR + 0.18 + spread);
       const side2Y = Math.sin(a + width) * (innerR + 0.18 + spread);
-      const z = (i % 2 === 0 ? 0.025 : -0.025) + (i * 0.002);
+      const z = (i % 2 === 0 ? 0.025 : -0.025) + i * 0.002;
 
       faces.push(
         { id: `ms-u${i}-a`, verts: ([[baseX, baseY, z], [side1X, side1Y, z + 0.015], [tipX, tipY, z]] as Vec3[]).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: `u${i}`, layer: i % 2 === 0 ? 2 : 1 },
@@ -565,10 +904,29 @@ export function buildMagicStarScene(
     return faces;
   };
 
-  if (s === 2) {
-    // Showcase 8 alternating units ready in a ring
+  // Step 3: Showcase 8 alternating parallelogram units ready in a ring
+  if (s === 3) {
+    const faces: PaperFace[] = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const r = 0.72 + Math.sin(e * Math.PI * 2 + i) * 0.025;
+      const cx = Math.cos(a) * r;
+      const cy = Math.sin(a) * r;
+      const color = i % 2 === 0 ? c1 : c2;
+      const rot = (p: Vec3): Vec3 => add(rotateAroundAxis(p, [0, 0, 0], [0, 0, 1], a - Math.PI * 0.5), [cx, cy, i * 0.002]);
+      const pPts: Vec3[] = [[-0.12, -0.22, 0], [0.12, -0.02, 0], [0.12, 0.22, 0], [-0.12, 0.02, 0]];
+      faces.push({
+        id: `ms3-p${i}`,
+        verts: pPts.map(rot),
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: `unit-${i}`,
+        layer: i % 2 === 0 ? 2 : 1,
+      });
+    }
     return {
-      faces: buildRing(0, 8, 0.24 * (1 - e * 0.2), 0),
+      faces,
       creases: [],
       targets: [],
       arrows: [],
@@ -577,26 +935,73 @@ export function buildMagicStarScene(
     };
   }
 
-  if (s === 3) {
-    // Insert unit 2 tail into unit 1 track!
+  // Step 4: Close-up track insertion + locking corner tips fold!
+  // Phase A (0 -> 0.55): Unit 2 (c2) glides straight into Unit 1's open double-track slot (z=±0.055)
+  // Phase B (0.55 -> 1.0): Unit 1's two protruding corner tips rigidly fold 180° inward to lock Unit 2!
+  if (s === 4) {
+    const slideT = Math.min(1, e / 0.55);
+    const lockT = e > 0.55 ? easeInOutCubic((e - 0.55) / 0.45) : 0;
+    const dx2 = lerp(0.92, 0.34, slideT);
+    const lockAng = lockT * Math.PI * 0.94;
+
+    // Unit 1 (left, double-walled pocket opening to the right)
+    const u1Front: Vec3[] = [[-0.78, -0.34, 0.055], [-0.02, -0.34, 0.055], [0.22, 0.34, 0.055], [-0.54, 0.34, 0.055]];
+    const u1Back: Vec3[] = [[-0.78, -0.34, -0.055], [-0.54, 0.34, -0.055], [0.22, 0.34, -0.055], [-0.02, -0.34, -0.055]];
+
+    // Unit 1 locking corner tips on the right edge (folding around Unit 2's diagonal spine!)
+    const tipTop = rotateAroundAxis([0.44, 0.34, 0.06], [0.22, 0.34, 0.06], [0, 1, 0], -lockAng);
+    const tipBot = rotateAroundAxis([0.2, -0.34, 0.06], [-0.02, -0.34, 0.06], [0, 1, 0], -lockAng);
+
+    // Unit 2 (right, high-contrast color sliding at z = 0 right between Unit 1's walls)
+    const u2Body: Vec3[] = [
+      [-0.26 + dx2, -0.32, 0],
+      [0.44 + dx2, -0.32, 0],
+      [0.68 + dx2, 0.32, 0],
+      [-0.02 + dx2, 0.32, 0],
+    ];
+
     return {
-      faces: buildRing(0, 2, 0.28 * (1 - e), 0.3),
-      creases: [],
-      targets: [],
-      arrows: [
-        {
-          path: sampleQuadBezier([0.75, 0.55, 0.12], [0.5, 0.25, 0.28], [0.22, 0.05, 0.12]),
-          arrowCurve: sampleQuadBezier([0.78, 0.58, 0.16], [0.52, 0.28, 0.34], [0.24, 0.08, 0.16]),
-          kind: 'pull',
-        },
+      faces: [
+        { id: 'ms4-u1-back', verts: u1Back, frontIsColored: true, customHex: c1, group: 'u1', layer: 0.6 },
+        { id: 'ms4-u2', verts: u2Body, frontIsColored: true, doubleSidedColor: 'colored', customHex: c2, group: 'u2', layer: 1.5, active: e <= 0.55 },
+        { id: 'ms4-u1-front', verts: u1Front, frontIsColored: true, customHex: c1, group: 'u1', layer: 2.2 },
+        // Twin protruding locking tips fold inward over Unit 2 during Phase B
+        { id: 'ms4-tip-t', verts: [[0.22, 0.34, 0.06], [0.14, 0.12, 0.06], tipTop], frontIsColored: true, customHex: c1, group: 'tip-t', layer: 2.7, active: e > 0.55 },
+        { id: 'ms4-tip-b', verts: [[-0.02, -0.34, 0.06], [0.06, -0.12, 0.06], tipBot], frontIsColored: true, customHex: c1, group: 'tip-b', layer: 2.7, active: e > 0.55 },
       ],
-      dragGuide: { from: [0.72, 0.52, 0], to: [0.22, 0.05, 0] },
-      defaultCamera: { yaw: -0.16, pitch: 0.2, zoom: 1.05 },
+      creases: [
+        { from: [0.22, 0.34, 0.08], to: [0.14, 0.12, 0.08], kind: 'valley' },
+        { from: [-0.02, -0.34, 0.08], to: [0.06, -0.12, 0.08], kind: 'valley' },
+      ],
+      targets: [],
+      arrows:
+        e <= 0.55
+          ? [
+              {
+                path: sampleQuadBezier([0.78, 0, 0.12], [0.46, 0.04, 0.32], [0.12, 0, 0.12]),
+                arrowCurve: sampleQuadBezier([0.76, 0.1, 0.16], [0.44, 0.14, 0.36], [0.14, 0.1, 0.16]),
+                kind: 'pull',
+              },
+            ]
+          : [
+              {
+                path: sampleQuadBezier([0.44, 0.34, 0.1], [0.26, 0.34, 0.36], [0.02, 0.24, 0.12]),
+                arrowCurve: sampleQuadBezier([0.42, 0.36, 0.14], [0.24, 0.36, 0.4], [0.04, 0.26, 0.16]),
+                kind: 'fold',
+              },
+              {
+                path: sampleQuadBezier([0.2, -0.34, 0.1], [0.02, -0.34, 0.36], [-0.2, -0.24, 0.12]),
+                arrowCurve: sampleQuadBezier([0.18, -0.36, 0.14], [0.0, -0.36, 0.4], [-0.18, -0.26, 0.16]),
+                kind: 'fold',
+              },
+            ],
+      dragGuide: { from: [0.78, 0, 0], to: [0.12, 0, 0] },
+      defaultCamera: { yaw: -0.36, pitch: 0.26, zoom: 1.02 },
     };
   }
 
-  if (s === 4) {
-    // Connect all 8 into closed octagonal ring!
+  // Step 5: Connect all 8 into closed octagonal ring!
+  if (s === 5) {
     const count = Math.min(8, Math.max(2, Math.floor(2 + e * 6.5)));
     return {
       faces: buildRing(0, count, 0.14 * (1 - e), e * 0.4),
@@ -608,7 +1013,7 @@ export function buildMagicStarScene(
     };
   }
 
-  // Step 5: Live morphing between octagonal ring & 8-point ninja star!
+  // Step 6: Live morphing between octagonal ring & 8-point ninja star!
   const morph =
     rawT >= 0.99 && opts?.bobPhase
       ? 0.5 - 0.5 * Math.cos(opts.bobPhase * 1.1)

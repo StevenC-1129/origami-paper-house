@@ -33,15 +33,19 @@ function getBoundingBox(verts: Array<[number, number, number]>) {
   };
 }
 
-describe('Origami Catalog Integrity (9 Models, 71 Steps)', () => {
-  test('contains all 9 ordered models with 71 total steps and complete copy', () => {
-    expect(ORIGAMI_MODEL_ORDER.length).toBe(9);
+describe('Origami Catalog Integrity (13 Models, 100 Steps)', () => {
+  test('contains all 13 ordered models with 100 total steps and complete copy', () => {
+    expect(ORIGAMI_MODEL_ORDER.length).toBe(13);
     expect(ORIGAMI_MODEL_ORDER).toEqual([
       'fox',
       'cup',
       'heart',
+      'dart_plane',
       'boat',
+      'loop_plane',
+      'boomerang_plane',
       'kabuto',
+      'distance_plane',
       'crane',
       'shuriken',
       'sonobe',
@@ -52,19 +56,23 @@ describe('Origami Catalog Integrity (9 Models, 71 Steps)', () => {
       fox: 4,
       cup: 5,
       heart: 6,
+      dart_plane: 6,
       boat: 7,
+      loop_plane: 7,
+      boomerang_plane: 7,
       kabuto: 8,
+      distance_plane: 8,
       crane: 20,
       shuriken: 7,
       sonobe: 8,
-      magicstar: 6,
+      magicstar: 7,
     };
 
     const totalSteps = ORIGAMI_MODEL_ORDER.reduce(
       (sum, id) => sum + ORIGAMI_MODELS[id].totalSteps,
       0
     );
-    expect(totalSteps).toBe(71);
+    expect(totalSteps).toBe(100);
     expect(CRANE_STAGES.length).toBe(6);
     expect(TOTAL_CRANE_STEPS).toBe(20);
     expect(CRANE_STEPS.length).toBe(20);
@@ -95,7 +103,7 @@ describe('Origami Catalog Integrity (9 Models, 71 Steps)', () => {
   });
 });
 
-describe('All 9 3D Geometry Engines Verification', () => {
+describe('All 13 3D Geometry Engines Verification', () => {
   test('every step of every model yields finite non-degenerate faces across t in [0..1]', () => {
     const tValues = [0, 0.25, 0.5, 0.75, 1];
     for (const id of ORIGAMI_MODEL_ORDER) {
@@ -126,7 +134,7 @@ describe('All 9 3D Geometry Engines Verification', () => {
     const modularChecks: Array<{ id: 'shuriken' | 'sonobe' | 'magicstar'; step: number; minColors: number }> = [
       { id: 'shuriken', step: 5, minColors: 2 },
       { id: 'sonobe', step: 7, minColors: 3 },
-      { id: 'magicstar', step: 5, minColors: 2 },
+      { id: 'magicstar', step: 6, minColors: 2 },
     ];
     for (const chk of modularChecks) {
       const scene = buildOrigamiScene(chk.id, chk.step, 0.5, { primaryHex: '#E06D43' });
@@ -134,6 +142,58 @@ describe('All 9 3D Geometry Engines Verification', () => {
         scene.faces.map((f) => f.customHex).filter((c): c is string => Boolean(c))
       );
       expect(distinctColors.size).toBeGreaterThanOrEqual(chk.minColors);
+    }
+  });
+
+  test('magicstar Steps 0->1->2 are continuous with exact rigid-body inside-reverse fold edge lengths', () => {
+    const end0 = buildOrigamiScene('magicstar', 0, 1);
+    const start1 = buildOrigamiScene('magicstar', 1, 0);
+    const bb0 = getBoundingBox(end0.faces.flatMap((f) => f.verts));
+    const bb1s = getBoundingBox(start1.faces.flatMap((f) => f.verts));
+    expect(Math.abs(bb0.minX - bb1s.minX)).toBeLessThan(1e-2);
+    expect(Math.abs(bb0.maxX - bb1s.maxX)).toBeLessThan(1e-2);
+    expect(Math.abs(bb0.minY - bb1s.minY)).toBeLessThan(1e-2);
+    expect(Math.abs(bb0.maxY - bb1s.maxY)).toBeLessThan(1e-2);
+
+    const end1 = buildOrigamiScene('magicstar', 1, 1);
+    const start2 = buildOrigamiScene('magicstar', 2, 0);
+    const bb1e = getBoundingBox(end1.faces.flatMap((f) => f.verts));
+    const bb2s = getBoundingBox(start2.faces.flatMap((f) => f.verts));
+    expect(Math.abs(bb1e.minX - bb2s.minX)).toBeLessThan(1e-2);
+    expect(Math.abs(bb1e.maxX - bb2s.maxX)).toBeLessThan(2.5e-2);
+    expect(Math.abs(bb1e.minY - bb2s.minY)).toBeLessThan(1e-2);
+    expect(Math.abs(bb1e.maxY - bb2s.maxY)).toBeLessThan(1e-2);
+
+    const w = 0.72;
+    const hyp = w * Math.SQRT2;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const sc = buildOrigamiScene('magicstar', 2, t);
+      const revF = sc.faces.find((f) => f.id === 'ms2-rev-f');
+      const revB = sc.faces.find((f) => f.id === 'ms2-rev-b');
+      expect(revF).toBeDefined();
+      expect(revB).toBeDefined();
+      for (const f of [revF!, revB!]) {
+        const d01 = dist(f.verts[0], f.verts[1]);
+        const d12 = dist(f.verts[1], f.verts[2]);
+        const d02 = dist(f.verts[0], f.verts[2]);
+        const sorted = [d01, d12, d02].sort((a, b) => a - b);
+        expect(Math.abs(sorted[0] - w)).toBeLessThan(1e-2);
+        expect(Math.abs(sorted[1] - w)).toBeLessThan(1e-2);
+        expect(Math.abs(sorted[2] - hyp)).toBeLessThan(1.5e-2);
+      }
+    }
+  });
+
+  test('all 4 completed paper airplanes have wide 3D wingspan and depth', () => {
+    const planeIds = ['dart_plane', 'loop_plane', 'boomerang_plane', 'distance_plane'] as const;
+    for (const id of planeIds) {
+      const model = ORIGAMI_MODELS[id];
+      const scene = buildOrigamiScene(id, model.totalSteps - 1, 1);
+      const verts = scene.faces.flatMap((f) => f.verts);
+      const xs = verts.map((v) => v[0]);
+      const zs = verts.map((v) => v[2]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.7);
+      expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(0.15);
     }
   });
 });

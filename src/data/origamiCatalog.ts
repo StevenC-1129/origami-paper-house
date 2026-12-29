@@ -12,26 +12,42 @@ import {
   buildSonobeScene,
   buildMagicStarScene,
 } from '../engine/modularModelsGeometry';
+import {
+  buildDartPlaneScene,
+  buildLoopPlaneScene,
+  buildBoomerangPlaneScene,
+  buildDistancePlaneScene,
+} from '../engine/airplaneModelsGeometry';
 
 export type OrigamiModelId =
   | 'fox'
   | 'cup'
   | 'heart'
+  | 'dart_plane'
   | 'boat'
+  | 'loop_plane'
+  | 'boomerang_plane'
   | 'kabuto'
+  | 'distance_plane'
   | 'crane'
   | 'shuriken'
   | 'sonobe'
   | 'magicstar';
 
 export type DifficultyTier = 'easy' | 'medium' | 'hard' | 'modular';
+export type OrigamiCategory = 'classic' | 'plane' | 'modular';
+export type PaperFormat = 'square' | 'a4-or-square';
 
 export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'fox',
   'cup',
   'heart',
+  'dart_plane',
   'boat',
+  'loop_plane',
+  'boomerang_plane',
   'kabuto',
+  'distance_plane',
   'crane',
   'shuriken',
   'sonobe',
@@ -138,6 +154,8 @@ export interface OrigamiModelSpec {
   name: string;
   shortName: string;
   difficulty: DifficultyTier;
+  category: OrigamiCategory;
+  paperFormat: PaperFormat;
   sheetCount: number;
   sheetSummary: string;
   totalSteps: number;
@@ -1149,23 +1167,23 @@ const SONOBE_DATA = buildStages([
 ]);
 
 // ============================================================================
-// 9. 八片變形飛鏢環 (Modular · 8 sheets · 2 stages, 6 steps)
+// 9. 八片變形飛鏢環 (Modular · 8 sheets · 2 stages, 7 steps)
 // ============================================================================
 const MAGICSTAR_DATA = buildStages([
   {
     id: 'magicstar-units',
     title: '第一段：摺出 8 片滑動零件',
     shortTitle: '摺 8 片',
-    summary: '準備兩色各 4 張正方形色紙，摺出會滑動的平行四邊形單元。',
+    summary: '準備兩色各 4 張正方形色紙，一步一步摺出會滑動的平行四邊形單元。',
     holdPill: '紙材：8 張小正方形色紙（建議 2 色各 4 張）',
     steps: [
       {
-        chipLabel: '房屋折形',
+        chipLabel: '屋頂折形',
         badge: '谷折',
-        actionTitle: '壓出十字線並將上兩角摺中',
-        prompt: '先對摺找出中線，再把左上角和右上角往下摺到中央線，像一棟小房子。',
+        actionTitle: '壓出中線並將上兩角摺向中央',
+        prompt: '有色面朝下，先找出垂直中線，再把左上角和右上角往下摺齊中央線，像一棟尖頂小房子。',
         introPill: '目標：對稱的小房子形狀',
-        mnemonic: '小提醒：兩個屋頂角靠攏中間，下面保留正方形！',
+        mnemonic: '小提醒：兩個屋頂角靠攏中間，下面保持平平正方形！',
         whyCard: '對稱的斜屋頂角度剛好 45°，串接成圓環時才會在 360° 完美閉合。',
         lookCue: '看左右兩條斜向中央的霧藍虛線。',
         guideCue: '順著兩條箭頭同時往中心線摺下來。',
@@ -1177,29 +1195,46 @@ const MAGICSTAR_DATA = buildStages([
         ],
       },
       {
+        chipLabel: '左右對摺',
+        badge: '谷折',
+        actionTitle: '把小房子左右對摺成直角梯形',
+        prompt: '保持小房子直立，把左半邊整個往右翻折蓋齊右半邊壓平，變成左邊直立、上邊斜斜的梯形！',
+        introPill: '目標：摺出雙層直角梯形（斜屋頂在右上方）',
+        mnemonic: '小提醒：把剛摺好的屋頂三角形包在裡面，外面是完整顏色！',
+        whyCard: '先獨立做好左右對摺，就能清楚看見等一下要從哪裡撐開做內翻斜角。',
+        lookCue: '看正中央垂直的霧藍虛線，左半邊會完整蓋住右半邊。',
+        guideCue: '順著蜂蜜黃箭頭把左邊翻折到右邊邊緣。',
+        gentleRetryHint: '可以拖動進度拉桿，反覆觀看左半邊蓋過去的動作 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
+          { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
+        ],
+      },
+      {
         chipLabel: '內翻斜角',
-        badge: '山折',
-        actionTitle: '對折並把尾端往內反摺收合',
-        prompt: '把小房子左右對摺，再把尖尖尾巴沿斜線往裡面翻折進去，做成平行四邊形滑塊！',
-        introPill: '目標：做出一片可以滑動的雙軌零件',
-        mnemonic: '小提醒：留出兩條滑軌開口，等一下要讓下一片溜進來！',
-        whyCard: '內翻摺形成雙層凹槽軌道，正是這個玩具能來回變形的秘密。',
-        lookCue: '看右端斜斜的深陶紅山折線。',
-        guideCue: '把右上方三角形順著折線推往夾層裡面。',
-        gentleRetryHint: '慢慢往內推收合，形狀像斜斜長方塊 ✨',
+        badge: '內翻折',
+        actionTitle: '撐開兩層紙，把下角往內反摺進去',
+        prompt: '先把梯形的兩層紙輕輕打開露出白色夾層，再把左下直角沿著斜線往上推入夾層中壓平，做成平行四邊形！',
+        introPill: '目標：把下方尖角收進白色夾層形成雙軌滑塊',
+        mnemonic: '小提醒：先張開嘴巴露出白色裡面，再把尖角推進去合起來！',
+        whyCard: '真正的內翻折（Inside Reverse Fold）會留出雙層凹槽軌道，讓下一片能滑動變形。',
+        lookCue: '留意動畫先打開紙層露出白色內側，再讓高亮三角形往裡面翻折。',
+        guideCue: '拖動拉桿到中間，轉動畫面就能看清白色夾層和翻折方向！',
+        gentleRetryHint: '不用急，先在斜線上壓好摺痕，再撐開推進去就會很順 ✨',
         cpLines: [
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-          { x1: 62, y1: 82, x2: 88, y2: 26, kind: 'mountain' },
+          { x1: 50, y1: 50, x2: 90, y2: 90, kind: 'mountain' },
         ],
       },
       {
         chipLabel: '備齊8片',
         badge: '準備',
         actionTitle: '重複摺出 8 片交錯雙色零件',
-        prompt: '用同樣方法摺出 8 片零件！建議兩種顏色各 4 片，轉動時花紋最炫目。',
+        prompt: '用同樣方法摺出 8 片平行四邊形滑塊！建議兩種顏色各 4 片，轉動時花紋最炫目。',
         introPill: '目標：8 片雙色零件圍成一圈準備串接！',
-        mnemonic: '小提醒：一邊追劇或聊天一邊摺，一下就摺完 8 片囉！',
+        mnemonic: '小提醒：每片都要留好打開的雙軌開口，顏色一深一淺最好看！',
         whyCard: '360° ÷ 8 = 45°，每兩片零件剛好相差 45° 旋轉角形成正八邊形環。',
         lookCue: '觀察畫面上排成一圈、兩色交錯的 8 片零件。',
         guideCue: '8 片都折好了就按「下一步」開始串接！',
@@ -1215,30 +1250,31 @@ const MAGICSTAR_DATA = buildStages([
     id: 'magicstar-assemble',
     title: '第二段：環形串接與變形',
     shortTitle: '串接變形',
-    summary: '把尖角包進前一片的雙軌開口裡，圍成一圈就能推拉變身！',
+    summary: '把尖角滑進前一片的雙軌開口裡，再反折兩個小尖角扣住滑動！',
     holdPill: '紙材：8 片剛才摺好的滑動零件',
     steps: [
       {
         chipLabel: '兩片串接',
         badge: '組裝',
-        actionTitle: '把第 2 片插進第 1 片軌道',
-        prompt: '把第 2 片的尖角對準第 1 片的雙軌開口插進去，留出一小段尾巴摺包進軌道。',
-        introPill: '目標：掌握「插入→反包」的串接手勢',
-        mnemonic: '小提醒：先滑進軌道再把小三角摺進去卡住！',
-        whyCard: '每個接頭只包住邊緣而不夾死中軸，才能同時「勾住」又「自由滑動」。',
-        lookCue: '看第二色零件滑進第一色軌道的蜂蜜黃箭頭。',
-        guideCue: '試著拖動拉桿，重複觀看插入扣合的方向。',
-        gentleRetryHint: '不要插太緊，稍微試拉看看能不能前後滑動 ✨',
+        actionTitle: '第 2 片滑入軌道，再折入兩小角鎖住',
+        prompt: '先把第 2 片平平滑進第 1 片的雙層軌道中，再把第 1 片右側突出的兩個小尖角往內折包住第 2 片！',
+        introPill: '目標：掌握「先滑進夾層 → 再折角卡住」兩段手勢',
+        mnemonic: '小提醒：滑進雙軌後，上下兩個小角各折進去才不會掉出來！',
+        whyCard: '折角只包住邊緣而不夾死中軸，才能同時「勾住」又「自由來回滑動」。',
+        lookCue: '動畫前半段展示第二色滑入夾層，後半段高亮顯示兩隻鎖角往內翻。',
+        guideCue: '拖動拉桿到中間偏後，反覆看清楚兩個鎖角怎麼包進去。',
+        gentleRetryHint: '不要壓太緊，稍微試拉看看能不能前後滑動 ✨',
         cpLines: [
           { x1: 20, y1: 50, x2: 80, y2: 50, kind: 'existing' },
-          { x1: 50, y1: 20, x2: 80, y2: 50, kind: 'valley' },
+          { x1: 68, y1: 24, x2: 78, y2: 40, kind: 'valley' },
+          { x1: 68, y1: 76, x2: 78, y2: 60, kind: 'valley' },
         ],
       },
       {
         chipLabel: '接成圓環',
         badge: '組裝',
         actionTitle: '依序交錯配色接完 8 片成環',
-        prompt: '一色接一色依序串起來，最後把第 8 片接回第 1 片的開口，圍成完整八邊環！',
+        prompt: '一色接一色依序串起來，最後把第 8 片接回第 1 片的雙軌開口，圍成完整八邊環！',
         introPill: '目標：8 片首尾相連成活動圓環',
         mnemonic: '小提醒：顏色一深一淺輪流接，變身超好看！',
         whyCard: '閉合後 8 個接點會互相分擔應力，來回推拉數十次都不容易鬆脫。',
@@ -1274,12 +1310,506 @@ const MAGICSTAR_DATA = buildStages([
   },
 ]);
 
+// ============================================================================
+// 10. 經典飛鏢紙飛機 (Plane · A4 or Square · 6 steps, Easy)
+// ============================================================================
+const DART_PLANE_DATA = buildStages([
+  {
+    id: 'dart-plane-main',
+    title: '經典飛鏢紙飛機（6 步完成）',
+    shortTitle: '經典飛鏢機',
+    summary: '最快上手的經典款！尖銳雙折機頭穿透空氣，A4 紙或正方形色紙都能飛。',
+    holdPill: '紙材：1 張 A4 影印紙或正方形色紙（直放）',
+    steps: [
+      {
+        chipLabel: '中線壓痕',
+        badge: '預摺',
+        actionTitle: '左右對折壓出中線後打開',
+        prompt: '把紙張直放（有色面朝下），左右長邊對齊壓出正中間折痕，再輕輕展開。',
+        introPill: '目標：標出紙飛機正中央對稱中線',
+        mnemonic: '小提醒：中線壓直壓清楚，飛機才會飛直線！',
+        whyCard: '左右翼面積完全對稱，空氣阻力平衡就不會偏左或偏右。',
+        lookCue: '看正中央直直的霧藍虛線。',
+        guideCue: '右邊往左對折壓出折痕後再攤開。',
+        gentleRetryHint: '對齊邊緣輕輕壓平中線就好 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' }],
+      },
+      {
+        chipLabel: '機鼻三角',
+        badge: '谷折',
+        actionTitle: '左上與右上角往下摺齊中線',
+        prompt: '把上面左右兩個角對稱往中間摺下來，兩條上邊緊靠中央線不重疊。',
+        introPill: '目標：折出尖尖的三角形機鼻',
+        mnemonic: '小提醒：兩個屋頂角並排站好，中間留一點點縫隙更好摺！',
+        whyCard: '45° 斜折讓重心往機鼻集中，起飛時能穩穩朝前衝。',
+        lookCue: '看左右兩條斜向頂點的霧藍虛線。',
+        guideCue: '順著兩條箭頭同時往中線摺齊。',
+        gentleRetryHint: '兩角齊平就會有帥氣的機頭喔 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '再折銳角',
+        badge: '谷折',
+        actionTitle: '左右斜邊再往中線摺細',
+        prompt: '把剛才形成的左右斜邊，再一次對齊中央線往內摺，做成流線型銳利飛鏢頭！',
+        introPill: '目標：尖尖的雙層流線飛鏢機頭',
+        mnemonic: '小提醒：最尖的鼻子要小心對齊，不要折歪囉！',
+        whyCard: '22.5° 窄角機頭能降低迎風阻力，同時增加前方紙層重量讓飛行更筆直。',
+        lookCue: '看從頂點延伸向底部兩側的窄角霧藍虛線。',
+        guideCue: '把左右兩側再往中央線緊緊收攏。',
+        gentleRetryHint: '慢慢撫平機頭多層摺痕，飛起來更穩 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 34, y2: 90, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 66, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '對摺機身',
+        badge: '山折',
+        actionTitle: '沿中線向後對摺出機身龍骨',
+        prompt: '沿著中央線把整張紙向後山折對合，剛才摺的三角形會收在機身外側整齊對齊。',
+        introPill: '目標：左右合起形成流線機身',
+        mnemonic: '小提醒：兩邊機尾切齊，準備展開大翅膀！',
+        whyCard: '山折龍骨讓所有紙層貼合在下緣，形成堅挺又好手握的投擲柄。',
+        lookCue: '看正中央的深陶紅山折點劃線。',
+        guideCue: '把左右兩半往後對折合起來。',
+        gentleRetryHint: '稍微旋轉視角就能清楚看見機身龍骨 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' }],
+      },
+      {
+        chipLabel: '摺出雙翼',
+        badge: '谷折',
+        actionTitle: '左右機翼對齊底緣往下摺平',
+        prompt: '分別把左右兩片機翼沿著機身下緣留一小段握柄高度，對稱往下翻摺壓平。',
+        introPill: '目標：展開兩片寬度一致的三角形翅膀',
+        mnemonic: '小提醒：翻到另一面照著同高度壓平，左右才對稱！',
+        whyCard: '保留下方適當機身深度（龍骨），能在空中產生方向穩定力不亂翻滾。',
+        lookCue: '看機身側邊的霧藍直線折痕。',
+        guideCue: '兩片翅膀分別向外下方平平展開。',
+        gentleRetryHint: '兩翼邊緣重疊齊平就超級帥 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 42, y1: 10, x2: 26, y2: 90, kind: 'valley' },
+          { x1: 58, y1: 10, x2: 74, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '微調試飛',
+        badge: '完成',
+        actionTitle: '張開微上反角，準備起飛！',
+        prompt: '把兩片機翼從正面看輕輕微調成淺淺的「Y 字上反角（約 10°）」，水平輕推出手吧！',
+        introPill: '目標：經典飛鏢紙飛機完成囉！',
+        mnemonic: '小提醒：微上反角最抗晃動，記得在空曠處安全試飛喔 ✨',
+        whyCard: '當飛機輕微傾斜時，上反角讓低側機翼產生較大升力，自動幫飛機回正水平！',
+        lookCue: '轉動 3D 視角看看機翼淡淡的 Y 字形角度。',
+        guideCue: '試飛時保持機身水平、順勢往前輕推。',
+        gentleRetryHint: '如果略微下栽，可以把機尾後緣輕輕往上扳一點點 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 42, y1: 10, x2: 26, y2: 90, kind: 'existing' },
+          { x1: 58, y1: 10, x2: 74, y2: 90, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 11. 垂直 360° 筋斗特技機 (Plane · A4 or Square · 7 steps, Medium)
+// ============================================================================
+const LOOP_PLANE_DATA = buildStages([
+  {
+    id: 'loop-plane-main',
+    title: '垂直 360° 筋斗特技機（7 步完成）',
+    shortTitle: '垂直筋斗機',
+    summary: '寬機翼配重平頭加上翹尾舵，擲出就能劃出帥氣垂直 360° 大圓圈！',
+    holdPill: '紙材：1 張 A4 影印紙或正方形色紙（推薦 A4）',
+    steps: [
+      {
+        chipLabel: '中線壓痕',
+        badge: '預摺',
+        actionTitle: '左右對折壓出中心直線後打開',
+        prompt: '紙張直放、有色面朝下，左右對齊折出垂直中線再展開。',
+        introPill: '目標：標出垂直對稱中線',
+        mnemonic: '小提醒：中心線筆直，翻筋斗才不會歪掉喔！',
+        whyCard: '對稱軸決定垂直翻轉時是否能沿著同一個鉛直平面繞圈。',
+        lookCue: '看中央直向霧藍虛線。',
+        guideCue: '右邊往左對折壓平後打開。',
+        gentleRetryHint: '輕壓中線讓摺痕清楚就好 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' }],
+      },
+      {
+        chipLabel: '機鼻三角',
+        badge: '谷折',
+        actionTitle: '左上與右上角往下摺齊中線',
+        prompt: '把左上角和右上角斜摺下來靠齊中心線，形成尖頂小屋形狀。',
+        introPill: '目標：摺出對稱三角形前翼',
+        mnemonic: '小提醒：兩邊斜邊靠緊緊，保持左右一樣長！',
+        whyCard: '先把紙張上端質量集中並摺出厚實的三角結構。',
+        lookCue: '看上方兩條 45° 霧藍虛線。',
+        guideCue: '把左右上角同時往中線摺齊。',
+        gentleRetryHint: '頂端尖點對準中線壓平 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '折下機鼻',
+        badge: '谷折',
+        actionTitle: '把整個上三角往下反摺配重',
+        prompt: '抓起最上面的尖角，沿著水平線整個往下摺到底端，變成平頭信封形狀！',
+        introPill: '目標：做出重重的平頭滑翔機鼻',
+        mnemonic: '小提醒：機頭重一點，翻到最高點才不會失速！',
+        whyCard: '平頭雙摺把重心往前拉，搭配大機翼與尾舵就能漂亮完成 360° 迴圈。',
+        lookCue: '看橫向霧藍虛線與下方目標三角。',
+        guideCue: '把上方尖角沿箭頭整個往下摺平。',
+        gentleRetryHint: '對齊正中央垂直線往下拉壓平 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '鎖住機頭',
+        badge: '谷折',
+        actionTitle: '左右角再摺中，並上翻小三角鎖住',
+        prompt: '把左右上角再往中央斜摺碰在一起，最後把底部露出的小尖角往上摺蓋住固定！',
+        introPill: '目標：雙重鎖定的穩固特技機鼻',
+        mnemonic: '小提醒：小三角形像皮帶扣一樣，把兩邊牢牢卡住！',
+        whyCard: '鼻端卡榫讓機頭在翻筋斗高速轉彎時絕不會張開散掉。',
+        lookCue: '前半段看左右斜折，後半段看小三角往上扣住。',
+        guideCue: '慢慢拖動進度拉桿，看清楚最後往上鎖住的小三角。',
+        gentleRetryHint: '折完用力壓平，鎖得更穩 ✨',
+        cpLines: [
+          { x1: 21, y1: 39, x2: 50, y2: 68, kind: 'valley' },
+          { x1: 79, y1: 39, x2: 50, y2: 68, kind: 'valley' },
+          { x1: 42, y1: 60, x2: 58, y2: 60, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '對摺機身',
+        badge: '山折',
+        actionTitle: '沿中線向後對摺出寬厚機身',
+        prompt: '沿著中央線向後對摺，把平頭機頭收在兩側，做成堅挺寬闊的滑翔機身。',
+        introPill: '目標：平頭高升力機身完成',
+        mnemonic: '小提醒：機身厚實，翻轉力量才夠集中！',
+        whyCard: '集中於中軸下方的紙層厚度，帶來絕佳的抗扭轉剛性。',
+        lookCue: '看正中央深陶紅山折線。',
+        guideCue: '左右兩半向後摺合壓平。',
+        gentleRetryHint: '稍微壓實機鼻處的多層摺痕喔 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' }],
+      },
+      {
+        chipLabel: '寬翼展開',
+        badge: '谷折',
+        actionTitle: '摺出寬寬的高升力雙翼',
+        prompt: '把左右兩片寬大的機翼沿著水平線對稱往下摺開，留出舒服好拿的機腹高度。',
+        introPill: '目標：寬翼高升力造型出現！',
+        mnemonic: '小提醒：翅膀寬大升力強，翻筋斗又圓又好看！',
+        whyCard: '寬大的翼面積在同樣速度下能產生更大的向上升力，順利完成迴圈。',
+        lookCue: '看兩側機翼水平的霧藍折痕。',
+        guideCue: '把左右兩翼平整地向外打開。',
+        gentleRetryHint: '兩邊翅膀對齊同一條線壓平 ✨',
+        cpLines: [
+          { x1: 26, y1: 30, x2: 26, y2: 90, kind: 'valley' },
+          { x1: 74, y1: 30, x2: 74, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '上翹尾舵',
+        badge: '完成',
+        actionTitle: '把機翼後緣往上翹起約 40°！',
+        prompt: '把左右兩片機翼最後面約 2 公分的邊緣一起往上折起 40°，稍微用力往斜上方推出就能垂直 360° 翻筋斗！',
+        introPill: '目標：垂直 360° 筋斗特技機完成囉！',
+        mnemonic: '小提醒：圈太小就把尾舵放平一點，想翻更高就再往上翹一點 ✨',
+        whyCard: '上翹的尾舵（Elevator）會把氣流往上導、壓低機尾並抬高機頭，帶動飛機連續繞出垂直圓圈！',
+        lookCue: '從機尾視角看兩片高亮尾舵往上折起的角度。',
+        guideCue: '動畫最後會示範垂直 360° 翻筋斗飛行軌跡！',
+        gentleRetryHint: '試飛時微調左右尾舵一樣高，就能翻出漂亮正圓 ✨',
+        cpLines: [
+          { x1: 21, y1: 78, x2: 79, y2: 78, kind: 'valley' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 12. 水平 360° 迴旋飛鏢機 (Plane · A4 or Square · 7 steps, Medium)
+// ============================================================================
+const BOOMERANG_PLANE_DATA = buildStages([
+  {
+    id: 'boomerang-plane-main',
+    title: '水平 360° 迴旋飛鏢機（7 步完成）',
+    shortTitle: '水平迴旋機',
+    summary: '配重雙折機頭＋垂直翼端小翼，斜角輕擲就能水平繞 360° 飛回來！',
+    holdPill: '紙材：1 張 A4 影印紙或正方形色紙（推薦 A4）',
+    steps: [
+      {
+        chipLabel: '中線壓痕',
+        badge: '預摺',
+        actionTitle: '左右對折壓出中線後展開',
+        prompt: '紙張直放、有色面朝下，左右長邊對齊壓出垂直中線再輕輕展開。',
+        introPill: '目標：標出垂直中心對稱線',
+        mnemonic: '小提醒：中線壓平，後面左右小翼才能精準對稱！',
+        whyCard: '基準中線讓後續雙折配重機頭居中不偏斜。',
+        lookCue: '看正中央垂直霧藍虛線。',
+        guideCue: '右半邊往左對折壓平後打開。',
+        gentleRetryHint: '輕輕壓清楚這條中線就好 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' }],
+      },
+      {
+        chipLabel: '機鼻三角',
+        badge: '谷折',
+        actionTitle: '左上與右上角往下摺齊中線',
+        prompt: '把左右兩個上角對稱往中線斜摺，做成經典屋頂三角形。',
+        introPill: '目標：尖頂三角前翼完成',
+        mnemonic: '小提醒：左右對稱站好，準備把重心移到最前面！',
+        whyCard: '前翼斜摺為雙折迴旋機頭奠定平衡的幾何邊界。',
+        lookCue: '看兩條 45° 霧藍斜折線。',
+        guideCue: '同時把左右兩角摺到中線。',
+        gentleRetryHint: '角尖貼齊中線就剛剛好 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '雙折機頭',
+        badge: '谷折',
+        actionTitle: '機頭往下摺，再往下反摺一次加重',
+        prompt: '先把上三角形整個往下摺，接著沿平邊再往下摺約 2 公分寬度，把重量集中到機頭！',
+        introPill: '目標：加重前緣做出穩定的迴旋重心',
+        mnemonic: '小提醒：摺兩次變厚一點，才會在轉彎時飛回你身邊！',
+        whyCard: '迴旋飛鏢機需要靠前緣配重配合側傾升力，才能維持平滑的水平大圓軌道。',
+        lookCue: '觀察動畫先摺下大三角、再往下反折一條厚邊。',
+        guideCue: '拉動進度拉桿可以清楚看到兩段配重折法。',
+        gentleRetryHint: '用手掌輕壓機頭折痕讓它更平整 ✨',
+        cpLines: [
+          { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'valley' },
+          { x1: 21, y1: 48, x2: 79, y2: 48, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '對摺機身',
+        badge: '山折',
+        actionTitle: '沿中線向後對摺收緊機鼻',
+        prompt: '沿著中央線向後對折合起，把厚實的雙折機頭包夾在中央龍骨裡。',
+        introPill: '目標：穩固紮實的迴旋機身',
+        mnemonic: '小提醒：確認左右機尾完全重合對齊喔！',
+        whyCard: '對摺後厚重機頭鎖在龍骨前段，不會受轉彎離心力變形。',
+        lookCue: '看中央深陶紅山折線。',
+        guideCue: '把左右兩側向後對折合攏。',
+        gentleRetryHint: '把機身前段輕捏紮實會飛更遠 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' }],
+      },
+      {
+        chipLabel: '摺出寬翼',
+        badge: '谷折',
+        actionTitle: '把左右寬機翼往下翻摺壓平',
+        prompt: '留出適中的底部握柄，將兩片機翼分別對稱往下翻摺，壓平翼根。',
+        introPill: '目標：寬大穩定的滑翔主翼',
+        mnemonic: '小提醒：主翼平平寬寬的，滑翔時間會變得超長！',
+        whyCard: '高展弦寬機翼能大幅降低轉彎時的速度流失，讓它有足夠動能繞回原點。',
+        lookCue: '看機身兩側的霧藍摺痕。',
+        guideCue: '把左右翅膀往兩側翻平展開。',
+        gentleRetryHint: '左右邊緣對整齊就準備折小翼囉 ✨',
+        cpLines: [
+          { x1: 24, y1: 30, x2: 24, y2: 90, kind: 'valley' },
+          { x1: 76, y1: 30, x2: 76, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '翼端小翼',
+        badge: '谷折',
+        actionTitle: '把左右翼尖直直往上折 90°！',
+        prompt: '把左右兩片機翼最外側約 2 公分寬度，整條直直往上折起成直角（90°），做出帥氣雙尾翼！',
+        introPill: '目標：立起左右兩片垂直翼端小翼',
+        mnemonic: '小提醒：垂直站立的翼端小翼是水平轉彎的秘密武器！',
+        whyCard: '翼端小翼能減少翼尖渦流並提供橫向導引，讓側傾飛行時平滑畫出水平圓弧。',
+        lookCue: '看機翼最外側兩條霧藍折痕與向上箭頭。',
+        guideCue: '把左右翼尖一起往上立成漂亮的 90° 直角。',
+        gentleRetryHint: '兩片小翼盡量垂直站立不外趴喔 ✨',
+        cpLines: [
+          { x1: 28, y1: 30, x2: 28, y2: 90, kind: 'valley' },
+          { x1: 72, y1: 30, x2: 72, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '側傾試飛',
+        badge: '完成',
+        actionTitle: '微翹尾舵＋右小翼內收，水平 360° 迴旋！',
+        prompt: '把機翼後緣輕輕往上扳約 30°，右側小翼微微往內收一點點；投擲時機身側傾約 30° 輕輕推出就能水平繞圈飛回來！',
+        introPill: '目標：水平 360° 迴旋飛鏢機完成囉！',
+        mnemonic: '小提醒：右傾出手會往右轉 360° 回來，左傾就往左轉喔 ✨',
+        whyCard: '側傾時升力會產生水平向心力，加上微翹尾舵與小翼導向，自然劃出水平 360° 迴旋軌跡！',
+        lookCue: '動畫最後會展示側傾水平 360° 繞圈迴旋飛行！',
+        guideCue: '記得在寬敞空間試飛，感受紙飛機繞回面前的驚喜吧！',
+        gentleRetryHint: '如果轉不夠圓，可以把尾舵再稍微往上彎一點點 ✨',
+        cpLines: [
+          { x1: 28, y1: 78, x2: 72, y2: 78, kind: 'valley' },
+          { x1: 72, y1: 30, x2: 72, y2: 90, kind: 'existing' },
+        ],
+      },
+    ],
+  },
+]);
+
+// ============================================================================
+// 13. 冠軍超遠滑翔機 (Plane · A4 or Square · 8 steps, Hard)
+// ============================================================================
+const DISTANCE_PLANE_DATA = buildStages([
+  {
+    id: 'distance-plane-main',
+    title: '冠軍超遠滑翔機（8 步完成）',
+    shortTitle: '超遠滑翔機',
+    summary: '借鏡世界紀錄設計！交叉定位折出重鼻鎖定結構與 12° 上反角，滑翔超遠。',
+    holdPill: '紙材：1 張 A4 影印紙（推薦）或正方形色紙',
+    steps: [
+      {
+        chipLabel: '交叉壓痕',
+        badge: '預摺',
+        actionTitle: '折出頂部兩條斜向交叉 X 折痕',
+        prompt: '紙張直放，先將右上角斜摺至左側邊緣壓痕展開；再把左上角斜摺至右側邊緣展開，找到中央交叉點。',
+        introPill: '目標：精準定位上方 X 交叉基準點',
+        mnemonic: '小提醒：兩邊斜折壓出大叉叉，交叉點就在正中央！',
+        whyCard: '世界紀錄滑翔機利用 X 交叉點取代目測，精準找出黃金配重折線比例。',
+        lookCue: '看紙張上半部兩條交叉的霧藍斜虛線。',
+        guideCue: '跟著兩段折合動畫各壓出一條斜線再展開。',
+        gentleRetryHint: '兩個尖角要剛好貼齊對面的直邊喔 ✨',
+        cpLines: [
+          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'valley' },
+          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '水平下折',
+        badge: '谷折',
+        actionTitle: '沿著交叉點水平往下對折',
+        prompt: '抓起最上緣，沿著剛才叉叉的正中央交叉點水平往下對折壓平！',
+        introPill: '目標：對齊 X 交點做出加厚雙層前緣',
+        mnemonic: '小提醒：折線剛好穿過叉叉中心，左右兩邊要平行！',
+        whyCard: '整條水平前緣加厚能精準調整重心位置，讓飛機在長距離高速出手時保持平穩。',
+        lookCue: '看橫穿 X 交點的霧藍水平虛線。',
+        guideCue: '把整段上邊緣往下翻摺貼平。',
+        gentleRetryHint: '確認兩側直邊仍然整齊重合 ✨',
+        cpLines: [
+          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
+          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '內收機鼻',
+        badge: '谷折',
+        actionTitle: '左右上角沿 45° 斜線折齊中線',
+        prompt: '把左右兩個上角各自往中間線斜摺下去，注意下方會露出一塊小三角形準備當鎖扣。',
+        introPill: '目標：雙層重機鼻與底部鎖扣三角',
+        mnemonic: '小提醒：尖端齊平對準中心，留下中間小三角不要蓋死！',
+        whyCard: '這裡形成完美的多層鼻重結構，讓能量有效轉化為遠距離滑翔推力。',
+        lookCue: '看兩條 45° 霧藍斜線與目標位置。',
+        guideCue: '兩邊上角對稱往中央線壓平。',
+        gentleRetryHint: '多層紙張慢慢用手指刮平會更緊實 ✨',
+        cpLines: [
+          { x1: 21, y1: 39, x2: 50, y2: 68, kind: 'valley' },
+          { x1: 79, y1: 39, x2: 50, y2: 68, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '三角鎖扣',
+        badge: '谷折',
+        actionTitle: '把中央小三角形往上折鎖住',
+        prompt: '抓起下方露出來的小尖角，用力往上 180° 翻摺蓋住左右兩片，把鼻端牢牢鎖死！',
+        introPill: '目標：完成冠軍級防散開鼻端鎖扣',
+        mnemonic: '小提醒：把兩片折疊角緊緊抱住，大力甩也不怕散開！',
+        whyCard: '鎖扣構造確保機身在高速破風時不張開，減少不必要的風阻損耗。',
+        lookCue: '看中間橫向霧藍虛線與向上翻轉的箭頭。',
+        guideCue: '把小三角形整個往上折覆蓋住中央縫隙。',
+        gentleRetryHint: '把這個鎖扣壓得越服貼，飛得越遠 ✨',
+        cpLines: [
+          { x1: 42, y1: 60, x2: 58, y2: 60, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '對摺機身',
+        badge: '山折',
+        actionTitle: '沿中線向後對摺出流線龍骨',
+        prompt: '保持鎖扣朝外側，沿著中央線乾淨地向後山折對合，機鼻尖銳俐落！',
+        introPill: '目標：鎖扣收整完成的銳利機身',
+        mnemonic: '小提醒：左右機尾仔細貼齊，空氣阻力最小化！',
+        whyCard: '整齊閉合的龍骨讓機體具有極佳的縱向剛性與低阻力截面。',
+        lookCue: '看正中央深陶紅山折線。',
+        guideCue: '左右兩半往後對折合起壓平。',
+        gentleRetryHint: '輕刮整個機頭脊線讓它更鋒利 ✨',
+        cpLines: [{ x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' }],
+      },
+      {
+        chipLabel: '修長主翼',
+        badge: '谷折',
+        actionTitle: '從機鼻尖端摺出修長低龍骨雙翼',
+        prompt: '從機鼻最尖端開始往後斜折，留下約 1.5 公分偏低的機身龍骨，壓出寬長俐落的滑翔翼！',
+        introPill: '目標：最大化翼展與滑翔升阻比',
+        mnemonic: '小提醒：龍骨留低一點點，翅膀面積就能變得更大！',
+        whyCard: '較大的翼展面積與較低迎風阻力，能顯著拉高滑翔距離（高升阻比）。',
+        lookCue: '看沿著機身下緣延伸的霧藍長折痕。',
+        guideCue: '左右兩片機翼對稱往下折平。',
+        gentleRetryHint: '盡量讓兩片翅膀折痕一模一樣喔 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 38, y2: 90, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 62, y2: 90, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '上反角',
+        badge: '調整',
+        actionTitle: '從正面微調出 12° 黃金 Y 字上反角',
+        prompt: '從正前方看去，把兩片修長機翼輕輕往上抬起形成約 12° 的優雅 Y 字上反角。',
+        introPill: '目標：自動修正側傾的黃金 Y 字角',
+        mnemonic: '小提醒：不要平到像桌面，也不要翹太高成 V 字，12° 最遠！',
+        whyCard: '適中的上反角讓飛機在長距離飛翔時自動維持水平，不會突然側翻螺旋下墜。',
+        lookCue: '從機鼻正面視角觀察雙翼輕輕上揚的箭頭。',
+        guideCue: '輕推雙翼微調到對稱的淺 Y 字角度。',
+        gentleRetryHint: '稍微轉動 3D 畫面檢視兩邊翅膀一樣高 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 38, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 62, y2: 90, kind: 'existing' },
+        ],
+      },
+      {
+        chipLabel: '尾緣微調',
+        badge: '完成',
+        actionTitle: '微翹後緣 15°，破風遠航！',
+        prompt: '用指腹輕輕把兩片機翼最後 1 公分後緣微微往上提約 15°，穩穩朝前方水平滑出吧！',
+        introPill: '目標：冠軍超遠滑翔機完成囉！',
+        mnemonic: '小提醒：出手角度微微抬高 10° 平順往前推，不用死命用力甩喔 ✨',
+        whyCard: '微微上揚的後緣（輕度配平）能抵銷前重機鼻的下俯趨勢，拉出筆直超長滑翔曲線！',
+        lookCue: '看機尾兩側淡淡上翹的 15° 微調後緣與滑翔動畫。',
+        guideCue: '先試飛一趟，覺得往下掉就再微翹一點後緣！',
+        gentleRetryHint: '兩側調整一致就能飛得又平又遠 ✨',
+        cpLines: [
+          { x1: 21, y1: 82, x2: 79, y2: 82, kind: 'valley' },
+        ],
+      },
+    ],
+  },
+]);
+
 export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
   fox: {
     id: 'fox',
     name: '和紙小狐狸',
     shortName: '小狐狸',
     difficulty: 'easy',
+    category: 'classic',
+    paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
     totalSteps: FOX_DATA.steps.length,
@@ -1294,6 +1824,8 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '小紙杯',
     shortName: '小紙杯',
     difficulty: 'easy',
+    category: 'classic',
+    paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
     totalSteps: CUP_DATA.steps.length,
@@ -1308,6 +1840,8 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '立體愛心',
     shortName: '愛心',
     difficulty: 'easy',
+    category: 'classic',
+    paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
     totalSteps: HEART_DATA.steps.length,
@@ -1317,11 +1851,29 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     stages: HEART_DATA.stages,
     steps: HEART_DATA.steps,
   },
+  dart_plane: {
+    id: 'dart_plane',
+    name: '經典飛鏢紙飛機',
+    shortName: '經典飛鏢機',
+    difficulty: 'easy',
+    category: 'plane',
+    paperFormat: 'a4-or-square',
+    sheetCount: 1,
+    sheetSummary: 'A4 / 色紙',
+    totalSteps: DART_PLANE_DATA.steps.length,
+    starsReward: 1,
+    prepPill: '紙材：1 張 A4 紙或正方形色紙・有色面朝下',
+    subtitle: '雙折銳利機鼻，筆直好飛最經典',
+    stages: DART_PLANE_DATA.stages,
+    steps: DART_PLANE_DATA.steps,
+  },
   boat: {
     id: 'boat',
     name: '經典小帆船',
     shortName: '小帆船',
     difficulty: 'medium',
+    category: 'classic',
+    paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
     totalSteps: BOAT_DATA.steps.length,
@@ -1331,11 +1883,45 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     stages: BOAT_DATA.stages,
     steps: BOAT_DATA.steps,
   },
+  loop_plane: {
+    id: 'loop_plane',
+    name: '垂直 360° 筋斗特技機',
+    shortName: '垂直筋斗機',
+    difficulty: 'medium',
+    category: 'plane',
+    paperFormat: 'a4-or-square',
+    sheetCount: 1,
+    sheetSummary: 'A4 / 色紙',
+    totalSteps: LOOP_PLANE_DATA.steps.length,
+    starsReward: 2,
+    prepPill: '紙材：1 張 A4 紙或正方形色紙・推薦 A4',
+    subtitle: '平頭配重＋上翹尾舵，垂直翻筋斗！',
+    stages: LOOP_PLANE_DATA.stages,
+    steps: LOOP_PLANE_DATA.steps,
+  },
+  boomerang_plane: {
+    id: 'boomerang_plane',
+    name: '水平 360° 迴旋飛鏢機',
+    shortName: '水平迴旋機',
+    difficulty: 'medium',
+    category: 'plane',
+    paperFormat: 'a4-or-square',
+    sheetCount: 1,
+    sheetSummary: 'A4 / 色紙',
+    totalSteps: BOOMERANG_PLANE_DATA.steps.length,
+    starsReward: 2,
+    prepPill: '紙材：1 張 A4 紙或正方形色紙・推薦 A4',
+    subtitle: '垂直翼端小翼，水平 360° 繞圈回來！',
+    stages: BOOMERANG_PLANE_DATA.stages,
+    steps: BOOMERANG_PLANE_DATA.steps,
+  },
   kabuto: {
     id: 'kabuto',
     name: '武士頭盔',
     shortName: '武士頭盔',
     difficulty: 'medium',
+    category: 'classic',
+    paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
     totalSteps: KABUTO_DATA.steps.length,
@@ -1345,11 +1931,29 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     stages: KABUTO_DATA.stages,
     steps: KABUTO_DATA.steps,
   },
+  distance_plane: {
+    id: 'distance_plane',
+    name: '冠軍超遠滑翔機',
+    shortName: '超遠滑翔機',
+    difficulty: 'hard',
+    category: 'plane',
+    paperFormat: 'a4-or-square',
+    sheetCount: 1,
+    sheetSummary: 'A4 / 色紙',
+    totalSteps: DISTANCE_PLANE_DATA.steps.length,
+    starsReward: 3,
+    prepPill: '紙材：1 張 A4 紙（推薦）或正方形色紙',
+    subtitle: '鼻端三角鎖扣＋12° 上反角超遠滑翔',
+    stages: DISTANCE_PLANE_DATA.stages,
+    steps: DISTANCE_PLANE_DATA.steps,
+  },
   crane: {
     id: 'crane',
     name: '經典千紙鶴',
     shortName: '千紙鶴',
     difficulty: 'hard',
+    category: 'classic',
+    paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
     totalSteps: UNIFIED_CRANE_STEPS.length,
@@ -1364,6 +1968,8 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '雙色忍者飛鏢',
     shortName: '忍者飛鏢',
     difficulty: 'modular',
+    category: 'modular',
+    paperFormat: 'square',
     sheetCount: 2,
     sheetSummary: '2 張組合',
     totalSteps: SHURIKEN_DATA.steps.length,
@@ -1378,6 +1984,8 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '索諾貝六色立體方塊',
     shortName: '六色方塊',
     difficulty: 'modular',
+    category: 'modular',
+    paperFormat: 'square',
     sheetCount: 6,
     sheetSummary: '6 張組合',
     totalSteps: SONOBE_DATA.steps.length,
@@ -1392,6 +2000,8 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '八片變形飛鏢環',
     shortName: '變形飛鏢環',
     difficulty: 'modular',
+    category: 'modular',
+    paperFormat: 'square',
     sheetCount: 8,
     sheetSummary: '8 張組合',
     totalSteps: MAGICSTAR_DATA.steps.length,
@@ -1419,6 +2029,30 @@ export function buildOrigamiScene(
       break;
     case 'heart':
       scene = buildHeartScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+      break;
+    case 'dart_plane':
+      scene = buildDartPlaneScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
+      break;
+    case 'loop_plane':
+      scene = buildLoopPlaneScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
+      break;
+    case 'boomerang_plane':
+      scene = buildBoomerangPlaneScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
+      break;
+    case 'distance_plane':
+      scene = buildDistancePlaneScene(stepIdx, rawT, {
+        bobPhase: opts?.flapPhase,
+        primaryHex: opts?.primaryHex,
+      });
       break;
     case 'boat':
       scene = buildBoatScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });

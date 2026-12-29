@@ -120,14 +120,14 @@ function drawCrease(
     // 谷折（向自己對折）：霧藍 #4F759B 虛線 (6 5)
     ctx.setLineDash([6, 5]);
     ctx.strokeStyle = '#FFFDF7';
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4.8;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
     ctx.strokeStyle = '#4F759B';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
@@ -136,14 +136,14 @@ function drawCrease(
     // 山折（向外翻折）：深陶紅 #C4532E 點劃線 (8 4 2 4)
     ctx.setLineDash([8, 4, 2, 4]);
     ctx.strokeStyle = '#FFFDF7';
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4.8;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
     ctx.strokeStyle = '#C4532E';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
@@ -245,9 +245,13 @@ export function renderPaperScene(
     const faceColorRgb = face.customHex ? hexToRgb(face.customHex) : coloredRgb;
     const absN: Vec3 = [nCam[0], nCam[1], Math.abs(nCam[2])];
     const lambert = Math.max(0, dot(absN, lightDir));
-    const shade = isColored ? 0.88 + lambert * 0.16 : 0.94 + lambert * 0.08;
-    // Keep base paper vivid and readable (no muddy grey/taupe desaturation!)
-    const mixWashi = hasActive && !face.active ? 0.04 : 0;
+    const shade =
+      isColored
+        ? 0.88 + lambert * 0.16
+        : 0.94 + lambert * 0.08;
+    const activeLift = hasActive && face.active ? 1.07 : 1;
+    // Step stationary faces gently back into warm washi tone so moving flaps stand out unmistakably
+    const mixWashi = hasActive && !face.active ? 0.14 : 0;
 
     ctx.save();
     ctx.beginPath();
@@ -257,19 +261,23 @@ export function renderPaperScene(
     }
     ctx.closePath();
 
-    ctx.fillStyle = shadeColor(isColored ? faceColorRgb : whiteRgb, shade, mixWashi);
+    ctx.fillStyle = shadeColor(
+      isColored ? faceColorRgb : whiteRgb,
+      shade * activeLift,
+      mixWashi
+    );
     ctx.fill();
 
     // Soft walnut-brown edge strokes (#3B281E, never pure black)
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     if (viewMode === 'guide' && face.active) {
-      ctx.strokeStyle = '#C4532E';
+      ctx.strokeStyle = '#3B281E';
       ctx.lineWidth = 2.6;
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(242, 184, 75, 0.88)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#F2B84B';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     } else {
       ctx.strokeStyle = 'rgba(59, 40, 30, 0.8)';
@@ -357,9 +365,24 @@ export function renderPaperScene(
           ctx.strokeStyle = '#FFFDF7';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(pathPts[0].x, pathPts[0].y, 4.8, 0, Math.PI * 2);
+          ctx.arc(pathPts[0].x, pathPts[0].y, 5.2, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+
+          if (ar.kind === 'fold') {
+            const endPt = pathPts[pathPts.length - 1];
+            ctx.beginPath();
+            ctx.arc(endPt.x, endPt.y, 5.2, 0, Math.PI * 2);
+            ctx.strokeStyle = '#FFFDF7';
+            ctx.lineWidth = 4.0;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(endPt.x, endPt.y, 5.2, 0, Math.PI * 2);
+            ctx.strokeStyle = '#4F759B';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
           ctx.restore();
         }
 

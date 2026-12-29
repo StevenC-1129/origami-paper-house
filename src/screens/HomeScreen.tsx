@@ -19,11 +19,14 @@ interface HomeScreenProps {
   onNavigateTab: (tab: NavTab) => void;
 }
 
-const FILTER_OPTIONS: Array<{ id: 'all' | DifficultyTier; label: string }> = [
+type FilterId = 'all' | DifficultyTier | 'plane';
+
+const FILTER_OPTIONS: Array<{ id: FilterId; label: string }> = [
   { id: 'all', label: `全部 (${ORIGAMI_MODEL_ORDER.length})` },
   { id: 'easy', label: '簡單' },
   { id: 'medium', label: '進階' },
   { id: 'hard', label: '挑戰' },
+  { id: 'plane', label: '紙飛機' },
   { id: 'modular', label: '多張組合' },
 ];
 
@@ -33,11 +36,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onStartModel,
   onNavigateTab,
 }) => {
-  const [filter, setFilter] = useState<'all' | DifficultyTier>('all');
+  const [filter, setFilter] = useState<FilterId>('all');
   const copy = HOME_COPY;
 
   const visibleModels = ORIGAMI_MODEL_ORDER.map((id) => ORIGAMI_MODELS[id]).filter(
-    (m) => filter === 'all' || m.difficulty === filter
+    (m) =>
+      filter === 'all' ||
+      (filter === 'plane' ? m.category === 'plane' : m.difficulty === filter)
   );
 
   return (
@@ -74,7 +79,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           </section>
 
-          {/* 2. 主題作品庫 (Filter chips + 9-model grid ordered Easy -> Hard -> Modular) */}
+          {/* 2. 主題作品庫 (Filter chips + 13-model grid ordered Easy -> Hard -> Modular) */}
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <h2 className="text-[11.5px] sm:text-xs font-black tracking-[0.03em] text-[#7C5E4B] m-0">
@@ -99,7 +104,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     role="tab"
                     aria-selected={isAct}
                     onClick={() => setFilter(opt.id)}
-                    className={`washi-chip !min-h-[48px] shrink-0 ${
+                    className={`washi-chip !min-h-[48px] shrink-0 whitespace-nowrap ${
                       isAct ? 'is-active' : ''
                     }`}
                   >
@@ -115,6 +120,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 const meta = DIFFICULTY_META[m.difficulty];
                 const isDone = completedModels.includes(m.id);
                 const isMulti = m.sheetCount > 1;
+                const isA4OrSquare = m.paperFormat === 'a4-or-square';
 
                 return (
                   <button
@@ -166,6 +172,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         >
                           {meta.shortLabel}
                         </span>
+                        {isA4OrSquare && (
+                          <span className="inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] leading-tight whitespace-nowrap">
+                            A4 / 色紙
+                          </span>
+                        )}
                         {isMulti && (
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#EBF1F6] text-[#355473] border border-[#B8CDE0] leading-tight">
                             <Layers className="w-2.5 h-2.5" />
@@ -175,7 +186,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       </div>
 
                       <div
-                        className={`font-black text-[13.5px] sm:text-[14.5px] leading-tight truncate ${
+                        className={`font-black text-[13.5px] sm:text-[14.5px] leading-tight ${
                           isFox ? 'text-white' : 'text-[#3B281E]'
                         }`}
                       >

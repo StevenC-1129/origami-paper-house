@@ -401,8 +401,8 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
           <section className="lg:col-span-7 flex flex-col w-full shrink-0">
             <div className="washi-card washi-card--dogear p-3 sm:p-5 flex flex-col gap-2">
               {/* Stage title + counter */}
-              <div className="flex items-center justify-between gap-2 pr-4">
-                <h1 className="font-black text-[15px] sm:text-lg text-[#3B281E] truncate m-0">
+              <div className="flex items-start justify-between gap-2 pr-4">
+                <h1 className="font-black text-[14.5px] sm:text-lg text-[#3B281E] leading-tight m-0">
                   {stage.title}
                 </h1>
                 <span
@@ -424,10 +424,10 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                   {allComplete ? '完成' : step.badge}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="font-black text-[15px] sm:text-lg text-[#3B281E] leading-tight truncate">
+                  <div className="font-black text-[14.5px] sm:text-lg text-[#3B281E] leading-tight">
                     {allComplete ? `🎉 ${spec.name}完成啦！` : step.actionTitle}
                   </div>
-                  <div className="text-[11.5px] sm:text-[13px] font-bold text-[#7C5E4B] leading-snug mt-0.5 line-clamp-2">
+                  <div className="text-[11.5px] sm:text-[13px] font-bold text-[#7C5E4B] leading-snug mt-0.5">
                     {allComplete
                       ? '可以拍張照收進作品櫃，或再摺一次送給家人！'
                       : step.prompt}
@@ -525,9 +525,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                         aria-label="展開折痕圖預覽"
                       >
                         <rect
-                          x="10"
+                          x={spec.paperFormat === 'a4-or-square' ? '21' : '10'}
                           y="10"
-                          width="80"
+                          width={spec.paperFormat === 'a4-or-square' ? '58' : '80'}
                           height="80"
                           fill="#FFFDF7"
                           stroke="#B9A692"
@@ -553,7 +553,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                       </svg>
                       <div className="text-[11px] font-bold text-[#7C5E4B] leading-snug">
                         <div className="font-black text-[#3B281E] mb-0.5">
-                          正方形折痕展開圖（CP）
+                          {spec.paperFormat === 'a4-or-square'
+                            ? 'A4／色紙折痕展開圖（CP）'
+                            : '正方形折痕展開圖（CP）'}
                         </div>
                         <div>藍虛線＝谷折・紅點劃線＝山折・細灰＝既有折痕</div>
                       </div>
@@ -620,7 +622,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
         </div>
       </main>
 
-      {/* Catalog Modal — all 9 models + current model stages */}
+      {/* Catalog Modal — all 13 models + current model stages */}
       <ModalDialog
         open={catalogOpen}
         title="選擇作品或跳至指定步驟"
@@ -665,6 +667,11 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                       >
                         {meta.shortLabel}
                       </span>
+                      {m.paperFormat === 'a4-or-square' && (
+                        <span className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] whitespace-nowrap">
+                          A4/色紙
+                        </span>
+                      )}
                       <span className="text-[10px] font-bold text-[#7C5E4B] tabular-nums">
                         {m.sheetCount}張・{m.totalSteps}步
                       </span>
