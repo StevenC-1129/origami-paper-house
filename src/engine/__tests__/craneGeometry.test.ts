@@ -17,8 +17,16 @@ import {
   buildFinalCraneScene,
   computeSquareBaseVertices,
 } from '../craneGeometry';
-import { CameraState, dist, triangleArea } from '../math3d';
-import { computeFaceSortKey } from '../paperRenderer';
+import {
+  CameraState,
+  Vec3,
+  dist,
+  dot,
+  faceNormal,
+  sub,
+  triangleArea,
+} from '../math3d';
+import { computeFaceSortKey, sortFacesForCamera } from '../paperRenderer';
 
 function isFiniteVec(v: [number, number, number]): boolean {
   return Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2]);
@@ -630,5 +638,298 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
     const craneCps = new Set(ORIGAMI_MODELS.crane.steps.map((s) => JSON.stringify(s.cpLines)));
     expect(ORIGAMI_MODELS.crane.steps[4].cpLines).toEqual(ORIGAMI_MODELS.crane.steps[5].cpLines);
     expect(craneCps.size).toBe(19);
+  });
+});
+
+describe('Multi-Angle 360-Degree Watertight Geometry & Topological Depth Sorting', () => {
+  function ptInPoly2D(px: number, py: number, poly: Array<{ x: number; y: number }>): boolean {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i].x;
+      const yi = poly[i].y;
+      const xj = poly[j].x;
+      const yj = poly[j].y;
+      if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi || 1e-12) + xi) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function planeCamZAtPixel(
+    camVerts: Vec3[],
+    nCam: Vec3,
+    px: number,
+    py: number,
+    stageSize: number,
+    zoom: number
+  ): number | null {
+    const focal = 6.2;
+    const unit = stageSize * 0.285 * zoom;
+    const dir: Vec3 = [(px - stageSize * 0.5) / unit, (stageSize * 0.5 - py) / unit, -focal];
+    const denom = dot(nCam, dir);
+    if (Math.abs(denom) < 1e-5) return null;
+    const v0 = camVerts[0];
+    const t = dot(nCam, [v0[0], v0[1], v0[2] - focal]) / denom;
+    return t <= 0 ? null : focal - t * focal;
+  }
+
+  function countOcclusionAndIntersectionErrors(
+    faces: ReturnType<typeof buildOrigamiScene>['faces'],
+    sortByLayer: boolean,
+    zoom: number,
+    yaws: number[],
+    pitches: number[],
+    zTol = 0.04,
+    stepPx = 7
+  ): { badAngles: number; intersectAngles: number; worstDetail: string } {
+    const size = 240;
+    let badAngles = 0;
+    let intersectAngles = 0;
+    let worstWrong = 0;
+    let worstDetail = '';
+
+    for (const yaw of yaws) {
+      for (const pitch of pitches) {
+        const cam: CameraState = { yaw, pitch, zoom };
+        const sorted = sortFacesForCamera(faces, cam, size, sortByLayer, 'perspective').map((item) => {
+          let minX = Infinity;
+          let maxX = -Infinity;
+          let minY = Infinity;
+          let maxY = -Infinity;
+          for (const p of item.screenVerts) {
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+          }
+          return { ...item, bbox: [minX, maxX, minY, maxY] as const };
+        });
+
+        let wrongPx = 0;
+        let visiblePx = 0;
+        const pairSign = new Map<string, { pos: number; neg: number }>();
+        const errPairs = new Map<string, number>();
+
+        for (let py = 20; py < size - 20; py += stepPx) {
+          for (let px = 20; px < size - 20; px += stepPx) {
+            const hits: Array<{ id: string; z: number }> = [];
+            for (const it of sorted) {
+              if (
+                px < it.bbox[0] ||
+                px > it.bbox[1] ||
+                py < it.bbox[2] ||
+                py > it.bbox[3] ||
+                !ptInPoly2D(px, py, it.screenVerts)
+              ) {
+                continue;
+              }
+              const z = planeCamZAtPixel(it.camVerts, it.nCam, px, py, size, zoom);
+              if (z !== null) hits.push({ id: it.face.id, z });
+            }
+            if (hits.length === 0) continue;
+            visiblePx++;
+            const drawn = hits[hits.length - 1];
+            let best = hits[0];
+            for (const h of hits) {
+              if (h.z > best.z) best = h;
+            }
+            if (drawn.id !== best.id && best.z - drawn.z > zTol) {
+              wrongPx++;
+              const k = `${drawn.id}>${best.id}`;
+              errPairs.set(k, (errPairs.get(k) || 0) + 1);
+            }
+            for (let i = 0; i < hits.length; i++) {
+              for (let j = i + 1; j < hits.length; j++) {
+                const dz = hits[i].z - hits[j].z;
+                if (Math.abs(dz) < zTol) continue;
+                const key =
+                  hits[i].id < hits[j].id
+                    ? `${hits[i].id}|${hits[j].id}`
+                    : `${hits[j].id}|${hits[i].id}`;
+                const signed = hits[i].id < hits[j].id ? dz : -dz;
+                let rec = pairSign.get(key);
+                if (!rec) {
+                  rec = { pos: 0, neg: 0 };
+                  pairSign.set(key, rec);
+                }
+                if (signed > 0) rec.pos++;
+                else rec.neg++;
+              }
+            }
+          }
+        }
+
+        let hasIntersect = false;
+        for (const rec of pairSign.values()) {
+          if (rec.pos >= 2 && rec.neg >= 2) hasIntersect = true;
+        }
+        if (hasIntersect) intersectAngles++;
+        if (wrongPx >= 3 && wrongPx / Math.max(1, visiblePx) > 0.03) {
+          badAngles++;
+          if (wrongPx > worstWrong) {
+            worstWrong = wrongPx;
+            const top = [...errPairs.entries()]
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 2)
+              .map(([k, v]) => `${k}(${v})`)
+              .join(',');
+            worstDetail = `yaw=${yaw.toFixed(1)},pitch=${pitch.toFixed(2)} ${wrongPx}/${visiblePx} [${top}]`;
+          }
+        }
+      }
+    }
+
+    return { badAngles, intersectAngles, worstDetail };
+  }
+
+  test('cup S3 back flap flips symmetrically and cup S4 is watertight, planar, outward-wound, and occlusion-clean in 360°', () => {
+    const cup3 = buildOrigamiScene('cup', 3, 1);
+    const backFlap = cup3.faces.find((f) => f.id === 'cp3-flap-b');
+    expect(backFlap).toBeDefined();
+    expect(backFlap!.frontIsColored).toBe(true);
+
+    const cup3BB = getBoundingBox(cup3.faces.flatMap((f) => f.verts));
+    const cup4StartBB = getBoundingBox(buildOrigamiScene('cup', 4, 0).faces.flatMap((f) => f.verts));
+    expect(Math.abs(cup3BB.minX - cup4StartBB.minX)).toBeLessThan(1e-3);
+    expect(Math.abs(cup3BB.maxX - cup4StartBB.maxX)).toBeLessThan(1e-3);
+    expect(Math.abs(cup3BB.minY - cup4StartBB.minY)).toBeLessThan(1e-3);
+    expect(Math.abs(cup3BB.maxY - cup4StartBB.maxY)).toBeLessThan(1e-3);
+
+    const yaws = [-3.0, -2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4, 3.0];
+    const pitches = [-1.0, -0.5, -0.1, 0.35, 0.75, 1.15];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const sc = buildOrigamiScene('cup', 4, t);
+      const walls = sc.faces.filter((f) => f.group === 'wall');
+      const bottoms = sc.faces.filter((f) => f.group === 'bottom');
+      expect(walls.length).toBe(8);
+      expect(bottoms.length).toBe(2);
+
+      for (const f of sc.faces) {
+        if (f.verts.length >= 4) {
+          const n = faceNormal(f.verts);
+          for (let k = 3; k < f.verts.length; k++) {
+            expect(Math.abs(dot(sub(f.verts[k], f.verts[0]), n))).toBeLessThan(1e-6);
+          }
+        }
+      }
+      for (const w of walls) {
+        expect(w.frontIsColored).toBe(true);
+        expect(w.doubleSidedColor).toBeUndefined();
+        const n = faceNormal(w.verts);
+        const cx = w.verts.reduce((s, v) => s + v[0], 0) / w.verts.length;
+        const cz = w.verts.reduce((s, v) => s + v[2], 0) / w.verts.length;
+        expect(n[0] * cx + n[2] * cz).toBeGreaterThan(0);
+      }
+      for (const b of bottoms) {
+        expect(b.frontIsColored).toBe(true);
+        expect(b.doubleSidedColor).toBeUndefined();
+        expect(faceNormal(b.verts)[1]).toBeLessThan(0);
+      }
+
+      const audit = countOcclusionAndIntersectionErrors(sc.faces, Boolean(sc.sortByLayer), sc.defaultCamera.zoom, yaws, pitches, 0.03, 6);
+      expect(audit.badAngles, `cup S4 t=${t}: ${audit.worstDetail}`).toBe(0);
+      expect(audit.intersectAngles).toBe(0);
+    }
+  });
+
+  test('kabuto S3->S4->S5->S6->S7 is continuous, watertight, and clean across 360° camera angles', () => {
+    const pairs: Array<[number, number]> = [
+      [3, 4],
+      [4, 5],
+      [5, 6],
+      [6, 7],
+    ];
+    for (const [a, b] of pairs) {
+      const bbA = getBoundingBox(buildOrigamiScene('kabuto', a, 1).faces.flatMap((f) => f.verts));
+      const bbB = getBoundingBox(buildOrigamiScene('kabuto', b, 0).faces.flatMap((f) => f.verts));
+      expect(Math.abs(bbA.minX - bbB.minX)).toBeLessThan(2e-2);
+      expect(Math.abs(bbA.maxX - bbB.maxX)).toBeLessThan(2e-2);
+      expect(Math.abs(bbA.minY - bbB.minY)).toBeLessThan(2e-2);
+      expect(Math.abs(bbA.maxY - bbB.maxY)).toBeLessThan(2e-2);
+    }
+
+    const yaws = [-3.0, -2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4, 3.0];
+    const pitches = [-1.0, -0.5, -0.1, 0.35, 0.75, 1.15];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const sc = buildOrigamiScene('kabuto', 7, t);
+      const crowns = sc.faces.filter((f) => f.group === 'crown');
+      expect(crowns.length).toBe(4);
+      for (const c of crowns) {
+        expect(c.frontIsColored).toBe(true);
+        expect(c.doubleSidedColor).toBeUndefined();
+      }
+      const audit = countOcclusionAndIntersectionErrors(sc.faces, Boolean(sc.sortByLayer), sc.defaultCamera.zoom, yaws, pitches, 0.03, 6);
+      expect(audit.badAngles, `kabuto S7 t=${t}: ${audit.worstDetail}`).toBe(0);
+      expect(audit.intersectAngles).toBe(0);
+    }
+  });
+
+  test('boat S6 has a 4-sided symmetric sail, 8 strictly planar deck triangles, and zero 360° occlusion inversions', () => {
+    const yaws = [-3.0, -2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4, 3.0];
+    const pitches = [-1.0, -0.5, -0.1, 0.35, 0.75, 1.15];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const sc = buildOrigamiScene('boat', 6, t);
+      const sails = sc.faces.filter((f) => f.group === 'sail');
+      const decks = sc.faces.filter((f) => f.group === 'deck');
+      expect(sails.length).toBe(4);
+      expect(decks.length).toBe(8);
+      for (const d of decks) {
+        expect(d.verts.length).toBe(3);
+        const n = faceNormal(d.verts);
+        for (let k = 0; k < d.verts.length; k++) {
+          expect(Math.abs(dot(sub(d.verts[k], d.verts[0]), n))).toBeLessThan(1e-6);
+        }
+      }
+      const audit = countOcclusionAndIntersectionErrors(sc.faces, Boolean(sc.sortByLayer), sc.defaultCamera.zoom, yaws, pitches, 0.03, 6);
+      expect(audit.badAngles, `boat S6 t=${t}: ${audit.worstDetail}`).toBe(0);
+      expect(audit.intersectAngles).toBe(0);
+    }
+  });
+
+  test('sortFacesForCamera eliminates depth inversions across all 13 completed models plus crane S6..S9 and flip parity', () => {
+    const yaws = [-2.5, -1.7, -0.9, -0.3, 0.4, 1.2, 2.0, 2.9];
+    const pitches = [-0.65, -0.1, 0.35, 0.85];
+
+    const checks: Array<[typeof ORIGAMI_MODEL_ORDER[number], number]> = ORIGAMI_MODEL_ORDER.map(
+      (id) => [id, ORIGAMI_MODELS[id].totalSteps - 1]
+    );
+    checks.push(['crane', 6], ['crane', 7], ['crane', 8], ['crane', 9]);
+
+    for (const [id, step] of checks) {
+      const sc = buildOrigamiScene(id, step, 1, { primaryHex: '#E06D43' });
+      const audit = countOcclusionAndIntersectionErrors(
+        sc.faces,
+        Boolean(sc.sortByLayer),
+        sc.defaultCamera.zoom,
+        yaws,
+        pitches,
+        0.05,
+        7
+      );
+      expect(audit.badAngles, `${id} S${step}: ${audit.worstDetail}`).toBe(0);
+    }
+
+    // Confirm flip parity with sortFacesForCamera on fox S2/S3 and heart S5
+    for (const [id, step] of [
+      ['fox', 2],
+      ['fox', 3],
+      ['heart', 5],
+    ] as const) {
+      const sc = buildOrigamiScene(id, step, 1);
+      const frontOrder = sortFacesForCamera(sc.faces, { yaw: 0, pitch: 0.14, zoom: 1 }, 240, Boolean(sc.sortByLayer)).map(
+        (item) => item.face
+      );
+      const backOrder = sortFacesForCamera(sc.faces, { yaw: Math.PI, pitch: 0, zoom: 1 }, 240, Boolean(sc.sortByLayer)).map(
+        (item) => item.face
+      );
+      const maxBackFrontIdx = Math.max(...frontOrder.map((f, i) => (f.layer < 0 ? i : -1)));
+      const minFrontFrontIdx = Math.min(...frontOrder.map((f, i) => (f.layer === 0 ? i : Infinity)));
+      expect(minFrontFrontIdx).toBeGreaterThan(maxBackFrontIdx);
+
+      const maxFrontBackIdx = Math.max(...backOrder.map((f, i) => (f.layer === 0 ? i : -1)));
+      const minBackBackIdx = Math.min(...backOrder.map((f, i) => (f.layer < 0 ? i : Infinity)));
+      expect(minBackBackIdx).toBeGreaterThan(maxFrontBackIdx);
+    }
   });
 });

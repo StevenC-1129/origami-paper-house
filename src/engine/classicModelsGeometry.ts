@@ -2,11 +2,13 @@ import {
   Vec3,
   add,
   sub,
+  scale,
   lerp,
   lerp3,
   easeInOutCubic,
   rotateAroundAxis,
   sampleQuadBezier,
+  faceNormal,
 } from './math3d';
 import type { PaperScene, PaperFace } from './craneGeometry';
 
@@ -146,7 +148,7 @@ export function buildCupScene(
         // Front top single layer: starts colored up, flips white facing viewer as it folds down!
         { id: 'cp3-flap-f', verts: [BLf, BRf, frontTip], frontIsColored: true, group: 'flap-f', layer: 2.8, active: true },
         // Back top single layer: starts colored behind (-Z), flips white behind when folded down
-        { id: 'cp3-flap-b', verts: [BRb, BLb, backTip], frontIsColored: false, group: 'flap-b', layer: 0.4, active: true },
+        { id: 'cp3-flap-b', verts: [BRb, BLb, backTip], frontIsColored: true, group: 'flap-b', layer: 0.4, active: true },
       ],
       creases: [{ from: [-CUP_W * d - 0.04, rimY, 0.06], to: [CUP_W * d + 0.04, rimY, 0.06], kind: 'valley' }],
       targets: [{ verts: [[BL[0], rimY, 0.055], [BR[0], rimY, 0.055], [0, y0 + CUP_A * d, 0.055]], label: '前緣' }],
@@ -163,47 +165,82 @@ export function buildCupScene(
     };
   }
 
-  // Step 4: Open 3D standing paper cup seamlessly from exact Step 3 trapezoid!
-  const open = 0.02 + e * 0.28;
+  // Step 4: Watertight, strictly planar 8-sided almond/lens hollow origami paper cup
+  // matching exact Step 3 t=1 trapezoid at t=0 (minX=-CUP_W, maxX=+CUP_W, minY=y0, maxY=rimY)
+  const cupScale = lerp(1.0, 1.16, e);
+  const rimX = CUP_W * d * cupScale;
+  const openZ = lerp(0.016, 0.285, e);
+  const k = lerp(CUP_A / CUP_W, 0.56, e);
   const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.03 : 0;
-  const cupRimY = rimY + bob;
-  const botY = y0 + bob;
-  const topW = lerp(CUP_W * d, 0.50 * d, e);
-  const botW = lerp(CUP_A * d, 0.30 * d, e);
+  const botY = y0 - 0.04 * e + bob;
+  const cupRimY = botY + CUP_H * d * cupScale;
+  const cuffFrac = CUP_W / CUP_H; // exact 1/√2 ≈ 0.7071
 
-  const tF: Vec3 = [0, cupRimY, open];
-  const tB: Vec3 = [0, cupRimY, -open];
-  const tL: Vec3 = [-topW, cupRimY, 0];
-  const tR: Vec3 = [topW, cupRimY, 0];
-  const bF: Vec3 = [0, botY, open * 0.65];
-  const bB: Vec3 = [0, botY, -open * 0.65];
-  const bL: Vec3 = [-botW, botY, 0];
-  const bR: Vec3 = [botW, botY, 0];
+  const ringSpec: Array<[number, number, number]> = [
+    [-1.0, 0.0, 0.0], // 0: Left crease
+    [-0.54, 0.76, 0.5], // 1: Front-left
+    [0.0, 1.0, 1.0], // 2: Front center
+    [0.54, 0.76, 0.5], // 3: Front-right
+    [1.0, 0.0, 0.0], // 4: Right crease
+    [0.54, -0.76, 0.5], // 5: Back-right
+    [0.0, -1.0, 1.0], // 6: Back center
+    [-0.54, -0.76, 0.5], // 7: Back-left
+  ];
 
-  const cuffY = cupRimY - CUP_W * d;
+  const Rring: Vec3[] = ringSpec.map(([sx, sz]) => [sx * rimX, cupRimY, sz * openZ]);
+  const Bring: Vec3[] = ringSpec.map(([sx, sz]) => [sx * rimX * k, botY, sz * openZ * k]);
+  const Cring: Vec3[] = ringSpec.map(([, , cu], i) => lerp3(Rring[i], Bring[i], cu * cuffFrac));
+
+  const cupFaces: PaperFace[] = [];
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8;
+    const cuI = ringSpec[i][2];
+    const cuJ = ringSpec[j][2];
+    // Lower wall: colored exterior, warm white interior when looking down inside cup!
+    cupFaces.push({
+      id: `cp4-wall-${i}`,
+      verts: [Bring[i], Bring[j], Cring[j], Cring[i]],
+      frontIsColored: true,
+      group: 'wall',
+      layer: 0,
+    });
+    // Upper cuff: white outside (folded-down rim triangle) AND white inside (cup interior)!
+    const cuffVerts: Vec3[] =
+      cuI === 0
+        ? [Rring[i], Cring[j], Rring[j]]
+        : cuJ === 0
+        ? [Cring[i], Rring[j], Rring[i]]
+        : [Cring[i], Cring[j], Rring[j], Rring[i]];
+    cupFaces.push({
+      id: `cp4-cuff-${i}`,
+      verts: cuffVerts,
+      frontIsColored: false,
+      doubleSidedColor: 'white',
+      group: 'cuff',
+      layer: 0,
+      active: rawT < 0.99 && i < 4,
+    });
+  }
+  // Closed bottom floor (2 convex pentagons, outward normal -Y -> colored underneath, white inside!)
+  cupFaces.push(
+    { id: 'cp4-bot-f', verts: [Bring[0], Bring[4], Bring[3], Bring[2], Bring[1]], frontIsColored: true, group: 'bottom', layer: 0 },
+    { id: 'cp4-bot-b', verts: [Bring[4], Bring[0], Bring[7], Bring[6], Bring[5]], frontIsColored: true, group: 'bottom', layer: 0 }
+  );
+
   return {
-    faces: [
-      { id: 'cp4-fl', verts: [bL, bF, tF, tL], frontIsColored: true, doubleSidedColor: 'colored', group: 'wall', layer: 2.0 },
-      { id: 'cp4-fr', verts: [bF, bR, tR, tF], frontIsColored: true, doubleSidedColor: 'colored', group: 'wall', layer: 2.0 },
-      { id: 'cp4-bl', verts: [bB, bL, tL, tB], frontIsColored: true, doubleSidedColor: 'colored', group: 'wall', layer: 0.8 },
-      { id: 'cp4-br', verts: [bR, bB, tB, tR], frontIsColored: true, doubleSidedColor: 'colored', group: 'wall', layer: 0.8 },
-      { id: 'cp4-in-l', verts: [tL, tF, [0, botY + 0.06, 0]], frontIsColored: false, doubleSidedColor: 'white', group: 'inner', layer: 1.2 },
-      { id: 'cp4-in-r', verts: [tF, tR, [0, botY + 0.06, 0]], frontIsColored: false, doubleSidedColor: 'white', group: 'inner', layer: 1.2 },
-      { id: 'cp4-in-bl', verts: [tB, tL, [0, botY + 0.06, 0]], frontIsColored: false, doubleSidedColor: 'white', group: 'inner', layer: 1.1 },
-      { id: 'cp4-in-br', verts: [tR, tB, [0, botY + 0.06, 0]], frontIsColored: false, doubleSidedColor: 'white', group: 'inner', layer: 1.1 },
-      // Folded-down cuffs match Step 3 t=1 white outer surface!
-      { id: 'cp4-cuff-f', verts: [tL, tR, [0, cuffY, open + 0.05]], frontIsColored: false, doubleSidedColor: 'white', group: 'cuff', layer: 2.6, active: e < 0.99 },
-      { id: 'cp4-cuff-b', verts: [tR, tL, [0, cuffY, -open - 0.05]], frontIsColored: false, doubleSidedColor: 'white', group: 'cuff', layer: 0.3 },
-    ],
+    faces: cupFaces,
     creases: [],
     targets: [],
-    arrows: [
-      {
-        path: sampleQuadBezier([0, cupRimY, 0.06], [0, cupRimY + 0.16, open * 1.3], [0, cupRimY, open + 0.12]),
-        arrowCurve: sampleQuadBezier([-0.14, cupRimY + 0.04, 0.06], [0, cupRimY + 0.2, open * 1.1], [0.14, cupRimY + 0.04, open + 0.12]),
-        kind: 'pull',
-      },
-    ],
+    arrows:
+      rawT >= 0.99
+        ? []
+        : [
+            {
+              path: sampleQuadBezier([0, cupRimY, 0.06], [0, cupRimY + 0.16, openZ * 1.3], [0, cupRimY, openZ + 0.12]),
+              arrowCurve: sampleQuadBezier([-0.14, cupRimY + 0.04, 0.06], [0, cupRimY + 0.2, openZ * 1.1], [0.14, cupRimY + 0.04, openZ + 0.12]),
+              kind: 'pull',
+            },
+          ],
     dragGuide: { from: [0, cupRimY, 0], to: [0, cupRimY, 0.42] },
     defaultCamera: { yaw: -0.34, pitch: 0.48, zoom: 1.08 },
   };
@@ -702,40 +739,70 @@ export function buildBoatScene(
   const rock = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.09 : 0;
   const bowX = lerp(0.72, 1.04, pull);
   const deckY = lerp(-0.22, -0.04, pull);
+  const bowY = deckY + 0.12 * pull;
   const keelY = lerp(-0.224, -0.44, pull);
   const hullZ = lerp(0.06, 0.28, pull);
   const sailH = lerp(0.50, 0.76, pull);
+  const sailW = lerp(0.64, 0.42, pull);
+  const sailZ = lerp(0.03, 0.14, pull);
   const rockPt = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, -0.2, 0], [0, 0, 1], rock);
 
+  const bowL: Vec3 = [-bowX, bowY, 0];
+  const bowR: Vec3 = [bowX, bowY, 0];
+  const gunF: Vec3 = [0, deckY, hullZ];
+  const gunB: Vec3 = [0, deckY, -hullZ];
+  const kF: Vec3 = [0, keelY, hullZ * 0.72];
+  const kB: Vec3 = [0, keelY, -hullZ * 0.72];
+  const sL: Vec3 = [-sailW, deckY, 0];
+  const sR: Vec3 = [sailW, deckY, 0];
+  const sF: Vec3 = [0, deckY, sailZ];
+  const sB: Vec3 = [0, deckY, -sailZ];
+  const sTop: Vec3 = [0, sailH, 0];
+
   const sailboatFaces: PaperFace[] = [
-    { id: 'bt6-hfl', verts: [[-bowX, deckY + 0.12 * pull, 0], [0, keelY, hullZ], [0, deckY, hullZ]], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 2.2 },
-    { id: 'bt6-hfr', verts: [[0, keelY, hullZ], [bowX, deckY + 0.12 * pull, 0], [0, deckY, hullZ]], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 2.2 },
-    { id: 'bt6-hbl', verts: [[-bowX, deckY + 0.12 * pull, 0], [0, deckY, -hullZ], [0, keelY, -hullZ]], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0.8 },
-    { id: 'bt6-hbr', verts: [[0, keelY, -hullZ], [0, deckY, -hullZ], [bowX, deckY + 0.12 * pull, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0.8 },
-    { id: 'bt6-il', verts: [[-bowX * 0.88, deckY + 0.08 * pull, 0], [0, deckY - 0.02 * pull, hullZ * 0.88], [0, deckY - 0.02 * pull, -hullZ * 0.88]], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 1.5 },
-    { id: 'bt6-ir', verts: [[bowX * 0.88, deckY + 0.08 * pull, 0], [0, deckY - 0.02 * pull, -hullZ * 0.88], [0, deckY - 0.02 * pull, hullZ * 0.88]], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 1.5 },
-    { id: 'bt6-sail-l', verts: [[-lerp(0.72, 0.44, pull), deckY, 0], [0, deckY, 0.04], [0, sailH, 0]], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 1.8 },
-    { id: 'bt6-sail-r', verts: [[0, deckY, 0.04], [lerp(0.72, 0.44, pull), deckY, 0], [0, sailH, 0]], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 1.8 },
-    { id: 'bt6-keel', verts: [[-bowX, deckY + 0.12 * pull, 0], [0, keelY, -hullZ], [0, keelY, hullZ]], frontIsColored: true, doubleSidedColor: 'colored', group: 'keel', layer: 1.0 },
-    { id: 'bt6-keel2', verts: [[bowX, deckY + 0.12 * pull, 0], [0, keelY, hullZ], [0, keelY, -hullZ]], frontIsColored: true, doubleSidedColor: 'colored', group: 'keel', layer: 1.0 },
+    // Hull outer walls (colored)
+    { id: 'bt6-hfl', verts: [bowL, kF, gunF], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
+    { id: 'bt6-hfr', verts: [kF, bowR, gunF], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
+    { id: 'bt6-hbl', verts: [bowL, gunB, kB], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
+    { id: 'bt6-hbr', verts: [kB, gunB, bowR], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
+    // Hull bottom keel (colored)
+    { id: 'bt6-keel', verts: [bowL, kB, kF], frontIsColored: true, doubleSidedColor: 'colored', group: 'keel', layer: 0 },
+    { id: 'bt6-keel2', verts: [bowR, kF, kB], frontIsColored: true, doubleSidedColor: 'colored', group: 'keel', layer: 0 },
+    // Gapless 8-triangle strictly planar white deck connecting gunwales directly to sail base
+    { id: 'bt6-dfl1', verts: [bowL, gunF, sL], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dfl2', verts: [sL, gunF, sF], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dfr1', verts: [sF, gunF, sR], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dfr2', verts: [sR, gunF, bowR], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dbl1', verts: [bowL, sL, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dbl2', verts: [sL, sB, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dbr1', verts: [sB, sR, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    { id: 'bt6-dbr2', verts: [sR, bowR, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
+    // Symmetric 4-sided 3D white center sail pyramid
+    { id: 'bt6-sail-fl', verts: [sL, sF, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
+    { id: 'bt6-sail-fr', verts: [sF, sR, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
+    { id: 'bt6-sail-bl', verts: [sB, sL, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
+    { id: 'bt6-sail-br', verts: [sR, sB, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
   ];
 
   return {
     faces: sailboatFaces.map((f) => ({ ...f, verts: f.verts.map(rockPt) })),
     creases: [],
     targets: [],
-    arrows: [
-      {
-        path: sampleQuadBezier([-0.5, 0.06, 0.14], [-0.82, 0.2, 0.28], [-1.06, 0.06, 0.1]),
-        arrowCurve: sampleQuadBezier([-0.52, 0.1, 0.18], [-0.84, 0.24, 0.34], [-1.04, 0.1, 0.12]),
-        kind: 'pull',
-      },
-      {
-        path: sampleQuadBezier([0.5, 0.06, 0.14], [0.82, 0.2, 0.28], [1.06, 0.06, 0.1]),
-        arrowCurve: sampleQuadBezier([0.52, 0.1, 0.18], [0.84, 0.24, 0.34], [1.04, 0.1, 0.12]),
-        kind: 'pull',
-      },
-    ],
+    arrows:
+      rawT >= 0.99
+        ? []
+        : [
+            {
+              path: sampleQuadBezier([-0.5, 0.06, 0.14], [-0.82, 0.2, 0.28], [-1.06, 0.06, 0.1]),
+              arrowCurve: sampleQuadBezier([-0.52, 0.1, 0.18], [-0.84, 0.24, 0.34], [-1.04, 0.1, 0.12]),
+              kind: 'pull',
+            },
+            {
+              path: sampleQuadBezier([0.5, 0.06, 0.14], [0.82, 0.2, 0.28], [1.06, 0.06, 0.1]),
+              arrowCurve: sampleQuadBezier([0.52, 0.1, 0.18], [0.84, 0.24, 0.34], [1.04, 0.1, 0.12]),
+              kind: 'pull',
+            },
+          ],
     dragGuide: { from: [-0.4, 0.06, 0], to: [-1.02, 0.06, 0] },
     defaultCamera: { yaw: -0.32, pitch: 0.26, zoom: 1.04 },
   };
@@ -858,59 +925,123 @@ export function buildKabutoScene(
   }
 
   // Exact helmet base matching ML/MR (±0.5*d) and TM/B
-  const buildKabutoBody = (hornSpread: number, brimStep: number, backTuck: number, openAmt: number): PaperFace[] => {
-    const bob = openAmt >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.035 : 0;
+  const hw = 0.5 * d;
+  const brimHingeY = midY - 0.12 * d;
+  const wBrim = brimHingeY - yb; // 0.38 * d (lies strictly on diamond edges ML->B and MR->B)
+
+  const buildFlatKabuto = (hornSpread: number, stepMode: 3 | 4 | 5 | 6, tVal: number): PaperFace[] => {
     const sp = easeInOutCubic(hornSpread);
     const tipLx = lerp(-0.015, -0.78 * d, sp);
     const tipRx = lerp(0.015, 0.78 * d, sp);
-    const tipY = lerp(yt, yt + 0.34 * d, sp) + bob;
-    const zBack = lerp(0, -0.26, openAmt);
-    const zFront = lerp(0, 0.26, openAmt);
+    const tipY = lerp(yt, yt + 0.34 * d, sp);
 
-    // Lower front headband brim: Step 4 folds lower tip up (colored -> white); Step 5 folds cuff up (white -> colored!)
-    const brimZ = 0.06 + zFront * 0.55;
-    const b1Ang = Math.min(1, brimStep) * Math.PI * 0.94;
-    const b2T = Math.max(0, brimStep - 1);
-    const b2Ang = b2T * Math.PI * 0.94;
-
-    const brimBase = rotX([0, yb + bob, brimZ], [0, midY + bob, brimZ], [1, 0, 0], -b1Ang * 0.78);
-    const cuffY = midY - 0.14 * d + bob;
-    const cuffTop = rotX([0, midY - 0.04 * d + bob, brimZ + 0.03], [0, cuffY, brimZ + 0.03], [1, 0, 0], -b2Ang);
-
-    const backZ = -0.04 + zBack * 0.4;
-    const backAng = backTuck * Math.PI * 0.94;
-    const backTip = rotX([0, yb + bob, backZ], [0, midY + bob, backZ], [1, 0, 0], backAng);
-
-    const crownActive = s === 7 && openAmt < 0.99;
-    return [
-      { id: 'kb-crown-l', verts: [[0, yt + bob, 0], [-0.5 * d, midY + bob, zFront * 0.3], [0, midY + bob, zFront * 0.9]], frontIsColored: true, doubleSidedColor: 'colored', group: 'crown', layer: 1, active: crownActive },
-      { id: 'kb-crown-r', verts: [[0, yt + bob, 0], [0, midY + bob, zFront * 0.9], [0.5 * d, midY + bob, zFront * 0.3]], frontIsColored: true, doubleSidedColor: 'colored', group: 'crown', layer: 1, active: crownActive },
-      { id: 'kb-crown-b', verts: [[0, yt + bob, 0], [0.5 * d, midY + bob, zBack * 0.3], [-0.5 * d, midY + bob, zBack * 0.3]], frontIsColored: true, doubleSidedColor: 'colored', group: 'crown', layer: 0.4, active: crownActive },
+    const baseCrown: PaperFace[] = [
+      { id: 'kb-crown-l', verts: [[0, yt, 0], [-hw, midY, 0], [0, midY, 0.014]], frontIsColored: true, doubleSidedColor: 'colored', group: 'crown', layer: 1 },
+      { id: 'kb-crown-r', verts: [[0, yt, 0], [0, midY, 0.014], [hw, midY, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'crown', layer: 1 },
+      { id: 'kb-crown-b', verts: [[0, yt, 0], [hw, midY, -0.014], [-hw, midY, -0.014]], frontIsColored: true, doubleSidedColor: 'colored', group: 'crown', layer: 0.4 },
       // Iconic samurai horns (kuwagata!)
-      { id: 'kb-horn-l', verts: [[0, midY + bob, 0.04 + zFront * 0.4], [-0.5 * d, midY + bob, 0.04 + zFront * 0.35], [tipLx, tipY, 0.05 + zFront * 0.5]], frontIsColored: true, doubleSidedColor: 'colored', group: 'horn-l', layer: 2.2, active: s === 3 },
-      { id: 'kb-horn-r', verts: [[0, midY + bob, 0.04 + zFront * 0.4], [tipRx, tipY, 0.05 + zFront * 0.5], [0.5 * d, midY + bob, 0.04 + zFront * 0.35]], frontIsColored: true, doubleSidedColor: 'colored', group: 'horn-r', layer: 2.2, active: s === 3 },
-      // Front lower layer: Step 4 folds colored -> white; Step 5 folds cuff strip white -> colored!
-      { id: 'kb-brim-f', verts: [[-0.5 * d, midY + bob, brimZ], [0.5 * d, midY + bob, brimZ], brimBase], frontIsColored: true, group: 'brim', layer: 2.5, active: s === 4 },
-      ...(brimStep >= 1
-        ? [
-            {
-              id: 'kb-cuff',
-              verts: [[-0.5 * d, cuffY, brimZ + 0.03], [0.5 * d, cuffY, brimZ + 0.03], [0.46 * d, cuffTop[1], cuffTop[2]], [-0.46 * d, cuffTop[1], cuffTop[2]]] as Vec3[],
-              frontIsColored: false,
-              group: 'cuff',
-              layer: 2.8,
-              active: s === 5,
-            } as PaperFace,
-          ]
-        : []),
-      // Back flap tucked inside (rigid 3D fold swinging behind through -Z)
-      { id: 'kb-back', verts: [[-0.5 * d, midY + bob, backZ], [0.5 * d, midY + bob, backZ], backTip], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0.2, active: s === 6 },
+      { id: 'kb-horn-l', verts: [[0, midY, 0.035], [-hw, midY, 0.035], [tipLx, tipY, 0.045]], frontIsColored: true, doubleSidedColor: 'colored', group: 'horn-l', layer: 2.0, active: stepMode === 3 },
+      { id: 'kb-horn-r', verts: [[0, midY, 0.035], [tipRx, tipY, 0.045], [hw, midY, 0.035]], frontIsColored: true, doubleSidedColor: 'colored', group: 'horn-r', layer: 2.0, active: stepMode === 3 },
+    ];
+
+    if (stepMode === 3) {
+      return [
+        ...baseCrown,
+        { id: 'kb-brim-f', verts: [[-hw, midY, 0.055], [hw, midY, 0.055], [0, yb, 0.055]], frontIsColored: true, group: 'brim', layer: 2.5 },
+        { id: 'kb-back', verts: [[-hw, midY, -0.04], [hw, midY, -0.04], [0, yb, -0.04]], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0.2 },
+      ];
+    }
+
+    if (stepMode === 4) {
+      const b1Ang = tVal * Math.PI * 0.97;
+      const brimTip = rotX([0, yb, 0.055], [0, brimHingeY, 0.055], [1, 0, 0], -b1Ang);
+      return [
+        ...baseCrown,
+        {
+          id: 'kb-cuff-bg',
+          verts: [[-hw, midY, 0.05], [-wBrim, brimHingeY, 0.05], [wBrim, brimHingeY, 0.05], [hw, midY, 0.05]],
+          frontIsColored: true,
+          doubleSidedColor: 'colored',
+          group: 'cuff',
+          layer: 2.2,
+        },
+        {
+          id: 'kb-brim-f',
+          verts: [[-wBrim, brimHingeY, 0.055], [wBrim, brimHingeY, 0.055], brimTip],
+          frontIsColored: true,
+          group: 'brim',
+          layer: 2.5,
+          active: true,
+        },
+        { id: 'kb-back', verts: [[-hw, midY, -0.04], [hw, midY, -0.04], [0, yb, -0.04]], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0.2 },
+      ];
+    }
+
+    if (stepMode === 5) {
+      const b2Ang = tVal * Math.PI * 0.97;
+      const cuffL = rotX([-wBrim, brimHingeY, 0.068], [0, midY, 0.068], [1, 0, 0], -b2Ang);
+      const cuffR = rotX([wBrim, brimHingeY, 0.068], [0, midY, 0.068], [1, 0, 0], -b2Ang);
+      const trimW = lerp(wBrim, hw, tVal);
+      const trimY = lerp(brimHingeY, midY, tVal);
+      return [
+        ...baseCrown,
+        {
+          id: 'kb-brim-f',
+          verts: [[-trimW, trimY, 0.055], [trimW, trimY, 0.055], [0, midY + 0.26 * d, 0.055]],
+          frontIsColored: false,
+          doubleSidedColor: 'white',
+          group: 'brim',
+          layer: 2.4,
+        },
+        {
+          id: 'kb-cuff',
+          verts: [[-hw, midY, 0.068], cuffL, cuffR, [hw, midY, 0.068]],
+          frontIsColored: false,
+          group: 'cuff',
+          layer: 2.8,
+          active: true,
+        },
+        { id: 'kb-back', verts: [[-hw, midY, -0.04], [hw, midY, -0.04], [0, yb, -0.04]], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0.2 },
+      ];
+    }
+
+    // stepMode === 6: Front headband & white brim finished; back flap folds rigidly up behind!
+    const backAng = tVal * Math.PI * 0.96;
+    const backTip = rotX([0, yb, -0.04], [0, midY, -0.04], [1, 0, 0], backAng);
+    const cuffTopY = midY + 0.12 * d;
+    return [
+      ...baseCrown,
+      {
+        id: 'kb-brim-f',
+        verts: [[-hw, midY, 0.055], [hw, midY, 0.055], [0, midY + 0.26 * d, 0.055]],
+        frontIsColored: false,
+        doubleSidedColor: 'white',
+        group: 'brim',
+        layer: 2.4,
+      },
+      {
+        id: 'kb-cuff',
+        verts: [[-hw, midY, 0.068], [hw, midY, 0.068], [wBrim, cuffTopY, 0.068], [-wBrim, cuffTopY, 0.068]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        group: 'cuff',
+        layer: 2.8,
+      },
+      {
+        id: 'kb-back',
+        verts: [[-hw, midY, -0.04], [hw, midY, -0.04], backTip],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        group: 'back-flap',
+        layer: 0.2,
+        active: true,
+      },
     ];
   };
 
   if (s === 3) {
     return {
-      faces: buildKabutoBody(e, 0, 0, 0),
+      faces: buildFlatKabuto(e, 3, e),
       creases: [
         { from: [-0.36 * d, midY + 0.14 * d, 0.06], to: [-0.04, yt - 0.08, 0.06], kind: 'valley' },
         { from: [0.36 * d, midY + 0.14 * d, 0.06], to: [0.04, yt - 0.08, 0.06], kind: 'valley' },
@@ -936,36 +1067,35 @@ export function buildKabutoScene(
 
   if (s === 4) {
     return {
-      faces: buildKabutoBody(1, e, 0, 0),
-      creases: [{ from: [-0.52 * d, midY, 0.08], to: [0.52 * d, midY, 0.08], kind: 'valley' }],
+      faces: buildFlatKabuto(1, 4, e),
+      creases: [{ from: [-wBrim - 0.04, brimHingeY, 0.08], to: [wBrim + 0.04, brimHingeY, 0.08], kind: 'valley' }],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([0, yb + 0.04, 0.1], [0, midY - 0.04, 0.48], [0, yt - 0.22, 0.1]),
-          arrowCurve: sampleQuadBezier([0.14, yb + 0.06, 0.14], [0.18, midY, 0.54], [0.14, yt - 0.2, 0.14]),
+          path: sampleQuadBezier([0, yb + 0.04, 0.1], [0, brimHingeY, 0.46], [0, midY + 0.24 * d, 0.1]),
+          arrowCurve: sampleQuadBezier([0.14, yb + 0.06, 0.14], [0.18, brimHingeY + 0.04, 0.52], [0.14, midY + 0.22 * d, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0, yb, 0], to: [0, yt - 0.22, 0] },
+      dragGuide: { from: [0, yb, 0], to: [0, midY + 0.24 * d, 0] },
       sortByLayer: true,
       defaultCamera: { yaw: -0.18, pitch: 0.26, zoom: 1.04 },
     };
   }
 
   if (s === 5) {
-    const cuffY = midY - 0.14 * d;
     return {
-      faces: buildKabutoBody(1, 1 + e, 0, 0),
-      creases: [{ from: [-0.52 * d, cuffY, 0.11], to: [0.52 * d, cuffY, 0.11], kind: 'valley' }],
+      faces: buildFlatKabuto(1, 5, e),
+      creases: [{ from: [-hw - 0.04, midY, 0.09], to: [hw + 0.04, midY, 0.09], kind: 'valley' }],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([0, cuffY - 0.06, 0.12], [0, cuffY + 0.08, 0.42], [0, midY + 0.06, 0.12]),
-          arrowCurve: sampleQuadBezier([0.14, cuffY - 0.04, 0.16], [0.18, cuffY + 0.1, 0.48], [0.14, midY + 0.06, 0.16]),
+          path: sampleQuadBezier([0, brimHingeY, 0.1], [0, midY, 0.38], [0, midY + 0.12 * d, 0.1]),
+          arrowCurve: sampleQuadBezier([0.14, brimHingeY + 0.02, 0.14], [0.18, midY + 0.02, 0.44], [0.14, midY + 0.12 * d, 0.14]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0, cuffY - 0.06, 0], to: [0, midY + 0.06, 0] },
+      dragGuide: { from: [0, brimHingeY, 0], to: [0, midY + 0.12 * d, 0] },
       sortByLayer: true,
       defaultCamera: { yaw: -0.2, pitch: 0.26, zoom: 1.06 },
     };
@@ -973,8 +1103,8 @@ export function buildKabutoScene(
 
   if (s === 6) {
     return {
-      faces: buildKabutoBody(1, 2, e, 0),
-      creases: [{ from: [-0.5 * d, midY, -0.06], to: [0.5 * d, midY, -0.06], kind: 'mountain' }],
+      faces: buildFlatKabuto(1, 6, e),
+      creases: [{ from: [-hw, midY, -0.06], to: [hw, midY, -0.06], kind: 'mountain' }],
       targets: [],
       arrows: [
         {
@@ -989,9 +1119,59 @@ export function buildKabutoScene(
     };
   }
 
-  // Step 7: Open 3D samurai helmet with clear outward pull arrows!
+  // Step 7: Watertight 4-sided hollow 3D samurai helmet dome with normal-offset layers!
+  const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.035 : 0;
+  const zFront = lerp(0.014, 0.28, e);
+  const zBack = lerp(-0.014, -0.28, e);
+  const Apex: Vec3 = [0, yt + bob, 0];
+  const L: Vec3 = [-hw, midY + bob, 0];
+  const R: Vec3 = [hw, midY + bob, 0];
+  const F: Vec3 = [0, midY + bob, zFront];
+  const Bk: Vec3 = [0, midY + bob, zBack];
+
+  const nFL = faceNormal([Apex, L, F]);
+  const nFR = faceNormal([Apex, F, R]);
+  const nBL = faceNormal([Apex, Bk, L]);
+  const nBR = faceNormal([Apex, R, Bk]);
+  const off = (p: Vec3, n: Vec3, dist: number): Vec3 => add(p, scale(n, dist));
+
+  const brimFrac = 0.52;
+  const cuffFrac = 0.24;
+  const FL_mid = lerp3(F, Apex, brimFrac);
+  const FL_cuffC = lerp3(F, Apex, cuffFrac);
+  const L_cuff = lerp3(L, Apex, cuffFrac);
+  const R_cuff = lerp3(R, Apex, cuffFrac);
+  const Bk_tip = lerp3(Bk, Apex, 0.56);
+
+  const hornOff = 0.018;
+  const brimOff = 0.026;
+  const cuffOff = 0.042;
+  const backInOff = -0.018;
+  const tipL: Vec3 = [-0.78 * d, yt + 0.34 * d + bob, zFront * 0.25 + 0.03];
+  const tipR: Vec3 = [0.78 * d, yt + 0.34 * d + bob, zFront * 0.25 + 0.03];
+
+  const helmetFaces: PaperFace[] = [
+    // Watertight 4-wall hollow dome (colored outside, warm white hollow interior seen from below)
+    { id: 'kb-crown-l', verts: [Apex, L, F], frontIsColored: true, group: 'crown', layer: 0, active: rawT < 0.99 },
+    { id: 'kb-crown-r', verts: [Apex, F, R], frontIsColored: true, group: 'crown', layer: 0, active: rawT < 0.99 },
+    { id: 'kb-crown-bl', verts: [Apex, Bk, L], frontIsColored: true, group: 'crown', layer: 0, active: rawT < 0.99 },
+    { id: 'kb-crown-br', verts: [Apex, R, Bk], frontIsColored: true, group: 'crown', layer: 0, active: rawT < 0.99 },
+    // Horns emerge cleanly from the top edge of the brim (zero intersection with brim or dome)
+    { id: 'kb-horn-l', verts: [off(FL_mid, nFL, hornOff), off(L, nFL, hornOff), tipL], frontIsColored: true, doubleSidedColor: 'colored', group: 'horn-l', layer: 0 },
+    { id: 'kb-horn-r', verts: [off(FL_mid, nFR, hornOff), tipR, off(R, nFR, hornOff)], frontIsColored: true, doubleSidedColor: 'colored', group: 'horn-r', layer: 0 },
+    // White folded-up triangular brim hugging outside the bent front V-ridge
+    { id: 'kb-brim-fl', verts: [off(L, nFL, brimOff), off(F, nFL, brimOff), off(FL_mid, nFL, brimOff)], frontIsColored: false, doubleSidedColor: 'white', group: 'brim', layer: 0 },
+    { id: 'kb-brim-fr', verts: [off(F, nFR, brimOff), off(R, nFR, brimOff), off(FL_mid, nFR, brimOff)], frontIsColored: false, doubleSidedColor: 'white', group: 'brim', layer: 0 },
+    // Colored bottom headband cuff hugging strictly outside the brim
+    { id: 'kb-cuff-l', verts: [off(L, nFL, cuffOff), off(F, nFL, cuffOff), off(FL_cuffC, nFL, cuffOff), off(L_cuff, nFL, cuffOff)], frontIsColored: true, doubleSidedColor: 'colored', group: 'cuff', layer: 0 },
+    { id: 'kb-cuff-r', verts: [off(F, nFR, cuffOff), off(R, nFR, cuffOff), off(R_cuff, nFR, cuffOff), off(FL_cuffC, nFR, cuffOff)], frontIsColored: true, doubleSidedColor: 'colored', group: 'cuff', layer: 0 },
+    // Back flap tucked cleanly inside the back dome
+    { id: 'kb-back-l', verts: [off(Bk, nBL, backInOff), off(L, nBL, backInOff), off(Bk_tip, nBL, backInOff)], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0 },
+    { id: 'kb-back-r', verts: [off(R, nBR, backInOff), off(Bk, nBR, backInOff), off(Bk_tip, nBR, backInOff)], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0 },
+  ];
+
   return {
-    faces: buildKabutoBody(1, 2, 1, e),
+    faces: helmetFaces,
     creases: [],
     targets: [],
     arrows:

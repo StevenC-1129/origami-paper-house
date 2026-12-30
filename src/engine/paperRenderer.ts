@@ -237,6 +237,226 @@ export function computeFaceSortKey(
   return avgZ + face.layer * 0.038 * worldZInCam;
 }
 
+type Pt2 = { x: number; y: number };
+
+export interface SortedFaceItem {
+  face: PaperFace;
+  camVerts: Vec3[];
+  screenVerts: Pt2[];
+  nCam: Vec3;
+  sortKey: number;
+}
+
+function polySignedArea2D(poly: Pt2[]): number {
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    area += p.x * q.y - q.x * p.y;
+  }
+  return area * 0.5;
+}
+
+function clipConvex2D(subject: Pt2[], clip: Pt2[]): Pt2[] {
+  const clipPoly = polySignedArea2D(clip) < 0 ? [...clip].reverse() : clip;
+  let output = subject;
+  for (let i = 0; i < clipPoly.length; i++) {
+    const A = clipPoly[i];
+    const B = clipPoly[(i + 1) % clipPoly.length];
+    const dx1 = B.x - A.x;
+    const dy1 = B.y - A.y;
+    const input = output;
+    output = [];
+    if (input.length === 0) break;
+    const crossAB = (P: Pt2) => dx1 * (P.y - A.y) - dy1 * (P.x - A.x);
+    const intersect = (S: Pt2, E: Pt2): Pt2 => {
+      const cS = crossAB(S);
+      const cE = crossAB(E);
+      const denom = cS - cE;
+      if (Math.abs(denom) < 1e-9) return S;
+      const t = cS / denom;
+      return { x: S.x + t * (E.x - S.x), y: S.y + t * (E.y - S.y) };
+    };
+    let S = input[input.length - 1];
+    let inS = crossAB(S) >= -1e-6;
+    for (const E of input) {
+      const inE = crossAB(E) >= -1e-6;
+      if (inE) {
+        if (!inS) output.push(intersect(S, E));
+        output.push(E);
+      } else if (inS) {
+        output.push(intersect(S, E));
+      }
+      S = E;
+      inS = inE;
+    }
+  }
+  return output;
+}
+
+function planeCamZAtPoint(
+  camVerts: Vec3[],
+  nCam: Vec3,
+  px: number,
+  py: number,
+  size: number,
+  camera: CameraState,
+  projection: 'perspective' | 'ortho',
+  orthoParams?: { cx0: number; cy0: number; scale: number; half: number }
+): number | null {
+  const v0 = camVerts[0];
+  if (projection === 'ortho' && orthoParams) {
+    if (Math.abs(nCam[2]) < 1e-5) return null;
+    const rx = (px - orthoParams.half) / orthoParams.scale + orthoParams.cx0;
+    const ry = -(py - orthoParams.half) / orthoParams.scale - orthoParams.cy0;
+    return v0[2] - (nCam[0] * (rx - v0[0]) + nCam[1] * (ry - v0[1])) / nCam[2];
+  }
+  const focal = 6.2;
+  const unit = size * 0.285 * camera.zoom;
+  const dir: Vec3 = [(px - size * 0.5) / unit, (size * 0.5 - py) / unit, -focal];
+  const denom = dot(nCam, dir);
+  if (Math.abs(denom) < 1e-5) return null;
+  const t = dot(nCam, [v0[0], v0[1], v0[2] - focal]) / denom;
+  if (t <= 0) return null;
+  return focal - t * focal;
+}
+
+export function sortFacesForCamera(
+  faces: PaperFace[],
+  camera: CameraState,
+  size: number,
+  sortByLayer = false,
+  projection: 'perspective' | 'ortho' = 'perspective',
+  orthoParams?: { cx0: number; cy0: number; scale: number; half: number }
+): SortedFaceItem[] {
+  const worldZInCam = rotateCamera([0, 0, 1], camera.yaw, camera.pitch)[2];
+  const layerSign = worldZInCam >= 0 ? 1 : -1;
+
+  const items = faces.map((face) => {
+    const camVerts: Vec3[] = face.verts.map((v) => rotateCamera(v, camera.yaw, camera.pitch));
+    const screenVerts: Pt2[] =
+      projection === 'ortho' && orthoParams
+        ? camVerts.map((r) => ({
+            x: orthoParams.half + (r[0] - orthoParams.cx0) * orthoParams.scale,
+            y: orthoParams.half + (-r[1] - orthoParams.cy0) * orthoParams.scale,
+          }))
+        : face.verts.map((v) => {
+            const p = projectPoint(v, camera, size);
+            return { x: p.x, y: p.y };
+          });
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const p of screenVerts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const nCam = faceNormal(camVerts);
+    const sortKey = computeFaceSortKey(face, camera, sortByLayer);
+    return {
+      face,
+      camVerts,
+      screenVerts,
+      nCam,
+      sortKey,
+      bbox: [minX, maxX, minY, maxY] as const,
+      areaAbs: Math.abs(polySignedArea2D(screenVerts)),
+    };
+  });
+
+  const n = items.length;
+  const adj: number[][] = Array.from({ length: n }, () => []);
+  const indeg = new Int32Array(n);
+  const coplanarTol = 0.008;
+
+  for (let i = 0; i < n; i++) {
+    const A = items[i];
+    if (A.areaAbs < 0.5 || A.screenVerts.length < 3) continue;
+    for (let j = i + 1; j < n; j++) {
+      const B = items[j];
+      if (B.areaAbs < 0.5 || B.screenVerts.length < 3) continue;
+      if (
+        A.bbox[1] <= B.bbox[0] + 0.5 ||
+        B.bbox[1] <= A.bbox[0] + 0.5 ||
+        A.bbox[3] <= B.bbox[2] + 0.5 ||
+        B.bbox[3] <= A.bbox[2] + 0.5
+      ) {
+        continue;
+      }
+      const inter = clipConvex2D(A.screenVerts, B.screenVerts);
+      if (inter.length < 3 || Math.abs(polySignedArea2D(inter)) < 1.0) continue;
+      let cx = 0;
+      let cy = 0;
+      for (const p of inter) {
+        cx += p.x;
+        cy += p.y;
+      }
+      cx /= inter.length;
+      cy /= inter.length;
+
+      const zA = planeCamZAtPoint(A.camVerts, A.nCam, cx, cy, size, camera, projection, orthoParams);
+      const zB = planeCamZAtPoint(B.camVerts, B.nCam, cx, cy, size, camera, projection, orthoParams);
+      if (zA === null || zB === null) continue;
+
+      const dz = zA - zB;
+      let aAfterB: boolean;
+      if (Math.abs(dz) > coplanarTol) {
+        aAfterB = dz > 0;
+      } else if (A.face.layer !== B.face.layer) {
+        aAfterB = (A.face.layer - B.face.layer) * layerSign > 0;
+      } else {
+        aAfterB = A.sortKey > B.sortKey;
+      }
+
+      if (aAfterB) {
+        adj[j].push(i);
+        indeg[i]++;
+      } else {
+        adj[i].push(j);
+        indeg[j]++;
+      }
+    }
+  }
+
+  const done = new Uint8Array(n);
+  const out: SortedFaceItem[] = [];
+  for (let step = 0; step < n; step++) {
+    let pick = -1;
+    let bestKey = Infinity;
+    for (let i = 0; i < n; i++) {
+      if (!done[i] && indeg[i] === 0 && items[i].sortKey < bestKey) {
+        bestKey = items[i].sortKey;
+        pick = i;
+      }
+    }
+    if (pick === -1) {
+      for (let i = 0; i < n; i++) {
+        if (!done[i] && items[i].sortKey < bestKey) {
+          bestKey = items[i].sortKey;
+          pick = i;
+        }
+      }
+    }
+    done[pick] = 1;
+    const chosen = items[pick];
+    out.push({
+      face: chosen.face,
+      camVerts: chosen.camVerts,
+      screenVerts: chosen.screenVerts,
+      nCam: chosen.nCam,
+      sortKey: chosen.sortKey,
+    });
+    for (const nxt of adj[pick]) {
+      indeg[nxt]--;
+    }
+  }
+
+  return out;
+}
+
 export function renderPaperScene(
   ctx: CanvasRenderingContext2D,
   scene: PaperScene,
@@ -272,25 +492,14 @@ export function renderPaperScene(
 
   const worldZInCam = rotateCamera([0, 0, 1], camera.yaw, camera.pitch)[2];
   const sortByLayer = Boolean(scene.sortByLayer);
-  const layerSign = worldZInCam >= 0 ? 1 : -1;
 
-  const projectedFaces = scene.faces.map((face: PaperFace) => {
-    const camVerts: Vec3[] = face.verts.map((v) => rotateCamera(v, camera.yaw, camera.pitch));
-    const screenVerts = face.verts.map((v) => projectPoint(v, camera, size));
-    const avgZ = camVerts.reduce((acc, v) => acc + v[2], 0) / camVerts.length;
-    const nCam = faceNormal(camVerts);
-    return {
-      face,
-      screenVerts,
-      avgZ,
-      sortKey: sortByLayer
-        ? face.layer * layerSign * 100 + avgZ
-        : avgZ + face.layer * 0.038 * worldZInCam,
-      nCam,
-    };
-  });
-
-  projectedFaces.sort((a, b) => a.sortKey - b.sortKey);
+  const projectedFaces = sortFacesForCamera(
+    scene.faces,
+    camera,
+    size,
+    sortByLayer,
+    'perspective'
+  );
 
   const hasActive = viewMode === 'guide' && scene.faces.some((f) => f.active);
 
@@ -586,16 +795,14 @@ export function renderStepDiagram2D(
   };
 
   const sortByLayer = Boolean(scene.sortByLayer);
-  const sortedFaces = scene.faces
-    .map((face) => {
-      const camVerts = face.verts.map((v) => rotateCamera(v, cam.yaw, cam.pitch));
-      return {
-        face,
-        nCam: faceNormal(camVerts),
-        sortKey: computeFaceSortKey(face, cam, sortByLayer),
-      };
-    })
-    .sort((a, b) => a.sortKey - b.sortKey);
+  const sortedFaces = sortFacesForCamera(
+    scene.faces,
+    cam,
+    size,
+    sortByLayer,
+    'ortho',
+    { cx0: cx, cy0: cy, scale, half }
+  );
 
   ctx.save();
   ctx.lineJoin = 'round';
