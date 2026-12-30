@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FileText, Image as ImageIcon, Layers, Search, Star, X } from 'lucide-react';
+import { Layers, Search, Star, X } from 'lucide-react';
 import {
   DIFFICULTY_META,
   DifficultyTier,
@@ -55,6 +55,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [filter, setFilter] = useState<FilterId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const copy = HOME_COPY;
+  const lastModel = lastSelectedModelId ? ORIGAMI_MODELS[lastSelectedModelId] : null;
 
   const visibleModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -99,32 +100,41 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {/* 1. Hero Bento Card (#FFF8EC + dashed #DD9A74 + translucent honey washi tape) */}
           <section className="washi-hero-card p-[14px] sm:p-5 flex items-center gap-3 sm:gap-5">
             <span className="washi-tape" aria-hidden="true" />
-            <img
-              src="/icons/hero_fox_step.svg"
-              alt="和紙小狐狸步驟插圖"
-              width={100}
-              height={100}
-              className="w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-[20px] shrink-0 object-contain shadow-[0_4px_10px_rgba(120,82,48,0.12)]"
-            />
+            {lastModel ? (
+              <OrigamiThumb
+                modelId={lastModel.id}
+                className="w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-[20px] shrink-0 object-contain shadow-[0_4px_10px_rgba(120,82,48,0.12)]"
+              />
+            ) : (
+              <img
+                src="/icons/hero_fox_step.svg"
+                alt="和紙小狐狸步驟插圖"
+                width={100}
+                height={100}
+                className="w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-[20px] shrink-0 object-contain shadow-[0_4px_10px_rgba(120,82,48,0.12)]"
+              />
+            )}
             <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 sm:gap-2">
-              <span className="washi-prep-pill">{copy.heroPaper}</span>
+              <span className="washi-prep-pill">
+                {lastModel ? lastModel.prepPill : copy.heroPaper}
+              </span>
               <h1 className="hero-title font-black text-[#3B281E] m-0">
-                {copy.heroTitle}
+                {lastModel ? `繼續摺：${lastModel.name}` : copy.heroTitle}
               </h1>
               <p className="text-[11.5px] sm:text-[13px] font-bold text-[#7C5E4B] leading-snug m-0">
-                {copy.heroSub}
+                {lastModel ? lastModel.subtitle : copy.heroSub}
               </p>
               <button
                 type="button"
-                onClick={() => onStartModel('fox')}
+                onClick={() => onStartModel(lastModel ? lastModel.id : 'fox')}
                 className="washi-cta w-full sm:w-auto sm:min-w-[200px] text-[13.5px] sm:text-[15px] mt-0.5"
               >
-                {copy.heroCta}
+                {lastModel ? `繼續摺（${lastModel.totalSteps} 步）›` : copy.heroCta}
               </button>
             </div>
           </section>
 
-          {/* 2. 主題作品庫 (Search + Filter chips + 50-model grid ordered Easy -> Hard -> Modular) */}
+          {/* 2. 主題作品庫 (Search + Filter chips + model grid ordered Easy -> Hard -> Modular) */}
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <h2 className="text-[11.5px] sm:text-xs font-black tracking-[0.03em] text-[#7C5E4B] m-0">
@@ -266,7 +276,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         >
                           {meta.shortLabel}
                         </span>
-                        {isA4OrSquare && (
+                        {(isA4OrSquare || isRectA4) && (
                           <span
                             className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight whitespace-nowrap ${
                               isSelected
@@ -274,18 +284,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                 : 'bg-[#FBF0DD] text-[#7C3F21] border-[#DFB775]'
                             }`}
                           >
-                            A4 / 色紙
-                          </span>
-                        )}
-                        {isRectA4 && (
-                          <span
-                            className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight whitespace-nowrap ${
-                              isSelected
-                                ? 'bg-[#FFF8EC]/20 text-white border-[#FFF8EC]/45'
-                                : 'bg-[#FBF0DD] text-[#7C3F21] border-[#DFB775]'
-                            }`}
-                          >
-                            長方形／A4
+                            A4 紙
                           </span>
                         )}
                         {isMulti && (
@@ -326,47 +325,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             )}
           </section>
 
-          {/* 3. 摺紙小工具 */}
-          <section className="flex flex-col gap-1.5 sm:gap-2">
-            <h2 className="text-[11.5px] sm:text-xs font-black tracking-[0.03em] text-[#7C5E4B] px-0.5 m-0">
-              摺紙小工具
-            </h2>
-            <div className="grid grid-cols-2 gap-[10px] sm:gap-3.5">
-              <button
-                type="button"
-                onClick={() => onNavigateTab('classroom')}
-                className="washi-card washi-card--dogear p-[14px] pr-6 sm:p-4 sm:pr-6 text-left flex flex-col justify-between gap-2 min-h-[92px] sm:min-h-[104px] cursor-pointer hover:bg-[#FFF8EC] active:translate-y-0.5 transition-colors"
-              >
-                <FileText className="w-[21px] h-[21px] text-[#4F759B]" strokeWidth={2.2} />
-                <div>
-                  <div className="font-black text-[14px] sm:text-[15px] text-[#3B281E] leading-tight">
-                    折法小教室
-                  </div>
-                  <div className="text-[11px] sm:text-xs font-bold text-[#7C5E4B] mt-0.5 leading-snug">
-                    山折・谷折・翻面示範
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigateTab('gallery')}
-                className="washi-card washi-card--dogear p-[14px] pr-6 sm:p-4 sm:pr-6 text-left flex flex-col justify-between gap-2 min-h-[92px] sm:min-h-[104px] cursor-pointer hover:bg-[#FFF8EC] active:translate-y-0.5 transition-colors"
-              >
-                <ImageIcon className="w-[21px] h-[21px] text-[#4F759B]" strokeWidth={2.2} />
-                <div>
-                  <div className="font-black text-[14px] sm:text-[15px] text-[#3B281E] leading-tight">
-                    我的作品櫃
-                  </div>
-                  <div className="text-[11px] sm:text-xs font-bold text-[#7C5E4B] mt-0.5 leading-snug">
-                    拍下作品集滿星星貼紙
-                  </div>
-                </div>
-              </button>
-            </div>
-
-            <div className="washi-tip-bar mt-0.5">{copy.tipBar}</div>
-          </section>
+          {/* 3. 安心小提醒（底部常駐導覽已提供「折法教室」與「作品櫃」，不重複擺放入口卡） */}
+          <div className="washi-tip-bar mt-0.5">{copy.tipBar}</div>
         </div>
       </main>
 

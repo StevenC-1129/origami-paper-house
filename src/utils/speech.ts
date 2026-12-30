@@ -13,7 +13,7 @@ export interface VoiceLike {
 }
 
 let activeTimer: number | null = null;
-let activeOnEnd: (() => void) | null = null;
+let activeOnEnd: ((keepDuck?: boolean) => void) | null = null;
 let activeVoiceWaitCleanup: (() => void) | null = null;
 let duckHandler: ((active: boolean) => void) | null = null;
 let duckActive = false;
@@ -148,7 +148,7 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   }
 }
 
-export function stopSpeech(): void {
+function stopSpeechInternal(keepDuck = false): void {
   clearVoiceWait();
   clearSafetyTimer();
   const endCb = activeOnEnd;
@@ -161,8 +161,14 @@ export function stopSpeech(): void {
   } catch {
     // Gracefully ignore restricted Web Speech implementations
   }
-  notifyDuck(false);
-  endCb?.();
+  if (!keepDuck) {
+    notifyDuck(false);
+  }
+  endCb?.(keepDuck);
+}
+
+export function stopSpeech(): void {
+  stopSpeechInternal(false);
 }
 
 /**
@@ -180,13 +186,13 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
     return;
   }
 
-  stopSpeech();
+  stopSpeechInternal(true);
   notifyDuck(true);
   opts.onStart?.();
 
   const fallbackMs = Math.max(3000, clean.length * 360);
   let finished = false;
-  const finish = () => {
+  const finish = (skipDuck = false) => {
     if (finished) return;
     finished = true;
     clearVoiceWait();
@@ -194,12 +200,14 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
       activeOnEnd = null;
     }
     clearSafetyTimer();
-    notifyDuck(false);
+    if (!skipDuck) {
+      notifyDuck(false);
+    }
     opts.onEnd?.();
   };
 
   activeOnEnd = finish;
-  activeTimer = window.setTimeout(finish, fallbackMs);
+  activeTimer = window.setTimeout(() => finish(false), fallbackMs);
 
   const emitSpeech = (voices: SpeechSynthesisVoice[]) => {
     if (finished) return;
@@ -208,14 +216,15 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
       utterance.lang = 'zh-TW';
       utterance.rate = opts.rate ?? 0.96;
       utterance.pitch = 1.06;
+      utterance.volume = 1.0;
 
       const twFemaleVoice = pickTaiwanFemaleVoice(voices);
       if (twFemaleVoice) {
         utterance.voice = twFemaleVoice;
       }
 
-      utterance.onend = finish;
-      utterance.onerror = finish;
+      utterance.onend = () => finish(false);
+      utterance.onerror = () => finish(false);
       window.speechSynthesis.speak(utterance);
     } catch {
       // Keep silent and let fallback timer reset UI cleanly

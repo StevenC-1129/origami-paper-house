@@ -46,8 +46,8 @@ const tulipDef: ModelDef = {
   category: 'nature',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '簡單五步盛開的三瓣鬱金香花朵',
   coloredUp: false,
   diamond: true,
@@ -107,8 +107,8 @@ const icecreamDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・有色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝上',
   subtitle: '雙色反轉！彩色冰淇淋球＋奶油脆餅甜筒',
   coloredUp: true,
   diamond: true,
@@ -176,8 +176,8 @@ const mushroomDef: ModelDef = {
   category: 'nature',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '彩色大傘蓋＋雪白圓香菇柄超療癒',
   coloredUp: false,
   diamond: false,
@@ -244,8 +244,8 @@ const bookmarkDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '套在書頁角落的實用小書籤！',
   coloredUp: false,
   diamond: true,
@@ -310,8 +310,8 @@ const envelopeDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '寫一句謝謝塞進去，摺成彩色小信封',
   coloredUp: false,
   diamond: true,
@@ -375,8 +375,8 @@ const crownDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '三個金色尖角加上對比色頭帶的華麗小皇冠',
   coloredUp: false,
   diamond: true,
@@ -443,8 +443,8 @@ const ghostDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '翻面變白白圓圓、尾巴歪歪的俏皮小幽靈',
   coloredUp: false,
   diamond: true,
@@ -509,8 +509,8 @@ const yachtDef: ModelDef = {
   category: 'vehicle',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '一高一矮雙風帆加上白色船身！',
   coloredUp: false,
   diamond: true,
@@ -570,8 +570,8 @@ const fanDef: ModelDef = {
   category: 'life',
   paperFormat: 'rect-a4',
   sheetCount: 1,
-  sheetSummary: '1張長方形／A4',
-  prepPill: '紙材：1 張長方形／A4 色紙・白色面朝上',
+  sheetSummary: '1張 A4 紙',
+  prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・白色面朝上',
   subtitle: '山谷交替手風琴摺，打開扇出涼涼微風',
   coloredUp: false,
   diamond: false,
@@ -634,8 +634,8 @@ const houseDef: ModelDef = {
   category: 'vehicle',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '門扉折＋雙屋頂壓折的可愛三角屋頂房子',
   coloredUp: false,
   diamond: false,
@@ -693,8 +693,8 @@ const pianoDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '門扉折＋打開黑白琴鍵與立體側腳站立演奏',
   coloredUp: false,
   diamond: false,
@@ -754,8 +754,8 @@ const rocketDef: ModelDef = {
   category: 'vehicle',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '尖錐鼻頭＋修長箭身＋雙側尾翼一起升空',
   coloredUp: false,
   diamond: false,
@@ -833,8 +833,8 @@ const tshirtDef: ModelDef = {
   category: 'life',
   paperFormat: 'rect-a4',
   sheetCount: 1,
-  sheetSummary: '1張長方形／A4',
-  prepPill: '紙材：1 張長方形／A4 色紙・白色面朝上',
+  sheetSummary: '1張 A4 紙',
+  prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・白色面朝上',
   subtitle: '帥氣翻領＋小短袖，可以當父親節卡片！',
   coloredUp: false,
   diamond: false,
@@ -913,8 +913,8 @@ const dressDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '腰線收窄＋傘狀澎裙，超可愛手作小禮服',
   coloredUp: false,
   diamond: false,
@@ -989,8 +989,8 @@ const christmasTreeDef: ModelDef = {
   category: 'nature',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '層層松葉＋頂端金星裝飾的節慶小樹',
   coloredUp: false,
   diamond: true,
@@ -1067,8 +1067,8 @@ const fortuneTellerDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '雙層座墊折！套在手指上開合玩問答遊戲',
   coloredUp: false,
   diamond: false,
@@ -1139,8 +1139,8 @@ const masuBoxDef: ModelDef = {
   category: 'life',
   paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張色紙',
-  prepPill: '紙材：1 張正方形色紙・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '不用膠水！穩固又漂亮的經典枡形和紙盒',
   coloredUp: false,
   diamond: false,
@@ -1207,6 +1207,481 @@ const masuBoxDef: ModelDef = {
   ],
 };
 
+// 18. 甜美小草莓 (strawberry, easy, nature, 6 steps)
+const strawberryDef: ModelDef = {
+  id: 'strawberry',
+  name: '甜美小草莓',
+  shortName: '小草莓',
+  difficulty: 'easy',
+  category: 'nature',
+  paperFormat: 'square',
+  sheetCount: 1,
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝上',
+  subtitle: '摺出紅通通尖果身，點綴青苔綠蒂冠與蜂蜜黃籽點！',
+  coloredUp: true,
+  diamond: true,
+  thumbHex: '#C4532E',
+  thumbCamera: { yaw: 0, pitch: 0.08, zoom: 1 },
+  stages: [
+    {
+      id: 'straw-main',
+      title: '甜美小草莓（6 步）',
+      shortTitle: '小草莓',
+      summary: '有色面朝上收圓肩膀與果尖，做出飽滿可愛的小草莓',
+      holdPill: '雙手輕扶果身兩旁，對稱收邊最可愛',
+      steps: [
+        sCopy('1 十字', '預折', '上下左右對角壓出十字線後打開', '先讓上下尖角、左右尖角輕碰壓平後打開，找到草莓中心線。', '先壓出十字參考折痕', '展開就能看清中線位置', '垂直中線可以幫兩側肩膀收得一樣圓潤對稱喔！', {
+          type: 'sequence',
+          first: { type: 'fold', p1: [-1.1, 0], p2: [1.1, 0], side: 'right', kind: 'valley', unfold: true },
+          second: { type: 'fold', p1: [0, -1.1], p2: [0, 1.1], side: 'left', kind: 'valley', unfold: true },
+        }),
+        sCopy('2 尖底', '山折', '下方尖角往後輕收一點點', '把最下面的尖端往背後折進一小段，讓草莓底尖圓潤不刺手。', '保留鮮亮深陶草莓紅', '輕折一點點就很有弧度', '把尖端往背後藏起來，正面果身就會呈現飽滿可愛的圓尖。', {
+          type: 'fold',
+          p1: [-0.9, -0.78],
+          p2: [0.9, -0.78],
+          movePt: [0, -0.98],
+          kind: 'mountain',
+        }),
+        sCopy('3 折蒂', '谷折', '上方尖角往下折出小蒂冠基底', '把最上方尖角往下折至高處，留出三角形白底襯出綠蒂冠。', '頂端出現俐落水平帽沿', '不要折太大，果身更飽滿', '待會兒在這道水平上緣點綴三片青苔綠葉，就是栩栩如生的小草莓！', {
+          type: 'fold',
+          p1: [-0.9, 0.56],
+          p2: [0.9, 0.56],
+          movePt: [0, 0.95],
+          kind: 'valley',
+        }),
+        sCopy('4 側肩', '山折', '左右兩尖往後收進變身倒三角', '把左右兩側外角往背後山折進來，收出草莓豐盈的兩側曲線。', '果身越來越像小草莓啦', '左右兩邊折量保持一致', '收進兩側寬度後，草莓上寬下尖的甜美比例立刻呈現！', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.56, -0.8], p2: [-0.56, 0.8], movePt: [-0.95, 0], kind: 'mountain' },
+            { p1: [0.56, -0.8], p2: [0.56, 0.8], movePt: [0.95, 0], kind: 'mountain' },
+          ],
+        }),
+        sCopy('5 圓肩', '山折', '左上與右上肩膀再往後修圓', '把上方左右兩角輕輕往背後折小角，草莓肩膀變得澎澎圓滾滾。', '兩側肩線柔和又甜美', '最後一步馬上加上綠蒂', '柔和的圓肩讓草莓更有手作溫度與立體圓潤感！', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.56, 0.34], p2: [-0.24, 0.56], movePt: [-0.52, 0.52], kind: 'mountain' },
+            { p1: [0.24, 0.56], p2: [0.56, 0.34], movePt: [0.52, 0.52], kind: 'mountain' },
+          ],
+        }),
+        sCopy('6 完成', '完成', '甜美小草莓完成囉！', '戴上三片青苔綠葉冠與蜂蜜黃小籽點，看起來香甜可口！', '深陶紅配青苔綠好亮眼', '可以當可愛水果書籤裝飾', '恭喜完成甜美小草莓！多摺幾顆排在一起就像滿滿一籃水果派對。', {
+          type: 'pose3d',
+          idleMotion: 'sway',
+          decorations: ({ e, bob }): SceneDecoration[] => {
+            if (e <= 0.12) return [];
+            const k = Math.min(1, e * 1.4);
+            const by = bob * 0.035;
+            return [
+              // 3 moss-green calyx leaf polygons (#669472) crowning the top edge
+              {
+                kind: 'poly',
+                verts: [
+                  [0, 0.58 + by, 0.068],
+                  [-0.44 * k, 0.62 + by, 0.068],
+                  [-0.14 * k, 0.38 + by, 0.068],
+                ],
+                fill: '#669472',
+                layer: 8,
+              },
+              {
+                kind: 'poly',
+                verts: [
+                  [0, 0.64 + by, 0.072],
+                  [-0.18 * k, 0.38 + by, 0.072],
+                  [0.18 * k, 0.38 + by, 0.072],
+                ],
+                fill: '#669472',
+                layer: 9,
+              },
+              {
+                kind: 'poly',
+                verts: [
+                  [0, 0.58 + by, 0.068],
+                  [0.14 * k, 0.38 + by, 0.068],
+                  [0.44 * k, 0.62 + by, 0.068],
+                ],
+                fill: '#669472',
+                layer: 8,
+              },
+              // 7 honey-gold strawberry seed dots (#F2B84B), kept clear of the top white V-notch
+              { kind: 'dot', center: [-0.30, 0.14 + by, 0.068], radius: 0.036 * k, fill: '#F2B84B', layer: 8 },
+              { kind: 'dot', center: [0.30, 0.14 + by, 0.068], radius: 0.036 * k, fill: '#F2B84B', layer: 8 },
+              { kind: 'dot', center: [-0.24, -0.14 + by, 0.068], radius: 0.036 * k, fill: '#F2B84B', layer: 8 },
+              { kind: 'dot', center: [0, -0.12 + by, 0.068], radius: 0.036 * k, fill: '#F2B84B', layer: 8 },
+              { kind: 'dot', center: [0.24, -0.14 + by, 0.068], radius: 0.036 * k, fill: '#F2B84B', layer: 8 },
+              { kind: 'dot', center: [0, -0.38 + by, 0.068], radius: 0.036 * k, fill: '#F2B84B', layer: 8 },
+              { kind: 'dot', center: [0, -0.60 + by, 0.068], radius: 0.032 * k, fill: '#F2B84B', layer: 8 },
+            ];
+          },
+        }),
+      ],
+    },
+  ],
+};
+
+// 19. 嘟嘟小汽車 (car, easy, vehicle, 6 steps)
+const carDef: ModelDef = {
+  id: 'car',
+  name: '嘟嘟小汽車',
+  shortName: '小汽車',
+  difficulty: 'easy',
+  category: 'vehicle',
+  paperFormat: 'square',
+  sheetCount: 1,
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
+  subtitle: '首款陸上交通工具！摺出車頂、車頭與圓滾滾車輪',
+  coloredUp: false,
+  diamond: false,
+  thumbHex: '#E8A838',
+  thumbCamera: { yaw: 0, pitch: 0.05, zoom: 1 },
+  stages: [
+    {
+      id: 'car-main',
+      title: '嘟嘟小汽車（6 步）',
+      shortTitle: '小汽車',
+      summary: '對摺車身、留出奶油白底邊並折出擋風玻璃斜線',
+      holdPill: '雙手輕壓車頂，車輪穩穩向前出發',
+      steps: [
+        sCopy('1 對摺', '谷折', '底邊往上對摺成長方形車身', '把下面那一邊往上對齊最上緣壓平，露出亮眼的車身顏色。', '彩色面翻上來當車身', '邊緣對齊車身才平直', '雙層對摺後的紙身更加厚實，小汽車擺起來更挺拔！', {
+          type: 'fold',
+          p1: [-1.1, 0],
+          p2: [1.1, 0],
+          movePt: [0, -0.5],
+          kind: 'valley',
+        }),
+        sCopy('2 車底', '谷折', '底邊往上小摺一條奶油白邊', '沿著下方長邊往上輕折一小條，形成可愛的雙色保險桿底邊。', '露出一條奶油白車底飾條', '折窄窄一條比例剛剛好', '雙面色紙的自然翻色，讓小汽車免畫線就帶有經典底飾條。', {
+          type: 'fold',
+          p1: [-1.1, 0.14],
+          p2: [1.1, 0.14],
+          movePt: [0, 0.05],
+          kind: 'valley',
+        }),
+        sCopy('3 中線', '預折', '左右輕對摺壓出垂直參考線', '將左右邊輕碰一下再打開，記住車身正中央位置方便抓比例。', '標出前後車窗對稱線', '壓出淡淡摺痕就可以', '有這條參考線，等一下斜折擋風玻璃時就更容易抓角度囉。', {
+          type: 'fold',
+          p1: [0, -0.1],
+          p2: [0, 1.1],
+          side: 'left',
+          kind: 'valley',
+          unfold: true,
+        }),
+        sCopy('4 車頭', '山折', '左上斜折車頭、右上微折車尾', '左上角往背後斜折出擋風玻璃，右上角也往後小折收出車尾弧線。', '嘟嘟車頂與車頭出現囉', '前面斜一點、後面短一點', '一長一短兩道斜折，立刻讓長方形變身充滿朝氣的可愛轎車。', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.96, 0.48], p2: [-0.36, 0.96], movePt: [-0.9, 0.9], kind: 'mountain' },
+            { p1: [0.54, 0.96], p2: [0.96, 0.62], movePt: [0.9, 0.9], kind: 'mountain' },
+          ],
+        }),
+        sCopy('5 車輪', '山折', '左右下角往後微折出圓潤輪拱', '把車頭與車尾最下面兩個小尖角往背後折收，輪廓圓滾滾的。', '保險桿圓潤不刮手', '下一步裝上霧藍車窗雙輪', '收起下方尖角讓整體造型更俐落，宛如繪本裡的小黃計程車！', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.96, 0.3], p2: [-0.78, 0.14], movePt: [-0.92, 0.18], kind: 'mountain' },
+            { p1: [0.78, 0.14], p2: [0.96, 0.3], movePt: [0.92, 0.18], kind: 'mountain' },
+          ],
+        }),
+        sCopy('6 完成', '完成', '嘟嘟小汽車準備出發囉！', '裝上兩扇霧藍車窗與深胡桃圓滾車輪，陪你展開想像小旅行！', '蜂蜜黃配霧藍車窗超經典', '首款陸上交通工具完成', '太棒了！再摺一排不同顏色的汽車，就能在書桌上排成可愛車隊。', {
+          type: 'pose3d',
+          idleMotion: 'bob',
+          decorations: ({ e, bob }): SceneDecoration[] => {
+            if (e <= 0.12) return [];
+            const k = Math.min(1, e * 1.4);
+            const by = bob * 0.03;
+            return [
+              // Front sloped slate-blue window (#4F759B)
+              {
+                kind: 'poly',
+                verts: [
+                  [-0.64 * k, 0.56 + by, 0.068],
+                  [-0.08 * k, 0.56 + by, 0.068],
+                  [-0.08 * k, 0.84 + by, 0.068],
+                  [-0.36 * k, 0.84 + by, 0.068],
+                ],
+                fill: '#4F759B',
+                layer: 8,
+              },
+              // Rear slate-blue window (#4F759B)
+              {
+                kind: 'poly',
+                verts: [
+                  [0.06 * k, 0.56 + by, 0.068],
+                  [0.64 * k, 0.56 + by, 0.068],
+                  [0.5 * k, 0.84 + by, 0.068],
+                  [0.06 * k, 0.84 + by, 0.068],
+                ],
+                fill: '#4F759B',
+                layer: 8,
+              },
+              // Tires (#3B281E) with cream hubcaps (#FBF0DD)
+              { kind: 'dot', center: [-0.52, 0.16 + by, 0.072], radius: 0.15 * k, fill: '#3B281E', layer: 9 },
+              { kind: 'dot', center: [0.52, 0.16 + by, 0.072], radius: 0.15 * k, fill: '#3B281E', layer: 9 },
+              { kind: 'dot', center: [-0.52, 0.16 + by, 0.08], radius: 0.068 * k, fill: '#FBF0DD', layer: 10 },
+              { kind: 'dot', center: [0.52, 0.16 + by, 0.08], radius: 0.068 * k, fill: '#FBF0DD', layer: 10 },
+            ];
+          },
+        }),
+      ],
+    },
+  ],
+};
+
+// 20. 靜謐小蓮花 (lotus, medium, nature, 7 steps)
+const lotusDef: ModelDef = {
+  id: 'lotus',
+  name: '靜謐小蓮花',
+  shortName: '小蓮花',
+  difficulty: 'medium',
+  category: 'nature',
+  paperFormat: 'square',
+  sheetCount: 1,
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
+  subtitle: '經典座布團基本型變化，層層外翻綻放立體蓮花瓣！',
+  coloredUp: false,
+  diamond: false,
+  thumbHex: '#EC7FA9',
+  thumbCamera: { yaw: 0.28, pitch: 0.62, zoom: 1 },
+  stages: [
+    {
+      id: 'lotus-main',
+      title: '靜謐小蓮花（7 步）',
+      shortTitle: '小蓮花',
+      summary: '兩層座墊折打底，翻轉花瓣露出柔和粉白層次與金黃花心',
+      holdPill: '四角依序往正中央輕壓，花瓣才會整齊綻放',
+      steps: [
+        sCopy('1 十字', '預折', '上下左右各對摺一次後打開', '先壓出水平與垂直十字參考線再展開，找到正中央花心點。', '找到正中央花心交點', '十字壓得清楚四角好對齊', '座布團基本型的關鍵就是四個角落都精準碰在同一點！', {
+          type: 'sequence',
+          first: { type: 'fold', p1: [-1.1, 0], p2: [1.1, 0], side: 'right', kind: 'valley', unfold: true },
+          second: { type: 'fold', p1: [0, -1.1], p2: [0, 1.1], side: 'left', kind: 'valley', unfold: true },
+        }),
+        sCopy('2 座墊一', '谷折', '四個角落全部折向十字中心', '把四個角同時對準中央交會點壓平，形成彩色菱形小座墊。', '第 1 層粉色花瓣收好', '四邊緊密靠近不重疊', '四個角都折進來後，就能看到整齊對稱的櫻花粉外瓣面！', {
+          type: 'multi',
+          folds: [
+            { p1: [-1.0, 0.0], p2: [0.0, 1.0], movePt: [-0.9, 0.9], kind: 'valley' },
+            { p1: [0.0, 1.0], p2: [1.0, 0.0], movePt: [0.9, 0.9], kind: 'valley' },
+            { p1: [1.0, 0.0], p2: [0.0, -1.0], movePt: [0.9, -0.9], kind: 'valley' },
+            { p1: [0.0, -1.0], p2: [-1.0, 0.0], movePt: [-0.9, -0.9], kind: 'valley' },
+          ],
+        }),
+        sCopy('3 翻面', '翻面', '翻到平整的背面準備再折一層', '像翻書一樣把小座墊翻過來，露出乾淨的奶油白底面。', '背面平平的方便繼續摺', '待會兒折出更細緻的內瓣', '翻面再做一次座墊折，會讓花朵擁有兩層厚實的立體層次。', {
+          type: 'flip',
+          axis: 'y',
+        }),
+        sCopy('4 座墊二', '谷折', '再將四個新角落折回中心點', '把現在左右上下四個角再次對準中央點折齊，變成小巧正方形。', '出現雙層粉白花托結構', '壓實折線等一下更好綻放', '雙層座布團讓蓮花能穩穩坐在桌面上，花瓣不易攤塌！', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.5, -1.0], p2: [-0.5, 1.0], movePt: [-0.85, 0], kind: 'valley' },
+            { p1: [0.5, -1.0], p2: [0.5, 1.0], movePt: [0.85, 0], kind: 'valley' },
+            { p1: [-1.0, 0.5], p2: [1.0, 0.5], movePt: [0, 0.85], kind: 'valley' },
+            { p1: [-1.0, -0.5], p2: [1.0, -0.5], movePt: [0, -0.85], kind: 'valley' },
+          ],
+        }),
+        sCopy('5 內瓣', '立體折', '四個小角輕輕往內微折立起內瓣', '將四周四個尖角順著中線斜折微翹起，做出層層疊疊的花瓣弧度。', '花苞輪廓層次越來越美', '輕柔上翹保留蓬鬆立體感', '微微上翹的立體摺痕，讓蓮花從平面自然過渡成優雅綻放花杯。', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.5, 0.2], p2: [-0.2, 0.5], movePt: [-0.42, 0.42], kind: 'valley', angleDeg: 145 },
+            { p1: [0.2, 0.5], p2: [0.5, 0.2], movePt: [0.42, 0.42], kind: 'valley', angleDeg: 145 },
+            { p1: [0.5, -0.2], p2: [0.2, -0.5], movePt: [0.42, -0.42], kind: 'valley', angleDeg: 145 },
+            { p1: [-0.2, -0.5], p2: [-0.5, -0.2], movePt: [-0.42, -0.42], kind: 'valley', angleDeg: 145 },
+          ],
+        }),
+        sCopy('6 外瓣', '立體折', '微微轉動角度撐起立體花瓣', '輕輕把四周花瓣邊緣往上捧起，從斜上方欣賞盛開的立體蓮花！', '粉嫩花瓣一層層立起來', '動作溫柔保持圓弧美感', '旋轉 3D 舞台看看立體角度，每一片花瓣都像在微風中綻放。', {
+          type: 'pose3d',
+          scale: 1.32,
+          camera: { yaw: 0.28, pitch: 0.62, zoom: 1.0 },
+        }),
+        sCopy('7 完成', '完成', '靜謐小蓮花盛開啦！', '中央點綴溫暖蜂蜜黃花芯，擺在窗台或書桌角落好療癒。', '粉白花瓣襯出金黃花芯', '送一朵寧靜好心情給家人', '恭喜完成經典座布團變化作品！不同和紙色彩都能摺出優雅韻味。', {
+          type: 'pose3d',
+          scale: 1.32,
+          idleMotion: 'sway',
+          camera: { yaw: 0.28, pitch: 0.62, zoom: 1.0 },
+          decorations: ({ e, bob }): SceneDecoration[] => {
+            if (e <= 0.12) return [];
+            const k = Math.min(1, e * 1.4);
+            const r = 0.18 * k;
+            const by = bob * 0.02;
+            return [
+              // Layered honey-gold lotus stamen poly + surrounding dot petals (#F2B84B)
+              {
+                kind: 'poly',
+                verts: [
+                  [0, r + by, 0.08],
+                  [-r * 0.72, r * 0.72 + by, 0.08],
+                  [-r, by, 0.08],
+                  [-r * 0.72, -r * 0.72 + by, 0.08],
+                  [0, -r + by, 0.08],
+                  [r * 0.72, -r * 0.72 + by, 0.08],
+                  [r, by, 0.08],
+                  [r * 0.72, r * 0.72 + by, 0.08],
+                ],
+                fill: '#F2B84B',
+                layer: 8,
+              },
+              { kind: 'dot', center: [0, by, 0.09], radius: 0.085 * k, fill: '#FFF8EC', layer: 9 },
+              { kind: 'dot', center: [0, by, 0.095], radius: 0.048 * k, fill: '#E8A838', layer: 10 },
+            ];
+          },
+        }),
+      ],
+    },
+  ],
+};
+
+// 21. 和紙小提燈 (lantern, hard, life, 8 steps)
+const lanternDef: ModelDef = {
+  id: 'lantern',
+  name: '和紙小提燈',
+  shortName: '小提燈',
+  difficulty: 'hard',
+  category: 'life',
+  paperFormat: 'square',
+  sheetCount: 1,
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝上',
+  subtitle: '經典多層座墊折搭配立體燈身與流蘇提把，暖融融超應景！',
+  coloredUp: true,
+  diamond: false,
+  thumbHex: '#E06D43',
+  thumbCamera: { yaw: 0.34, pitch: 0.18, zoom: 1 },
+  stages: [
+    {
+      id: 'lantern-main',
+      title: '和紙小提燈（8 步）',
+      shortTitle: '小提燈',
+      summary: '壓出米字摺痕收攏成暖橘燈身，加上墨褐燈框與暖黃光帶',
+      holdPill: '米字折線壓清楚，每一步折起來更俐落',
+      steps: [
+        sCopy('1 對角', '預折', '兩條對角線各對摺一次後打開', '把對面角落分別輕碰壓平後打開，紙上出現清楚大 X 線。', '先壓出兩條對角基準線', '角落對齊折痕更筆直', '對角線能幫你定位正中央，讓整盞小提燈端正漂亮！', {
+          type: 'sequence',
+          first: { type: 'fold', p1: [-1.1, -1.1], p2: [1.1, 1.1], side: 'left', kind: 'valley', unfold: true },
+          second: { type: 'fold', p1: [-1.1, 1.1], p2: [1.1, -1.1], side: 'right', kind: 'valley', unfold: true },
+        }),
+        sCopy('2 十字', '預折', '上下左右對摺壓出十字線後打開', '將上下邊與左右邊各自對齊壓折再展開，完成漂亮米字格。', '紙面出現對稱米字摺痕', '中心點八線交會好整齊', '米字折痕是很多立體和紙燈籠與傳統小物的萬用起手式。', {
+          type: 'sequence',
+          first: { type: 'fold', p1: [-1.1, 0], p2: [1.1, 0], side: 'right', kind: 'valley', unfold: true },
+          second: { type: 'fold', p1: [0, -1.1], p2: [0, 1.1], side: 'left', kind: 'valley', unfold: true },
+        }),
+        sCopy('3 翻面', '翻面', '翻到白色那一面準備收邊', '把色紙翻過來讓白色朝上，等一下把左右往內折就能露出暖橘燈身！', '白面朝上準備翻出彩色面', '米字參考線依然很清晰', '左右往中央對折後，背面的陶橘色就會漂亮翻到最前面。', {
+          type: 'flip',
+          axis: 'y',
+        }),
+        sCopy('4 燈肚', '谷折', '左右兩側往中央線對稱折進', '把左右兩條外邊對齊中央垂直線折合，翻出暖融融的陶橘色燈身！', '出現溫暖橘色燈籠直筒', '左右兩邊貼齊不留縫隙', '雙層側邊讓和紙小提燈立起來後擁有立體挺拔的肋骨線條。', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.48, -1.1], p2: [-0.48, 1.1], movePt: [-0.8, 0], kind: 'valley' },
+            { p1: [0.48, -1.1], p2: [0.48, 1.1], movePt: [0.8, 0], kind: 'valley' },
+          ],
+        }),
+        sCopy('5 燈框', '山折', '上下兩緣往背後折出燈框厚度', '把頂邊與底邊各自往背後輕折一小條，正面維持完整暖橘色燈身。', '上下緣雙層加厚更穩固', '保留完整暖橘色燈腹', '往背後山折加厚上下邊緣，就像傳統竹編和紙提燈一樣雅致！', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.6, 0.72], p2: [0.6, 0.72], movePt: [0, 0.9], kind: 'mountain' },
+            { p1: [-0.6, -0.72], p2: [0.6, -0.72], movePt: [0, -0.9], kind: 'mountain' },
+          ],
+        }),
+        sCopy('6 收角', '山折', '四個外角落往背後折收變圓鼓', '將上下左右四個角落分別往背後輕折進來，燈籠變得圓滾滾！', '四角柔和像暖暖小燈籠', '每角折一點點就好飽滿', '微小的圓角收邊，馬上將方正長條轉化成溫潤圓弧燈籠剪影。', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.48, 0.5], p2: [-0.26, 0.72], movePt: [-0.44, 0.68], kind: 'mountain' },
+            { p1: [0.26, 0.72], p2: [0.48, 0.5], movePt: [0.44, 0.68], kind: 'mountain' },
+            { p1: [0.48, -0.5], p2: [0.26, -0.72], movePt: [0.44, -0.68], kind: 'mountain' },
+            { p1: [-0.26, -0.72], p2: [-0.48, -0.5], movePt: [-0.44, -0.68], kind: 'mountain' },
+          ],
+        }),
+        sCopy('7 撐開', '立體折', '微微旋轉撐起立體和紙燈身', '輕輕把左右紙緣拉松撐出厚度，轉到斜前方欣賞溫暖燈籠體積！', '燈身飽滿立體超有質感', '轉動 3D 畫面看側邊折層', '最後一步就要裝上墨褐燈框、暖黃光帶與可愛小流蘇囉。', {
+          type: 'pose3d',
+          scale: 1.06,
+          camera: { yaw: 0.34, pitch: 0.18, zoom: 1.0 },
+        }),
+        sCopy('8 完成', '完成', '和紙小提燈暖洋洋亮起來！', '點綴蜂蜜黃透光燈腹、深胡桃燈框、提把與底端流蘇，完成挑戰級作品！', '暖黃光帶在燈腹溫柔發亮', '綁條細棉線就能掛作擺飾', '恭喜完成和紙小提燈！在書房掛上幾盞，馬上充滿手作祭典氣息。', {
+          type: 'pose3d',
+          scale: 1.06,
+          idleMotion: 'sway',
+          camera: { yaw: 0.34, pitch: 0.18, zoom: 1.0 },
+          decorations: ({ e, bob }): SceneDecoration[] => {
+            if (e <= 0.12) return [];
+            const k = Math.min(1, e * 1.4);
+            const by = bob * 0.025;
+            return [
+              // Top wooden cap (#3B281E) flush to [-0.292, 0.292] at y=0.809
+              {
+                kind: 'poly',
+                verts: [
+                  [-0.296 * k, 0.812 + by, 0.14],
+                  [0.296 * k, 0.812 + by, 0.14],
+                  [0.296 * k, 0.695 + by, 0.14],
+                  [-0.296 * k, 0.695 + by, 0.14],
+                ],
+                fill: '#3B281E',
+                layer: 8,
+              },
+              // Bottom wooden cap (#3B281E) flush to [-0.292, 0.292] at y=-0.809
+              {
+                kind: 'poly',
+                verts: [
+                  [-0.296 * k, -0.695 + by, 0.14],
+                  [0.296 * k, -0.695 + by, 0.14],
+                  [0.296 * k, -0.812 + by, 0.14],
+                  [-0.296 * k, -0.812 + by, 0.14],
+                ],
+                fill: '#3B281E',
+                layer: 8,
+              },
+              // Top thin handle loop (#3B281E)
+              {
+                kind: 'poly',
+                verts: [
+                  [-0.17 * k, 0.805 + by, 0.14],
+                  [-0.085 * k, 1.02 + by, 0.14],
+                  [0.085 * k, 1.02 + by, 0.14],
+                  [0.17 * k, 0.805 + by, 0.14],
+                  [0.115 * k, 0.805 + by, 0.14],
+                  [0.055 * k, 0.96 + by, 0.14],
+                  [-0.055 * k, 0.96 + by, 0.14],
+                  [-0.115 * k, 0.805 + by, 0.14],
+                ],
+                fill: '#3B281E',
+                layer: 8,
+              },
+              // Warm honey-yellow glowing mid-band (#F2B84B) flush to lantern body width [-0.539, 0.539]
+              {
+                kind: 'poly',
+                verts: [
+                  [-0.536 * k, 0.175 + by, 0.14],
+                  [0.536 * k, 0.175 + by, 0.14],
+                  [0.536 * k, -0.175 + by, 0.14],
+                  [-0.536 * k, -0.175 + by, 0.14],
+                ],
+                fill: '#F2B84B',
+                layer: 8,
+              },
+              // Glowing center core (#FFF8EC)
+              {
+                kind: 'dot',
+                center: [0, by, 0.146],
+                radius: 0.09 * k,
+                fill: '#FFF8EC',
+                layer: 9,
+              },
+              // Bottom golden tassel (#E8A838)
+              {
+                kind: 'poly',
+                verts: [
+                  [-0.048 * k, -0.805 + by, 0.14],
+                  [0.048 * k, -0.805 + by, 0.14],
+                  [0.098 * k, -1.03 + by, 0.14],
+                  [-0.098 * k, -1.03 + by, 0.14],
+                ],
+                fill: '#E8A838',
+                layer: 8,
+              },
+            ];
+          },
+        }),
+      ],
+    },
+  ],
+};
+
 export const LIFE_NATURE_MODEL_DEFS: ModelDef[] = [
   tulipDef,
   icecreamDef,
@@ -1225,4 +1700,8 @@ export const LIFE_NATURE_MODEL_DEFS: ModelDef[] = [
   christmasTreeDef,
   fortuneTellerDef,
   masuBoxDef,
+  strawberryDef,
+  carDef,
+  lotusDef,
+  lanternDef,
 ];

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { Play, Square } from 'lucide-react';
 import {
   PLAN_A_WASHI_COLORS,
   SYMBOL_DEMOS,
@@ -59,6 +59,13 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [symbolId]);
+
+  useEffect(() => {
+    if (voiceMuted) {
+      stopSpeech();
+      setSpeaking(false);
+    }
+  }, [voiceMuted]);
 
   useEffect(() => () => stopSpeech(), []);
 
@@ -149,8 +156,12 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
                     speaking ? 'washi-btn-soft-active' : ''
                   }`}
                 >
-                  <Volume2 className="w-4 h-4" />
-                  <span>{speaking ? '停止' : '聽說明'}</span>
+                  {speaking ? (
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <Play className="w-4 h-4 fill-current" />
+                  )}
+                  <span>{speaking ? '停止' : '朗讀'}</span>
                 </button>
               </div>
               <p className="text-xs sm:text-[13px] font-bold text-[#7C5E4B] leading-snug m-0">

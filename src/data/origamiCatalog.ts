@@ -44,7 +44,7 @@ export type OrigamiModelId =
   | 'shuriken'
   | 'sonobe'
   | 'magicstar'
-  // 13 animal & butterfly models
+  // 14 animal & butterfly models
   | 'puppy'
   | 'kitty'
   | 'whale'
@@ -58,7 +58,8 @@ export type OrigamiModelId =
   | 'swan'
   | 'butterfly'
   | 'frog'
-  // 17 life, nature, vehicle & box models
+  | 'panda'
+  // 21 life, nature, vehicle & box models
   | 'tulip'
   | 'icecream'
   | 'mushroom'
@@ -76,28 +77,35 @@ export type OrigamiModelId =
   | 'christmas_tree'
   | 'fortune_teller'
   | 'masu_box'
+  | 'strawberry'
+  | 'car'
+  | 'lotus'
+  | 'lantern'
   // 4 new plane models
   | 'glider_plane'
   | 'ring_glider'
   | 'jet_plane'
   | 'stealth_plane'
-  // 3 new modular models
+  // 4 new modular models
   | 'wreath'
   | 'pinwheel_mod'
-  | 'spinning_top';
+  | 'spinning_top'
+  | 'clover_ring';
 
 export type DifficultyTier = 'easy' | 'medium' | 'hard' | 'modular';
 export type OrigamiCategory = 'animal' | 'plane' | 'life' | 'nature' | 'vehicle' | 'modular';
 export type PaperFormat = 'square' | 'a4-or-square' | 'rect-a4';
 
 export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
-  // Easy (23)
+  // Easy (26)
   'fox',
   'cup',
   'heart',
   'puppy',
   'kitty',
+  'panda',
   'tulip',
+  'strawberry',
   'icecream',
   'mushroom',
   'bookmark',
@@ -111,11 +119,12 @@ export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'cicada',
   'ghost',
   'yacht',
+  'car',
   'dart_plane',
   'glider_plane',
   'ring_glider',
   'fan',
-  // Medium (16)
+  // Medium (17)
   'boat',
   'loop_plane',
   'boomerang_plane',
@@ -128,23 +137,26 @@ export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'tshirt',
   'dress',
   'christmas_tree',
+  'lotus',
   'bunny',
   'owl',
   'swan',
   'fortune_teller',
-  // Hard (5)
+  // Hard (6)
   'distance_plane',
   'crane',
   'butterfly',
   'frog',
   'masu_box',
-  // Modular (6)
+  'lantern',
+  // Modular (7)
   'shuriken',
   'sonobe',
   'magicstar',
   'wreath',
   'pinwheel_mod',
   'spinning_top',
+  'clover_ring',
 ];
 
 export function isOrigamiModelId(value: unknown): value is OrigamiModelId {
@@ -272,7 +284,7 @@ export const PLAN_A_WASHI_COLORS: WashiColorPreset[] = [
 ];
 
 export const HOME_COPY = {
-  heroPaper: '紙材：1 張色紙・有色面朝下',
+  heroPaper: '紙材：1 張 15×15 cm 色紙・有色面朝下',
   heroTitle: '今天摺一隻小狐狸！',
   heroSub: '🔊 會念出每一步，雙手安心拿紙',
   heroCta: '開始摺（4 步）›',
@@ -323,7 +335,7 @@ const FOX_DATA = buildStages([
     title: '和紙小狐狸（4 步完成）',
     shortTitle: '小狐狸',
     summary: '用對角谷折與雙耳對稱折，4 步做出暖陽小狐狸。',
-    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    holdPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     steps: [
       {
         chipLabel: '對角摺',
@@ -414,7 +426,7 @@ const CUP_DATA = buildStages([
     title: '小紙杯（5 步完成）',
     shortTitle: '小紙杯',
     summary: '學會交叉斜角互鎖的技巧，做出能立起來的小紙杯。',
-    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    holdPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     steps: [
       {
         chipLabel: '對角摺',
@@ -522,7 +534,7 @@ const HEART_DATA = buildStages([
     title: '立體愛心（5 步完成）',
     shortTitle: '立體愛心',
     summary: '先做出十字中心參考線，再折出圓潤飽滿的小愛心。',
-    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    holdPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     steps: [
       {
         chipLabel: '十字壓痕',
@@ -638,7 +650,7 @@ const BOAT_DATA = buildStages([
     title: '經典小帆船（7 步完成）',
     shortTitle: '小帆船',
     summary: '先做出小帽子造型，再撐開變形拉出一艘立體小帆船！',
-    holdPill: '紙材：1 張長方形色紙（推薦 A4）・有色面朝下',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     steps: [
       {
         chipLabel: '上下對摺',
@@ -844,7 +856,7 @@ const KABUTO_DATA = buildStages([
     title: '武士頭盔（8 步完成）',
     shortTitle: '武士頭盔',
     summary: '運用對角基準線與雙角翻折，摺出威風又立體的經典頭盔。',
-    holdPill: '紙材：1 張正方形色紙・有色面朝下',
+    holdPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     steps: [
       {
         chipLabel: '對角摺',
@@ -1309,8 +1321,8 @@ const SHURIKEN_DATA = buildStages([
     id: 'shuriken-units',
     title: '第一段：摺兩片互鎖零件',
     shortTitle: '摺零件',
-    summary: '準備兩張不同顏色的正方形色紙，摺出左右對稱的 Z 字形零件。',
-    holdPill: '紙材：2 張同尺寸色紙・皆有色面朝下（建議雙色搭配）',
+    summary: '準備兩張 15×15 cm 不同顏色的色紙，摺出左右對稱的 Z 字形零件。',
+    holdPill: '紙材：2 張 15×15 cm 色紙・皆有色面朝下（建議雙色搭配）',
     steps: [
       {
         chipLabel: '對摺長條',
@@ -1608,8 +1620,8 @@ const SONOBE_DATA = buildStages([
     id: 'sonobe-unit',
     title: '第一段：摺出單片索諾貝零件',
     shortTitle: '單片零件',
-    summary: '學習最經典的幾何多面體模組，同樣做法重複摺 6 片（推薦 3 種顏色各 2 片）。',
-    holdPill: '紙材：6 張同尺寸正方形色紙（建議 3 色各 2 張）',
+    summary: '學習最經典的幾何多面體模組，同樣做法重複摺 6 片（3 種顏色各 2 片）。',
+    holdPill: '紙材：6 張 7.5×7.5 cm 色紙（3 色各 2 張）・有色面朝下',
     steps: [
       {
         chipLabel: '對門摺',
@@ -1846,8 +1858,8 @@ const MAGICSTAR_DATA = buildStages([
     id: 'magicstar-units',
     title: '第一段：摺出 8 片滑動零件',
     shortTitle: '摺 8 片',
-    summary: '準備兩色各 4 張正方形色紙，一步一步摺出會滑動的平行四邊形單元。',
-    holdPill: '紙材：8 張小正方形色紙（建議 2 色各 4 張）',
+    summary: '準備兩色各 4 張 7.5×7.5 cm 色紙，一步一步摺出會滑動的平行四邊形單元。',
+    holdPill: '紙材：8 張 7.5×7.5 cm 色紙（2 色各 4 張）・有色面朝下',
     steps: [
       {
         chipLabel: '屋頂折形',
@@ -2016,8 +2028,8 @@ const DART_PLANE_DATA = buildStages([
     id: 'dart-plane-main',
     title: '經典飛鏢紙飛機（6 步完成）',
     shortTitle: '經典飛鏢機',
-    summary: '最快上手的經典款！尖銳雙折機頭穿透空氣，A4 紙或正方形色紙都能飛。',
-    holdPill: '紙材：1 張 A4 影印紙或正方形色紙（直放）',
+    summary: '最快上手的經典款！尖銳雙折機頭穿透空氣，用 A4 紙摺最好飛。',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下（直放）',
     steps: [
       {
         chipLabel: '中線壓痕',
@@ -2164,7 +2176,7 @@ const LOOP_PLANE_DATA = buildStages([
     title: '垂直 360° 筋斗特技機（7 步完成）',
     shortTitle: '垂直筋斗機',
     summary: '寬機翼配重平頭加上翹尾舵，擲出就能劃出帥氣垂直 360° 大圓圈！',
-    holdPill: '紙材：1 張 A4 影印紙或正方形色紙（推薦 A4）',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     steps: [
       {
         chipLabel: '中線壓痕',
@@ -2369,7 +2381,7 @@ const BOOMERANG_PLANE_DATA = buildStages([
     title: '水平 360° 迴旋飛鏢機（7 步完成）',
     shortTitle: '水平迴旋機',
     summary: '配重雙折機頭＋垂直翼端小翼，斜角輕擲就能水平繞 360° 飛回來！',
-    holdPill: '紙材：1 張 A4 影印紙或正方形色紙（推薦 A4）',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     steps: [
       {
         chipLabel: '中線壓痕',
@@ -2580,7 +2592,7 @@ const DISTANCE_PLANE_DATA = buildStages([
     title: '冠軍超遠滑翔機（8 步完成）',
     shortTitle: '超遠滑翔機',
     summary: '採用 Condor 中村鎖配重平頭機鼻、低龍骨修長機翼與 12° 上反角，滑翔又平又遠。',
-    holdPill: '紙材：1 張 A4 影印紙（推薦）或正方形色紙',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     steps: [
       {
         chipLabel: '中線壓痕',
@@ -2857,10 +2869,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'animal',
     paperFormat: 'square',
     sheetCount: 1,
-    sheetSummary: '1 張色紙',
+    sheetSummary: '1張 15×15 cm',
     totalSteps: FOX_DATA.steps.length,
     starsReward: 1,
-    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     subtitle: '4 步折出可愛雙面小狐狸',
     stages: FOX_DATA.stages,
     steps: FOX_DATA.steps,
@@ -2873,10 +2885,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'life',
     paperFormat: 'square',
     sheetCount: 1,
-    sheetSummary: '1 張色紙',
+    sheetSummary: '1張 15×15 cm',
     totalSteps: CUP_DATA.steps.length,
     starsReward: 1,
-    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     subtitle: '5 步折出可站立的經典紙杯',
     stages: CUP_DATA.stages,
     steps: CUP_DATA.steps,
@@ -2889,10 +2901,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'life',
     paperFormat: 'square',
     sheetCount: 1,
-    sheetSummary: '1 張色紙',
+    sheetSummary: '1張 15×15 cm',
     totalSteps: HEART_DATA.steps.length,
     starsReward: 1,
-    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     subtitle: '5 步折出圓潤飽滿小愛心',
     stages: HEART_DATA.stages,
     steps: HEART_DATA.steps,
@@ -2905,10 +2917,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'plane',
     paperFormat: 'a4-or-square',
     sheetCount: 1,
-    sheetSummary: 'A4 / 色紙',
+    sheetSummary: '1張 A4 紙',
     totalSteps: DART_PLANE_DATA.steps.length,
     starsReward: 1,
-    prepPill: '紙材：1 張 A4 紙或正方形色紙・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     subtitle: '雙折銳利機鼻，筆直好飛最經典',
     stages: DART_PLANE_DATA.stages,
     steps: DART_PLANE_DATA.steps,
@@ -2921,10 +2933,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'vehicle',
     paperFormat: 'rect-a4',
     sheetCount: 1,
-    sheetSummary: 'A4 / 長方形',
+    sheetSummary: '1張 A4 紙',
     totalSteps: BOAT_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張長方形色紙（推薦 A4）・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     subtitle: '7 步折出能乘風站立的小船',
     stages: BOAT_DATA.stages,
     steps: BOAT_DATA.steps,
@@ -2937,10 +2949,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'plane',
     paperFormat: 'a4-or-square',
     sheetCount: 1,
-    sheetSummary: 'A4 / 色紙',
+    sheetSummary: '1張 A4 紙',
     totalSteps: LOOP_PLANE_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張 A4 紙或正方形色紙・推薦 A4',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     subtitle: '平頭配重＋上翹尾舵，垂直翻筋斗！',
     stages: LOOP_PLANE_DATA.stages,
     steps: LOOP_PLANE_DATA.steps,
@@ -2953,10 +2965,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'plane',
     paperFormat: 'a4-or-square',
     sheetCount: 1,
-    sheetSummary: 'A4 / 色紙',
+    sheetSummary: '1張 A4 紙',
     totalSteps: BOOMERANG_PLANE_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張 A4 紙或正方形色紙・推薦 A4',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     subtitle: '垂直翼端小翼，水平 360° 繞圈回來！',
     stages: BOOMERANG_PLANE_DATA.stages,
     steps: BOOMERANG_PLANE_DATA.steps,
@@ -2969,10 +2981,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'life',
     paperFormat: 'square',
     sheetCount: 1,
-    sheetSummary: '1 張色紙',
+    sheetSummary: '1張 15×15 cm',
     totalSteps: KABUTO_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張正方形色紙・有色面朝下',
+    prepPill: '紙材：1 張 15×15 cm 色紙・有色面朝下',
     subtitle: '8 步折出威風立體雙角頭盔',
     stages: KABUTO_DATA.stages,
     steps: KABUTO_DATA.steps,
@@ -2985,10 +2997,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'plane',
     paperFormat: 'a4-or-square',
     sheetCount: 1,
-    sheetSummary: 'A4 / 色紙',
+    sheetSummary: '1張 A4 紙',
     totalSteps: DISTANCE_PLANE_DATA.steps.length,
     starsReward: 3,
-    prepPill: '紙材：1 張 A4 紙（推薦）或正方形色紙',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
     subtitle: 'Condor 中村鎖機鼻＋12° 上反角超遠滑翔',
     stages: DISTANCE_PLANE_DATA.stages,
     steps: DISTANCE_PLANE_DATA.steps,
@@ -3001,10 +3013,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'animal',
     paperFormat: 'square',
     sheetCount: 1,
-    sheetSummary: '1 張色紙',
+    sheetSummary: '1張 15×15 cm',
     totalSteps: UNIFIED_CRANE_STEPS.length,
     starsReward: 3,
-    prepPill: '紙材：1 張正方形色紙・白面朝上',
+    prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
     subtitle: '6 段 20 步逐格拆解，附語音導讀',
     stages: UNIFIED_CRANE_STAGES,
     steps: UNIFIED_CRANE_STEPS,
@@ -3017,10 +3029,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'modular',
     paperFormat: 'square',
     sheetCount: 2,
-    sheetSummary: '2 張組合',
+    sheetSummary: '2張・15×15 cm',
     totalSteps: SHURIKEN_DATA.steps.length,
     starsReward: 3,
-    prepPill: '紙材：2 張同尺寸正方形色紙・皆有色面朝下',
+    prepPill: '紙材：2 張 15×15 cm 色紙・皆有色面朝下',
     subtitle: '免膠水十字互鎖，2 張拼出雙色飛鏢',
     stages: SHURIKEN_DATA.stages,
     steps: SHURIKEN_DATA.steps,
@@ -3033,10 +3045,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'modular',
     paperFormat: 'square',
     sheetCount: 6,
-    sheetSummary: '6 張組合',
+    sheetSummary: '6張・7.5×7.5 cm',
     totalSteps: SONOBE_DATA.steps.length,
     starsReward: 3,
-    prepPill: '紙材：6 張同尺寸正方形色紙（建議 3 色各 2 張）',
+    prepPill: '紙材：6 張 7.5×7.5 cm 色紙（3 色各 2 張）・有色面朝下',
     subtitle: '經典幾何模組，6 張免膠水組立方體',
     stages: SONOBE_DATA.stages,
     steps: SONOBE_DATA.steps,
@@ -3049,10 +3061,10 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     category: 'modular',
     paperFormat: 'square',
     sheetCount: 8,
-    sheetSummary: '8 張組合',
+    sheetSummary: '8張・7.5×7.5 cm',
     totalSteps: MAGICSTAR_DATA.steps.length,
     starsReward: 3,
-    prepPill: '紙材：8 張正方形色紙（建議 2 色各 4 張）',
+    prepPill: '紙材：8 張 7.5×7.5 cm 色紙（2 色各 4 張）・有色面朝下',
     subtitle: '8 張串接連動，推拉變身圓環 ⇄ 飛鏢',
     stages: MAGICSTAR_DATA.stages,
     steps: MAGICSTAR_DATA.steps,

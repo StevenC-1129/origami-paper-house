@@ -8,10 +8,11 @@ import {
   List,
   Pause,
   Play,
+  RotateCcw,
   Search,
+  Square,
   Star,
   Undo2,
-  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -552,15 +553,18 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                   id="pl-speak"
                   onClick={handleReplaySpeech}
                   aria-label={isSpeaking ? '停止語音說明' : '重聽這一步的語音說明'}
-                  className={`washi-btn !w-12 !h-12 !p-0 shrink-0 ${
+                  className={`washi-btn w-12 min-h-[48px] !p-1 flex flex-col items-center justify-center gap-0.5 text-[10px] leading-none sm:w-auto sm:flex-row sm:!px-3 sm:gap-1.5 sm:text-xs shrink-0 ${
                     isSpeaking ? 'washi-btn-soft-active' : 'washi-btn-tint'
                   }`}
                 >
                   {isSpeaking ? (
-                    <Pause className="w-5 h-5 fill-current" />
+                    <Square className="w-3.5 h-3.5 fill-current shrink-0" />
                   ) : (
-                    <Volume2 className="w-5 h-5" />
+                    <RotateCcw className="w-4 h-4 shrink-0" />
                   )}
+                  <span className="whitespace-nowrap font-extrabold">
+                    {isSpeaking ? '停止' : '重聽'}
+                  </span>
                 </button>
               </div>
 
@@ -691,11 +695,11 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                     </svg>
                     <div className="text-[11px] font-bold text-[#7C5E4B] leading-snug">
                       <div className="font-black text-[#3B281E] mb-0.5">
-                        {spec.paperFormat === 'rect-a4'
-                          ? '展開折痕圖（整張紙還原攤平・長方形/A4）'
-                          : spec.paperFormat === 'a4-or-square'
-                          ? '展開折痕圖（整張紙還原攤平・A4/色紙）'
-                          : '展開折痕圖（整張紙還原攤平）'}
+                        {spec.paperFormat === 'rect-a4' || spec.paperFormat === 'a4-or-square'
+                          ? '展開折痕圖（整張紙還原攤平・A4）'
+                          : spec.sheetCount >= 6
+                          ? '展開折痕圖（整張紙還原攤平・7.5×7.5 cm）'
+                          : '展開折痕圖（整張紙還原攤平・15×15 cm）'}
                       </div>
                       <div>藍虛線＝谷折・深陶紅點劃線＝山折・細褐＝既有折痕</div>
                       {modelId === 'shuriken' ? (
@@ -777,54 +781,56 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
         onClose={() => setCatalogOpen(false)}
       >
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2">
-            <div className="text-xs font-black text-[#7C5E4B]">
-              {spec.name}・段落導覽
-            </div>
-            {spec.stages.map((st) => {
-              const isCurrent = st.index === stage.index;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => {
-                    setStepIdx(st.stepStart);
-                    setCatalogOpen(false);
-                  }}
-                  className={`w-full min-h-[48px] text-left p-3 rounded-[14px] border flex items-start justify-between gap-2 cursor-pointer ${
-                    isCurrent
-                      ? 'bg-[#FFF8EC] border-[#DD9A74]'
-                      : 'bg-[#FFFDF7] border-[#E7D8C0] hover:bg-[#FFF8EC]'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="font-black text-sm text-[#3B281E]">{st.title}</div>
-                    <p className="text-xs font-bold text-[#7C5E4B] mt-0.5 leading-snug m-0">
-                      {st.summary}
-                    </p>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 tabular-nums flex items-center gap-0.5 ${
+          {spec.stages.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <div className="text-xs font-black text-[#7C5E4B]">
+                {spec.name}・段落導覽
+              </div>
+              {spec.stages.map((st) => {
+                const isCurrent = st.index === stage.index;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      setStepIdx(st.stepStart);
+                      setCatalogOpen(false);
+                    }}
+                    className={`w-full min-h-[48px] text-left p-3 rounded-[14px] border flex items-start justify-between gap-2 cursor-pointer ${
                       isCurrent
-                        ? 'bg-[#E06D43] text-white'
-                        : 'bg-[#F4E6CE] text-[#7C3F21]'
+                        ? 'bg-[#FFF8EC] border-[#DD9A74]'
+                        : 'bg-[#FFFDF7] border-[#E7D8C0] hover:bg-[#FFF8EC]'
                     }`}
                   >
-                    {isCurrent ? (
-                      <>
-                        <Star className="w-3 h-3 fill-current" />
-                        目前
-                      </>
-                    ) : (
-                      `${st.steps.length} 步`
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                    <div className="min-w-0">
+                      <div className="font-black text-sm text-[#3B281E]">{st.title}</div>
+                      <p className="text-xs font-bold text-[#7C5E4B] mt-0.5 leading-snug m-0">
+                        {st.summary}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 tabular-nums flex items-center gap-0.5 ${
+                        isCurrent
+                          ? 'bg-[#E06D43] text-white'
+                          : 'bg-[#F4E6CE] text-[#7C3F21]'
+                      }`}
+                    >
+                      {isCurrent ? (
+                        <>
+                          <Star className="w-3 h-3 fill-current" />
+                          目前
+                        </>
+                      ) : (
+                        `${st.steps.length} 步`
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-          <div className="pt-2 border-t border-dashed border-[#E7D8C0] flex flex-col gap-2">
+          <div className={`${spec.stages.length > 1 ? 'pt-2 border-t border-dashed border-[#E7D8C0] ' : ''}flex flex-col gap-2`}>
             <div className="text-xs font-black text-[#7C5E4B]">
               切換其他作品（共 {ORIGAMI_MODEL_ORDER.length} 件）
             </div>
@@ -935,17 +941,6 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               })}
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              setCatalogOpen(false);
-              onBackHome();
-            }}
-            className="washi-btn washi-btn-tint w-full"
-          >
-            回到作品庫首頁
-          </button>
         </div>
       </ModalDialog>
     </div>

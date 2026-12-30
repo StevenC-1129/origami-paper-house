@@ -693,13 +693,13 @@ export function makeWaterbombCollapseOp(opts?: {
 }
 
 /**
- * 6. Modular Ring & Pinwheel Assembly Op (for 彩虹和紙花圈 8-unit & 四色旋轉大風車 4-unit)
+ * 6. Modular Ring & Pinwheel Assembly Op (for 彩虹和紙花圈 8-unit, 四色旋轉大風車 4-unit & 四葉幸運花環 4-unit)
  * Builds contrasting Warm Washi multi-sheet assemblies with zero gaps and clean 360° depth.
  */
 export function makeModularRingAssemblyOp(opts: {
   unitCount: 4 | 8;
   shownCount: number;
-  style: 'wreath' | 'pinwheel';
+  style: 'wreath' | 'pinwheel' | 'clover';
   camera?: CameraState;
   idleSpin?: boolean;
 }): StepOp {
@@ -713,7 +713,7 @@ export function makeModularRingAssemblyOp(opts: {
       const colors = [0, 1, 2, 3].map((s) => (s === 0 ? primaryHex : pickContrastHex(primaryHex, s - 1)));
       const spin =
         opts.idleSpin && rawT >= 0.99
-          ? bobPhase * (opts.style === 'pinwheel' ? 0.65 : 0.25)
+          ? bobPhase * (opts.style === 'pinwheel' ? 0.65 : opts.style === 'clover' ? 0.22 : 0.25)
           : 0;
       const faces: PaperFace[] = [];
 
@@ -753,6 +753,74 @@ export function makeModularRingAssemblyOp(opts: {
             layer: i * 0.02 + 0.005,
             active: i === n - 1 && rawT < 0.99,
           });
+        }
+      } else if (opts.style === 'clover') {
+        // 4-leaf rounded lucky clover ring: wide overlapping shoulders interlock adjacent petals around a central hole
+        const stepAng = (Math.PI * 2) / total;
+        const innerR = 0.24;
+        const sideR = 0.66;
+        const lobeR = 0.92;
+        const notchR = 0.72;
+        for (let i = 0; i < n; i++) {
+          const slide = n === 2 && i === 1 ? lerp(0.5, 0, e) : 0;
+          const a = i * stepAng + Math.PI * 0.25 + spin;
+          const col = colors[i % colors.length];
+          const z = i * 0.008;
+          const p = (r: number, da: number, dz = 0): Vec3 => [
+            Math.cos(a + da) * r + slide,
+            Math.sin(a + da) * r,
+            z + dz,
+          ];
+          const act = i === n - 1 && rawT < 0.99;
+          const base = p(innerR, 0);
+          const sL = p(sideR, -0.94, 0.014);
+          const lL = p(lobeR, -0.44, 0.024);
+          const notch = p(notchR, 0, 0.006);
+          const lR = p(lobeR, 0.44, 0.02);
+          const sR = p(sideR, 0.94, -0.008);
+          // 4-triangle fan forms a plump rounded heart/clover petal overlapping adjacent units
+          faces.push(
+            {
+              id: `cl-${i}-0`,
+              verts: [base, sL, lL],
+              frontIsColored: true,
+              doubleSidedColor: 'colored',
+              customHex: col,
+              group: `u${i}`,
+              layer: i * 0.02,
+              active: act,
+            },
+            {
+              id: `cl-${i}-1`,
+              verts: [base, lL, notch],
+              frontIsColored: true,
+              doubleSidedColor: 'colored',
+              customHex: col,
+              group: `u${i}`,
+              layer: i * 0.02 + 0.004,
+              active: act,
+            },
+            {
+              id: `cl-${i}-2`,
+              verts: [base, notch, lR],
+              frontIsColored: true,
+              doubleSidedColor: 'colored',
+              customHex: col,
+              group: `u${i}`,
+              layer: i * 0.02 + 0.008,
+              active: act,
+            },
+            {
+              id: `cl-${i}-3`,
+              verts: [base, lR, sR],
+              frontIsColored: true,
+              doubleSidedColor: 'colored',
+              customHex: col,
+              group: `u${i}`,
+              layer: i * 0.02 + 0.012,
+              active: act,
+            }
+          );
         }
       } else {
         // 4-blade classic spinning pinwheel

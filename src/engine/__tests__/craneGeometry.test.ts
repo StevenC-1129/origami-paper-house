@@ -60,14 +60,22 @@ const LEGACY_13_IDS = [
   'magicstar',
 ] as const;
 
-describe('Origami Catalog Integrity (50 Models)', () => {
-  test('contains all 50 unique models with 13 legacy models preserved (99 legacy steps) and complete copy', () => {
-    expect(ORIGAMI_MODEL_ORDER.length).toBe(50);
-    expect(new Set(ORIGAMI_MODEL_ORDER).size).toBe(50);
+describe('Origami Catalog Integrity (56 Models)', () => {
+  test('contains all 56 unique models with 13 legacy models preserved (99 legacy steps) and complete copy', () => {
+    expect(ORIGAMI_MODEL_ORDER.length).toBe(56);
+    expect(new Set(ORIGAMI_MODEL_ORDER).size).toBe(56);
 
     for (const lid of LEGACY_13_IDS) {
       expect(ORIGAMI_MODEL_ORDER).toContain(lid);
     }
+    for (const nid of ['panda', 'strawberry', 'car', 'lotus', 'lantern', 'clover_ring'] as const) {
+      expect(ORIGAMI_MODEL_ORDER).toContain(nid);
+    }
+    const allTotalSteps = ORIGAMI_MODEL_ORDER.reduce(
+      (sum, id) => sum + ORIGAMI_MODELS[id].totalSteps,
+      0
+    );
+    expect(allTotalSteps).toBe(370);
 
     const expectedLegacyCounts: Record<string, number> = {
       fox: 4,
@@ -986,7 +994,7 @@ describe('Multi-Angle 360-Degree Watertight Geometry & Topological Depth Sorting
     }
   });
 
-  test('sortFacesForCamera eliminates depth inversions across all 13 completed models plus crane S6..S9 and flip parity', () => {
+  test('sortFacesForCamera eliminates depth inversions across all 56 completed models plus crane S6..S9 and flip parity', () => {
     const yaws = [-2.5, -1.7, -0.9, -0.3, 0.4, 1.2, 2.0, 2.9];
     const pitches = [-0.65, -0.1, 0.35, 0.85];
 
@@ -1142,7 +1150,7 @@ describe('Spec Fix Regression Checks (Kabuto S5, Crane S12, Sonobe S8, Magicstar
     }
   });
 
-  test('G5 computeFitCamera keeps projected vertices inside 0.95*ringRadius across all 13 models / 99 steps', () => {
+  test('G5 computeFitCamera keeps projected vertices inside 0.95*ringRadius across all 56 models / 370 steps', () => {
     const stageSize = 400;
     const ringRadius = stageSize * 0.462;
     const ts = [0, 0.25, 0.5, 0.75, 1];
@@ -1172,7 +1180,7 @@ describe('Spec Fix Regression Checks (Kabuto S5, Crane S12, Sonobe S8, Magicstar
 });
 
 describe('v2 Continuity & Quality Regression Checks (C1-C6)', () => {
-  test('C6: getVisibleGuideCount is strictly 0 at t=1 and when hideGuides=true across all 50 models and all steps', () => {
+  test('C6: getVisibleGuideCount is strictly 0 at t=1 and when hideGuides=true across all 56 models and all steps', () => {
     for (const id of ORIGAMI_MODEL_ORDER) {
       const m = ORIGAMI_MODELS[id];
       for (let s = 0; s < m.totalSteps; s++) {
@@ -1308,6 +1316,41 @@ describe('v2 Continuity & Quality Regression Checks (C1-C6)', () => {
     const fgZs = fgVerts.map((v) => v[2]);
     expect(fgBox.maxX - fgBox.minX).toBeGreaterThan(1.0);
     expect(Math.max(...fgZs) - Math.min(...fgZs)).toBeGreaterThan(0.18);
+  });
+
+  test('6 new models (50 -> 56): valid geometry, decorations, clover_ring 4-unit overlap, and single optimal paper size copy', () => {
+    const expectedNew: Array<[typeof ORIGAMI_MODEL_ORDER[number], number, number]> = [
+      ['panda', 6, 1],
+      ['strawberry', 6, 1],
+      ['car', 6, 1],
+      ['lotus', 7, 1],
+      ['lantern', 8, 1],
+      ['clover_ring', 6, 4],
+    ];
+    for (const [id, steps, sheets] of expectedNew) {
+      const m = ORIGAMI_MODELS[id];
+      expect(m.totalSteps).toBe(steps);
+      expect(m.sheetCount).toBe(sheets);
+      const endScene = buildOrigamiScene(id, steps - 1, 1, { primaryHex: m.thumbHex || '#E06D43' });
+      expect(endScene.faces.length).toBeGreaterThan(0);
+      if (id !== 'clover_ring') {
+        expect(endScene.decorations?.length ?? 0).toBeGreaterThan(0);
+      }
+    }
+
+    // clover_ring completed 4-unit ring has 16 faces (4 per petal) and all petals overlap around ring
+    const clEnd = buildOrigamiScene('clover_ring', 5, 1, { primaryHex: '#669472' });
+    expect(clEnd.faces.length).toBe(16);
+    const groups = new Set(clEnd.faces.map((f) => f.group));
+    expect(groups.size).toBe(4);
+
+    // Every single model specifies one optimal paper size without ambiguous dual choices
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const m = ORIGAMI_MODELS[id];
+      expect(m.prepPill).not.toMatch(/A4 \/ 色紙|長方形／A4|或正方形色紙|推薦 A4|（推薦）/);
+      expect(m.sheetSummary).not.toMatch(/A4 \/ 色紙|長方形／A4|A4／色紙/);
+      expect(m.prepPill).toMatch(/15×15 cm|7\.5×7\.5 cm|A4 紙（21×29\.7 cm）/);
+    }
   });
 });
 
