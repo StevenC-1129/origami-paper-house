@@ -125,6 +125,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   (photographedModels.includes(m.id) ? 1 : 0);
                 const isMulti = m.sheetCount > 1;
                 const isA4OrSquare = m.paperFormat === 'a4-or-square';
+                const isRectA4 = m.paperFormat === 'rect-a4';
 
                 return (
                   <button
@@ -180,6 +181,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         {isA4OrSquare && (
                           <span className="inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] leading-tight whitespace-nowrap">
                             A4 / 色紙
+                          </span>
+                        )}
+                        {isRectA4 && (
+                          <span className="inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] leading-tight whitespace-nowrap">
+                            長方形／A4
                           </span>
                         )}
                         {isMulti && (

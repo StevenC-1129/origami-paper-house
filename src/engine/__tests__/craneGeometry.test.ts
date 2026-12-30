@@ -20,9 +20,11 @@ import {
 import {
   CameraState,
   Vec3,
+  computeFitCamera,
   dist,
   dot,
   faceNormal,
+  projectPoint,
   sub,
   triangleArea,
 } from '../math3d';
@@ -41,8 +43,8 @@ function getBoundingBox(verts: Array<[number, number, number]>) {
   };
 }
 
-describe('Origami Catalog Integrity (13 Models, 100 Steps)', () => {
-  test('contains all 13 ordered models with 100 total steps and complete copy', () => {
+describe('Origami Catalog Integrity (13 Models, 99 Steps)', () => {
+  test('contains all 13 ordered models with 99 total steps and complete copy', () => {
     expect(ORIGAMI_MODEL_ORDER.length).toBe(13);
     expect(ORIGAMI_MODEL_ORDER).toEqual([
       'fox',
@@ -63,7 +65,7 @@ describe('Origami Catalog Integrity (13 Models, 100 Steps)', () => {
     const expectedCounts: Record<string, number> = {
       fox: 4,
       cup: 5,
-      heart: 6,
+      heart: 5,
       dart_plane: 6,
       boat: 7,
       loop_plane: 7,
@@ -80,7 +82,7 @@ describe('Origami Catalog Integrity (13 Models, 100 Steps)', () => {
       (sum, id) => sum + ORIGAMI_MODELS[id].totalSteps,
       0
     );
-    expect(totalSteps).toBe(100);
+    expect(totalSteps).toBe(99);
     expect(CRANE_STAGES.length).toBe(6);
     expect(TOTAL_CRANE_STEPS).toBe(20);
     expect(CRANE_STEPS.length).toBe(20);
@@ -346,8 +348,8 @@ describe('Flip Layer-Sorting Regression Verification', () => {
     }
   });
 
-  test('Heart Step 5 (t=1) keeps ALL heart body faces strictly in front of ALL back tabs', () => {
-    const scene = buildOrigamiScene('heart', 5, 1);
+  test('Heart Step 4 (t=1) keeps ALL heart body faces strictly in front of ALL back tabs', () => {
+    const scene = buildOrigamiScene('heart', 4, 1);
     expect(scene.sortByLayer).toBe(true);
     const body = scene.faces.filter((f) => f.group === 'heart-l' || f.group === 'heart-r');
     const tabs = scene.faces.filter((f) => f.group === 'tab');
@@ -510,27 +512,37 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
 
     for (const [id, step] of [
       ['loop_plane', 3],
-      ['distance_plane', 2],
       ['distance_plane', 3],
     ] as const) {
-      const sc = buildOrigamiScene(id, step, 1);
-      for (const f of sc.faces) {
+      const scStart = buildOrigamiScene(id, step, 0);
+      const scEnd = buildOrigamiScene(id, step, 1);
+      const lockStart = scStart.faces.find((f) => f.id === 'nk-lock');
+      const lockEnd = scEnd.faces.find((f) => f.id === 'nk-lock');
+      expect(lockStart).toBeDefined();
+      expect(lockEnd).toBeDefined();
+      // Lock triangle folds upward (higher max Y at t=1 than t=0)
+      expect(Math.max(...lockEnd!.verts.map((v) => v[1]))).toBeGreaterThan(
+        Math.max(...lockStart!.verts.map((v) => v[1])) + 0.1
+      );
+      for (const f of scEnd.faces) {
         if (f.active) continue;
         for (const v of f.verts) {
           expect(Math.hypot(Math.abs(v[0]) - 0.68, v[1] - 0.28)).toBeGreaterThan(0.05);
         }
       }
     }
-
-    const ds0 = buildOrigamiScene('distance_plane', 0, 0.5);
-    const ds0Top = ds0.faces.find((f) => f.id === 'ds0-top');
-    expect(ds0Top).toBeDefined();
-    expect(ds0Top!.verts.length).toBe(3);
   });
 
-  test('airplane keel profiles match sharp vs flat noses and sonobe S1 preserves rigid edge lengths', () => {
+  test('airplane keel profiles match sharp vs flat noses, G3 wing/keel parity holds, and sonobe S1 preserves rigid edge lengths', () => {
+    for (const step of [4, 5]) {
+      const sc = buildOrigamiScene('dart_plane', step, 1);
+      const keel = sc.faces.find((f) => f.id === 'pl-keel-l')!;
+      const wing = sc.faces.find((f) => f.id === 'pl-wing-l')!;
+      expect(keel.verts.length).toBe(3);
+      expect(Math.abs(wing.verts[0][2] - wing.verts[1][2])).toBeGreaterThan(0.5);
+    }
+
     for (const [id, steps] of [
-      ['dart_plane', [4, 5]],
       ['loop_plane', [5, 6]],
       ['distance_plane', [5, 6, 7]],
     ] as const) {
@@ -538,8 +550,9 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
         const sc = buildOrigamiScene(id, step, 1);
         const keel = sc.faces.find((f) => f.id === 'pl-keel-l')!;
         const wing = sc.faces.find((f) => f.id === 'pl-wing-l')!;
-        expect(keel.verts.length).toBe(3);
-        expect(Math.abs(wing.verts[0][2] - wing.verts[1][2])).toBeGreaterThan(0.5);
+        expect(keel.verts.length).toBe(4);
+        expect(dist(keel.verts[0], keel.verts[3])).toBeGreaterThanOrEqual(0.1);
+        expect(Math.abs(wing.verts[0][2] - wing.verts[1][2])).toBeLessThan(0.02);
       }
     }
 
@@ -550,6 +563,15 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
       expect(keel.verts.length).toBe(4);
       expect(dist(keel.verts[0], keel.verts[3])).toBeGreaterThanOrEqual(0.2);
       expect(Math.abs(wing.verts[0][2] - wing.verts[1][2])).toBeLessThan(0.02);
+    }
+
+    // G3: All 4 completed airplanes have symmetric colored top wings & white keels
+    for (const id of ['dart_plane', 'loop_plane', 'boomerang_plane', 'distance_plane'] as const) {
+      const sc = buildOrigamiScene(id, ORIGAMI_MODELS[id].totalSteps - 1, 1);
+      expect(sc.faces.find((f) => f.id === 'pl-wing-l')?.frontIsColored).toBe(true);
+      expect(sc.faces.find((f) => f.id === 'pl-wing-r')?.frontIsColored).toBe(true);
+      expect(sc.faces.find((f) => f.id === 'pl-keel-l')?.doubleSidedColor).toBe('white');
+      expect(sc.faces.find((f) => f.id === 'pl-keel-r')?.doubleSidedColor).toBe('white');
     }
 
     const sn0 = buildOrigamiScene('sonobe', 1, 0);
@@ -606,11 +628,12 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
     expect(Math.abs(sn2.maxY - sn3.maxY)).toBeLessThan(2e-2);
   });
 
-  test('all 13 models / 100 steps unfolded cpLines stay within sheet bounds and match simulated diagonals/crosses', () => {
+  test('all 13 models / 99 steps unfolded cpLines stay within sheet bounds and match simulated diagonals/crosses', () => {
     for (const id of ORIGAMI_MODEL_ORDER) {
       const m = ORIGAMI_MODELS[id];
-      const minXBound = m.paperFormat === 'a4-or-square' ? 21 : 10;
-      const maxXBound = m.paperFormat === 'a4-or-square' ? 79 : 90;
+      const isA4 = m.paperFormat === 'a4-or-square' || m.paperFormat === 'rect-a4';
+      const minXBound = isA4 ? 21 : 10;
+      const maxXBound = isA4 ? 79 : 90;
       for (const st of m.steps) {
         expect(st.cpLines.length).toBeGreaterThan(0);
         for (const ln of st.cpLines) {
@@ -632,8 +655,10 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
     }
 
     const kab1 = ORIGAMI_MODELS.kabuto.steps[1].cpLines;
-    expect(kab1.some((l) => l.x1 === 10 && l.y1 === 50 && l.x2 === 90 && l.y2 === 50 && l.kind === 'valley')).toBe(true);
-    expect(kab1.some((l) => l.x1 === 50 && l.y1 === 10 && l.x2 === 50 && l.y2 === 90 && l.kind === 'valley')).toBe(true);
+    expect(kab1.some((l) => l.x1 === 10 && l.y1 === 50 && l.x2 === 50 && l.y2 === 50 && l.kind === 'mountain')).toBe(true);
+    expect(kab1.some((l) => l.x1 === 50 && l.y1 === 50 && l.x2 === 90 && l.y2 === 50 && l.kind === 'valley')).toBe(true);
+    expect(kab1.some((l) => l.x1 === 50 && l.y1 === 10 && l.x2 === 50 && l.y2 === 50 && l.kind === 'mountain')).toBe(true);
+    expect(kab1.some((l) => l.x1 === 50 && l.y1 === 90 && l.x2 === 50 && l.y2 === 50 && l.kind === 'valley')).toBe(true);
 
     const craneCps = new Set(ORIGAMI_MODELS.crane.steps.map((s) => JSON.stringify(s.cpLines)));
     expect(ORIGAMI_MODELS.crane.steps[4].cpLines).toEqual(ORIGAMI_MODELS.crane.steps[5].cpLines);
@@ -910,11 +935,11 @@ describe('Multi-Angle 360-Degree Watertight Geometry & Topological Depth Sorting
       expect(audit.badAngles, `${id} S${step}: ${audit.worstDetail}`).toBe(0);
     }
 
-    // Confirm flip parity with sortFacesForCamera on fox S2/S3 and heart S5
+    // Confirm flip parity with sortFacesForCamera on fox S2/S3 and heart S4
     for (const [id, step] of [
       ['fox', 2],
       ['fox', 3],
-      ['heart', 5],
+      ['heart', 4],
     ] as const) {
       const sc = buildOrigamiScene(id, step, 1);
       const frontOrder = sortFacesForCamera(sc.faces, { yaw: 0, pitch: 0.14, zoom: 1 }, 240, Boolean(sc.sortByLayer)).map(
@@ -930,6 +955,144 @@ describe('Multi-Angle 360-Degree Watertight Geometry & Topological Depth Sorting
       const maxFrontBackIdx = Math.max(...backOrder.map((f, i) => (f.layer === 0 ? i : -1)));
       const minBackBackIdx = Math.min(...backOrder.map((f, i) => (f.layer < 0 ? i : Infinity)));
       expect(minBackBackIdx).toBeGreaterThan(maxFrontBackIdx);
+    }
+  });
+});
+
+describe('Spec Fix Regression Checks (Kabuto S5, Crane S12, Sonobe S8, Magicstar S7, G5 fit-to-stage)', () => {
+  test('Kabuto S5 front flap starts orange (+Z normal) at t=0 and flips to white (-Z normal) at t=1', () => {
+    const start = buildOrigamiScene('kabuto', 4, 0);
+    const end = buildOrigamiScene('kabuto', 4, 1);
+    const brim0 = start.faces.find((f) => f.id === 'kb-brim-f');
+    const brim1 = end.faces.find((f) => f.id === 'kb-brim-f');
+    expect(brim0).toBeDefined();
+    expect(brim1).toBeDefined();
+    expect(brim0!.frontIsColored).toBe(true);
+    expect(faceNormal(brim0!.verts)[2]).toBeGreaterThan(0);
+    expect(faceNormal(brim1!.verts)[2]).toBeLessThan(0);
+  });
+
+  test('Crane S12 (stepIdx=11) back Square Base faces stay colored', () => {
+    const sc = buildOrigamiScene('crane', 11, 1);
+    const backFaces = sc.faces.filter((f) => f.id.startsWith('sb-back-'));
+    expect(backFaces.length).toBeGreaterThan(0);
+    for (const f of backFaces) {
+      expect(f.doubleSidedColor).toBe('colored');
+    }
+  });
+
+  test('Sonobe S8 cube vertex diagonal incidence is strictly 0 or 3 at all 8 cube corners', () => {
+    const sc = buildOrigamiScene('sonobe', 7, 1);
+    const verts: Vec3[] = [];
+    const findOrAdd = (p: Vec3): number => {
+      for (let i = 0; i < verts.length; i++) {
+        if (dist(verts[i], p) < 1e-3) return i;
+      }
+      verts.push(p);
+      return verts.length - 1;
+    };
+
+    // Group triangles per cube face; diagonal edge is the shared edge between the 2 triangles of each face
+    const groups = new Map<string, typeof sc.faces>();
+    for (const f of sc.faces) {
+      if (!f.id.startsWith('cb-')) continue;
+      if (!groups.has(f.group)) groups.set(f.group, []);
+      groups.get(f.group)!.push(f);
+    }
+    expect(groups.size).toBe(6);
+
+    const diagDeg = new Map<number, number>();
+    for (const tris of groups.values()) {
+      expect(tris.length).toBe(2);
+      const t0 = tris[0].verts.map(findOrAdd);
+      const t1 = tris[1].verts.map(findOrAdd);
+      const shared = t0.filter((idx) => t1.includes(idx));
+      expect(shared.length).toBe(2);
+      for (const idx of shared) {
+        diagDeg.set(idx, (diagDeg.get(idx) || 0) + 1);
+      }
+    }
+    expect(verts.length).toBe(8);
+    let deg3 = 0;
+    let deg0 = 0;
+    for (let i = 0; i < 8; i++) {
+      const deg = diagDeg.get(i) || 0;
+      expect([0, 3]).toContain(deg);
+      if (deg === 3) deg3++;
+      if (deg === 0) deg0++;
+    }
+    expect(deg3).toBe(4);
+    expect(deg0).toBe(4);
+  });
+
+  test('Magicstar S7 forms a continuous interlocking 8-unit ring with zero gaps at t=0 and t=1', () => {
+    for (const t of [0, 1]) {
+      const sc = buildOrigamiScene('magicstar', 6, t);
+      const units: Array<{ center: Vec3; maxEdge: number; radius: number }> = [];
+      for (let i = 0; i < 8; i++) {
+        const uFaces = sc.faces.filter((f) => f.group === `u${i}`);
+        expect(uFaces.length).toBe(2);
+        const uVerts = uFaces.flatMap((f) => f.verts);
+        const cx = uVerts.reduce((a, v) => a + v[0], 0) / uVerts.length;
+        const cy = uVerts.reduce((a, v) => a + v[1], 0) / uVerts.length;
+        const cz = uVerts.reduce((a, v) => a + v[2], 0) / uVerts.length;
+        const center: Vec3 = [cx, cy, cz];
+        let maxR = 0;
+        let maxEdge = 0;
+        for (const v of uVerts) maxR = Math.max(maxR, dist(v, center));
+        for (const f of uFaces) {
+          for (let k = 0; k < f.verts.length; k++) {
+            maxEdge = Math.max(maxEdge, dist(f.verts[k], f.verts[(k + 1) % f.verts.length]));
+          }
+        }
+        units.push({ center, maxEdge, radius: maxR });
+      }
+      for (let i = 0; i < 8; i++) {
+        const u0 = units[i];
+        const u1 = units[(i + 1) % 8];
+        const centerDist = dist(u0.center, u1.center);
+        expect(centerDist).toBeLessThan(u0.radius + u1.radius);
+
+        // Verify adjacent units overlap angularly across the ring seam (zero gap)
+        const v0 = sc.faces.filter((f) => f.group === `u${i}`).flatMap((f) => f.verts);
+        const v1 = sc.faces.filter((f) => f.group === `u${(i + 1) % 8}`).flatMap((f) => f.verts);
+        const angDiff = (a: number, b: number) => {
+          let d = ((b - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+          return d;
+        };
+        const a0Base = Math.atan2(u0.center[1], u0.center[0]);
+        const maxLead0 = Math.max(...v0.map((v) => angDiff(a0Base, Math.atan2(v[1], v[0]))));
+        const minTrail1 = Math.min(...v1.map((v) => angDiff(a0Base, Math.atan2(v[1], v[0]))));
+        expect(maxLead0).toBeGreaterThan(minTrail1);
+      }
+    }
+  });
+
+  test('G5 computeFitCamera keeps projected vertices inside 0.95*ringRadius across all 13 models / 99 steps', () => {
+    const stageSize = 400;
+    const ringRadius = stageSize * 0.462;
+    const ts = [0, 0.25, 0.5, 0.75, 1];
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const model = ORIGAMI_MODELS[id];
+      for (let s = 0; s < model.totalSteps; s++) {
+        const sampled = ts.map((t) => buildOrigamiScene(id, s, t, { primaryHex: '#E06D43' }));
+        const fitted = computeFitCamera(sampled, sampled[0].defaultCamera);
+        expect(Number.isFinite(fitted.zoom)).toBe(true);
+        expect(fitted.zoom).toBeGreaterThan(0);
+        for (const sc of sampled) {
+          for (const f of sc.faces) {
+            for (const v of f.verts) {
+              const p = projectPoint(v, fitted, stageSize);
+              const r = Math.hypot(p.x - stageSize * 0.5, p.y - stageSize * 0.5);
+              if (r > ringRadius * 0.95) {
+                throw new Error(
+                  `G5 overflow in ${id} S${s}: r=${r.toFixed(1)} > ${(ringRadius * 0.95).toFixed(1)} (zoom=${fitted.zoom})`
+                );
+              }
+            }
+          }
+        }
+      }
     }
   });
 });

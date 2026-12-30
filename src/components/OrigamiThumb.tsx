@@ -54,23 +54,27 @@ export const OrigamiThumb: React.FC<OrigamiThumbProps> = ({ modelId, className =
         </g>
       )}
 
+      {/* G3: Symmetric orange/colored top wings with white outer keel */}
       {modelId === 'dart_plane' && (
         <g stroke="#3B281E" strokeWidth="1.7" strokeLinejoin="round">
           <polygon points="68,16 12,42 34,47" fill="#E06D43" />
-          <polygon points="68,16 34,47 42,64" fill="#C4532E" />
-          <polygon points="68,16 42,64 56,50" fill="#EB8258" />
-          <polygon points="68,16 34,47 40,51" fill="#FFF8EC" />
+          <polygon points="68,16 34,47 42,63" fill="#FFF8EC" />
+          <polygon points="68,16 34,47 47,43" fill="#E06D43" opacity="0.35" stroke="none" />
+          <polygon points="68,16 42,63 56,50" fill="#EB8258" />
+          <polygon points="68,16 34,47 45,42" fill="#E06D43" />
           <line x1="15" y1="57" x2="31" y2="50" stroke="#4F759B" strokeWidth="1.6" strokeDasharray="3 2.5" strokeLinecap="round" />
         </g>
       )}
 
+      {/* Loop plane: flat nose + symmetric colored top wings + white outer keel */}
       {modelId === 'loop_plane' && (
         <g stroke="#3B281E" strokeWidth="1.6" strokeLinejoin="round">
           <circle cx="38" cy="40" r="22" fill="none" stroke="#C4532E" strokeWidth="1.7" strokeDasharray="4 3" />
           <path d="M55 25 L60 19 L65 26" fill="none" stroke="#C4532E" strokeWidth="1.9" strokeLinecap="round" />
-          <polygon points="59,33 15,43 34,49" fill="#E8A838" />
-          <polygon points="59,33 34,49 41,61" fill="#FFF8EC" />
-          <polygon points="59,33 41,61 54,51" fill="#E06D43" />
+          <polygon points="60,30 62,36 15,43 34,49" fill="#E06D43" />
+          <polygon points="62,36 34,49 41,61" fill="#FFF8EC" />
+          <polygon points="62,36 53,42 42,50 48,40" fill="#C4532E" stroke="none" />
+          <polygon points="62,36 41,61 54,51" fill="#EB8258" />
           <line x1="25" y1="46" x2="36" y2="54" stroke="#C4532E" strokeWidth="1.2" strokeDasharray="2.5 2.5" />
         </g>
       )}
@@ -81,30 +85,32 @@ export const OrigamiThumb: React.FC<OrigamiThumbProps> = ({ modelId, className =
           <polygon points="34,62 41,56 41,66" fill="#4F759B" stroke="none" />
           <polygon points="63,25 17,40 36,46" fill="#669472" />
           <polygon points="63,25 36,46 43,58" fill="#FFF8EC" />
-          <polygon points="63,25 43,58 56,49" fill="#4F7A5A" />
+          <polygon points="63,25 43,58 56,49" fill="#5A8766" />
           <polygon points="17,40 21,30 28,37" fill="#E8A838" />
           <polygon points="56,49 62,40 60,52" fill="#E8A838" />
         </g>
       )}
 
+      {/* Distance glider (Condor/Nakamura flat nose) + symmetric colored top wings + white keel */}
       {modelId === 'distance_plane' && (
         <g stroke="#3B281E" strokeWidth="1.6" strokeLinejoin="round">
           <line x1="10" y1="54" x2="26" y2="54" stroke="#E8A838" strokeWidth="1.8" strokeLinecap="round" />
           <line x1="14" y1="62" x2="36" y2="62" stroke="#4F759B" strokeWidth="1.5" strokeDasharray="3 2.5" strokeLinecap="round" />
-          <polygon points="71,22 11,36 33,44" fill="#4F759B" />
-          <polygon points="71,22 33,44 38,57" fill="#FFF8EC" />
-          <polygon points="71,22 38,57 62,40" fill="#638AB0" />
-          <polygon points="71,22 33,44 39,47" fill="#E8A838" />
+          <polygon points="66,21 71,27 11,36 33,44" fill="#E06D43" />
+          <polygon points="71,27 33,44 38,57" fill="#FFF8EC" />
+          <polygon points="71,27 59,34 49,40 56,31" fill="#C4532E" stroke="none" />
+          <polygon points="71,27 38,57 62,40" fill="#EB8258" />
         </g>
       )}
 
+      {/* D3=A Boat: White hull + Orange sail */}
       {modelId === 'boat' && (
         <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
-          <polygon points="40,15 40,48 22,48" fill="#FFF8EC" />
-          <polygon points="40,15 58,48 40,48" fill="#F4E6CE" />
-          <polygon points="10,45 70,45 55,63 25,63" fill="#4F759B" />
-          <polygon points="10,45 40,49 25,63" fill="#638AB0" />
-          <polygon points="70,45 40,49 55,63" fill="#3F6285" />
+          <polygon points="40,15 40,48 22,48" fill="#E06D43" />
+          <polygon points="40,15 58,48 40,48" fill="#EB8258" />
+          <polygon points="10,45 70,45 55,63 25,63" fill="#FFF8EC" />
+          <polygon points="10,45 40,49 25,63" fill="#FFF8EC" />
+          <polygon points="70,45 40,49 55,63" fill="#F4E6CE" />
           <line x1="18" y1="68" x2="62" y2="68" stroke="#4F759B" strokeWidth="1.8" strokeDasharray="4 3" strokeLinecap="round" />
         </g>
       )}
@@ -146,14 +152,15 @@ export const OrigamiThumb: React.FC<OrigamiThumbProps> = ({ modelId, className =
         </g>
       )}
 
+      {/* Sonobe cube: all 3 visible face diagonals meet at central vertex (40,41) => degree 3 */}
       {modelId === 'sonobe' && (
         <g stroke="#3B281E" strokeWidth="1.8" strokeLinejoin="round">
           <polygon points="40,15 64,28 40,41 16,28" fill="#E8A838" />
           <line x1="40" y1="15" x2="40" y2="41" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
           <polygon points="16,28 40,41 40,66 16,53" fill="#E06D43" />
-          <line x1="16" y1="28" x2="40" y2="66" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <line x1="40" y1="41" x2="16" y2="53" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
           <polygon points="40,41 64,28 64,53 40,66" fill="#4F759B" />
-          <line x1="64" y1="28" x2="40" y2="66" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
+          <line x1="40" y1="41" x2="64" y2="53" stroke="#3B281E" strokeWidth="1.1" strokeDasharray="3 2.5" />
         </g>
       )}
 

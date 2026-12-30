@@ -81,8 +81,7 @@ export function buildCupScene(
 
     return {
       faces: [
-        { id: 'cp1-base', verts: [L, AR, T], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
-        { id: 'cp1-mid', verts: [AR, BR, T], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
+        { id: 'cp1-base', verts: [L, AR, BR, T], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
         { id: 'cp1-flap', verts: [Rmoved, BR, AR], frontIsColored: true, doubleSidedColor: 'colored', group: 'flap-r', layer: 2, active: true },
       ],
       creases: [{ from: add(AR, [0, 0, 0.035]), to: add(BR, [0, 0, 0.035]), kind: 'valley' }],
@@ -110,9 +109,7 @@ export function buildCupScene(
 
     return {
       faces: [
-        { id: 'cp2-core', verts: [AL, AR, BR], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
-        { id: 'cp2-core2', verts: [AL, BR, T], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
-        { id: 'cp2-core3', verts: [AL, T, BL], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
+        { id: 'cp2-core', verts: [AL, AR, BR, T, BL], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 0 },
         { id: 'cp2-rf', verts: [Rfold, BR, AR], frontIsColored: true, doubleSidedColor: 'colored', group: 'flap-r', layer: 1.5 },
         { id: 'cp2-lf', verts: [Lmoved, AL, BL], frontIsColored: true, doubleSidedColor: 'colored', group: 'flap-l', layer: 2.8, active: true },
       ],
@@ -247,16 +244,16 @@ export function buildCupScene(
 }
 
 // ============================================================================
-// 2. 立體愛心 (Origami Heart — 6 steps, Easy)
+// 2. 立體愛心 (Origami Heart — 5 steps, Easy, D2=A)
 // Exact 100% continuous geometry from diamond cross -> top to center -> bottom
-// to top edge -> rigid wing fold lobes -> exact clipped rounding tabs -> flip!
+// to top edge -> rigid wing fold lobes -> exact clipped rounding tabs tucked behind!
 // ============================================================================
 export function buildHeartScene(
   stepIdx: number,
   rawT: number,
   opts?: { bobPhase?: number }
 ): PaperScene {
-  const s = Math.max(0, Math.min(5, Math.floor(stepIdx)));
+  const s = Math.max(0, Math.min(4, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
   const d = 0.96;
 
@@ -426,18 +423,19 @@ export function buildHeartScene(
     const SRt: Vec3 = sh([0.5 * d, 0.5 * d, 0]);
 
     const rAng = rt * Math.PI * 0.96;
-    const tipTL = rotX(PL, sh([-0.25 * d, 0.61 * d, 0.02]), [1, 0, 0], -rAng);
-    const tipTR = rotX(PR, sh([0.25 * d, 0.61 * d, 0.02]), [1, 0, 0], -rAng);
-    const tipSL = rotX(sh([-0.625 * d, 0.375 * d, 0.02]), sh([-0.5 * d, 0.375 * d, 0.02]), [0, 1, 0], -rAng);
-    const tipSR = rotX(sh([0.625 * d, 0.375 * d, 0.02]), sh([0.5 * d, 0.375 * d, 0.02]), [0, 1, 0], rAng);
+    const tipTL = rotX(PL, sh([-0.25 * d, 0.61 * d, -0.008]), [1, 0, 0], -rAng);
+    const tipTR = rotX(PR, sh([0.25 * d, 0.61 * d, -0.008]), [1, 0, 0], -rAng);
+    const tipSL = rotX(sh([-0.625 * d, 0.375 * d, -0.008]), sh([-0.5 * d, 0.375 * d, -0.008]), [0, 1, 0], -rAng);
+    const tipSR = rotX(sh([0.625 * d, 0.375 * d, -0.008]), sh([0.5 * d, 0.375 * d, -0.008]), [0, 1, 0], rAng);
+    const tabLayer = rt > 0.5 ? -1.5 : 2.0;
 
     return [
       { id: 'ht-lobe-l', verts: [O, TC, PLr, PLl, SLt, SLc], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-l', layer: 0 },
       { id: 'ht-lobe-r', verts: [O, SRc, SRt, PRr, PRl, TC], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-r', layer: 0 },
-      { id: 'ht-tab-tl', verts: [add(PLl, [0, 0, 0.02]), add(PLr, [0, 0, 0.02]), tipTL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
-      { id: 'ht-tab-tr', verts: [add(PRl, [0, 0, 0.02]), add(PRr, [0, 0, 0.02]), tipTR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
-      { id: 'ht-tab-sl', verts: [add(SLc, [0, 0, 0.02]), add(SLt, [0, 0, 0.02]), tipSL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
-      { id: 'ht-tab-sr', verts: [add(SRt, [0, 0, 0.02]), add(SRc, [0, 0, 0.02]), tipSR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: 2.8, active: activeRound },
+      { id: 'ht-tab-tl', verts: [add(PLl, [0, 0, -0.008]), add(PLr, [0, 0, -0.008]), tipTL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: tabLayer, active: activeRound },
+      { id: 'ht-tab-tr', verts: [add(PRl, [0, 0, -0.008]), add(PRr, [0, 0, -0.008]), tipTR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: tabLayer, active: activeRound },
+      { id: 'ht-tab-sl', verts: [add(SLc, [0, 0, -0.008]), add(SLt, [0, 0, -0.008]), tipSL], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: tabLayer, active: activeRound },
+      { id: 'ht-tab-sr', verts: [add(SRt, [0, 0, -0.008]), add(SRc, [0, 0, -0.008]), tipSR], frontIsColored: true, doubleSidedColor: 'colored', group: 'tab', layer: tabLayer, active: activeRound },
     ];
   };
 
@@ -471,64 +469,48 @@ export function buildHeartScene(
     };
   }
 
-  if (s === 4) {
-    const cy = -0.18 * d;
-    return {
-      faces: buildHeartBody(1, e, false, true),
-      creases: [
-        { from: [-0.42 * d, 0.61 * d + cy, 0.04], to: [-0.09 * d, 0.61 * d + cy, 0.04], kind: 'mountain' },
-        { from: [0.09 * d, 0.61 * d + cy, 0.04], to: [0.42 * d, 0.61 * d + cy, 0.04], kind: 'mountain' },
-        { from: [-0.5 * d, 0.22 * d + cy, 0.04], to: [-0.5 * d, 0.52 * d + cy, 0.04], kind: 'mountain' },
-        { from: [0.5 * d, 0.22 * d + cy, 0.04], to: [0.5 * d, 0.52 * d + cy, 0.04], kind: 'mountain' },
-      ],
-      targets: [],
-      arrows: [
-        {
-          path: sampleQuadBezier([-0.25 * d, 0.75 * d + cy, 0.06], [-0.25 * d, 0.68 * d + cy, -0.28], [-0.25 * d, 0.47 * d + cy, -0.06]),
-          arrowCurve: sampleQuadBezier([-0.25 * d, 0.78 * d + cy, 0.1], [-0.25 * d, 0.66 * d + cy, 0.34], [-0.25 * d, 0.5 * d + cy, 0.08]),
-          kind: 'fold',
-        },
-        {
-          path: sampleQuadBezier([0.25 * d, 0.75 * d + cy, 0.06], [0.25 * d, 0.68 * d + cy, -0.28], [0.25 * d, 0.47 * d + cy, -0.06]),
-          arrowCurve: sampleQuadBezier([0.25 * d, 0.78 * d + cy, 0.1], [0.25 * d, 0.66 * d + cy, 0.34], [0.25 * d, 0.5 * d + cy, 0.08]),
-          kind: 'fold',
-        },
-      ],
-      dragGuide: { from: [0, 0.75 * d + cy, 0], to: [0, 0.46 * d + cy, 0] },
-      defaultCamera: { yaw: 0.16, pitch: 0.24, zoom: 1.08 },
-    };
-  }
-
-  // Step 5: Flip 180° to smooth front heart + gentle celebratory bob!
-  const ang = e * Math.PI;
-  const layerScale = Math.cos(ang);
-  const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.05 : 0;
-  const rot = (v: Vec3): Vec3 => add(rotateAroundAxis(v, [0, 0, 0], [0, 1, 0], ang), [0, bob, 0]);
+  // Step 4 (Final Step 5, D2=A): Mountain-fold 4 sharp corners cleanly behind the colored front heart + celebratory bob!
+  const cy = -0.18 * d;
+  const done = rawT >= 0.99;
+  const bob = done && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.045 : 0;
+  const heartFaces = buildHeartBody(1, e, false, !done).map((f) => ({
+    ...f,
+    verts: f.verts.map((v): Vec3 => [v[0], v[1] + bob, v[2]]),
+  }));
   return {
-    faces: buildHeartBody(1, 1).map((f) => ({
-      ...f,
-      verts: f.verts.map(rot),
-      layer: f.layer * layerScale,
-    })),
-    creases: [{ from: [0, -0.43 * d + bob, 0.03], to: [0, 0.32 * d + bob, 0.03], kind: 'reference' }],
+    faces: heartFaces,
+    creases: done
+      ? [{ from: [0, -0.43 * d + bob, 0.02], to: [0, 0.32 * d + bob, 0.02], kind: 'reference' }]
+      : [
+          { from: [-0.42 * d, 0.61 * d + cy, 0.04], to: [-0.09 * d, 0.61 * d + cy, 0.04], kind: 'mountain' },
+          { from: [0.09 * d, 0.61 * d + cy, 0.04], to: [0.42 * d, 0.61 * d + cy, 0.04], kind: 'mountain' },
+          { from: [-0.5 * d, 0.22 * d + cy, 0.04], to: [-0.5 * d, 0.52 * d + cy, 0.04], kind: 'mountain' },
+          { from: [0.5 * d, 0.22 * d + cy, 0.04], to: [0.5 * d, 0.52 * d + cy, 0.04], kind: 'mountain' },
+        ],
     targets: [],
-    arrows: [
-      {
-        path: sampleQuadBezier([-0.68, 0.0, 0.24], [0, 0.42, 0.78], [0.68, 0.0, 0.24]),
-        arrowCurve: sampleQuadBezier([-0.7, 0.05, 0.28], [0, 0.48, 0.84], [0.7, 0.05, 0.28]),
-        kind: 'flip',
-      },
-    ],
-    dragGuide: { from: [-0.68, 0, 0], to: [0.68, 0, 0] },
-    hintRotationOnly: true,
+    arrows: done
+      ? []
+      : [
+          {
+            path: sampleQuadBezier([-0.25 * d, 0.75 * d + cy, 0.06], [-0.25 * d, 0.68 * d + cy, -0.28], [-0.25 * d, 0.47 * d + cy, -0.06]),
+            arrowCurve: sampleQuadBezier([-0.25 * d, 0.78 * d + cy, 0.1], [-0.25 * d, 0.66 * d + cy, 0.34], [-0.25 * d, 0.5 * d + cy, 0.08]),
+            kind: 'fold',
+          },
+          {
+            path: sampleQuadBezier([0.25 * d, 0.75 * d + cy, 0.06], [0.25 * d, 0.68 * d + cy, -0.28], [0.25 * d, 0.47 * d + cy, -0.06]),
+            arrowCurve: sampleQuadBezier([0.25 * d, 0.78 * d + cy, 0.1], [0.25 * d, 0.66 * d + cy, 0.34], [0.25 * d, 0.5 * d + cy, 0.08]),
+            kind: 'fold',
+          },
+        ],
+    dragGuide: { from: [0, 0.75 * d + cy, 0], to: [0, 0.46 * d + cy, 0] },
     sortByLayer: true,
-    defaultCamera: { yaw: -0.14, pitch: 0.14, zoom: 1.12 },
+    defaultCamera: { yaw: 0.14, pitch: 0.2, zoom: 1.08 },
   };
 }
 
 // ============================================================================
-// 3. 經典小帆船 (Classic Sailboat — 7 steps, Medium)
-// Consistent w = 0.84, hh = 0.54, h = 1.08, brimY = hh - w = -0.30
+// 3. 經典小帆船 (Classic Sailboat — 7 steps, Medium, D3=A: A4 rectangle, white hull + colored sail)
+// Consistent w = 0.74, hh = 0.51, h = 1.02, brimY = hh - w = -0.23, brimTopY = 0.05
 // ============================================================================
 export function buildBoatScene(
   stepIdx: number,
@@ -537,11 +519,11 @@ export function buildBoatScene(
 ): PaperScene {
   const s = Math.max(0, Math.min(6, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
-  const w = 0.84;
-  const hh = 0.54;
-  const h = 1.08;
-  const brimY = hh - w; // -0.30
-  const brimTopY = 2 * brimY + hh; // -0.06
+  const w = 0.74;
+  const hh = 0.51;
+  const h = 1.02;
+  const brimY = hh - w; // -0.23
+  const brimTopY = 2 * brimY + hh; // +0.05
 
   // Step 0: Fold rectangle/square in half top -> bottom, centered smoothly to [-hh, hh]
   if (s === 0) {
@@ -636,7 +618,7 @@ export function buildBoatScene(
   // Step 3: Tuck the 2 outer protruding brim corners rigidly backward along the roof slopes!
   if (s === 3) {
     const tuck = e * Math.PI * 0.94;
-    const slopeInX = 0.60; // intersection of roof slope y = ±x + hh with brimTopY = -0.06
+    const slopeInX = hh - brimTopY; // exact 0.46 on A4 roof slope y = ±x + hh intersecting brimTopY = 0.05
     const tL = rotX([-w, brimTopY, 0.03], [-slopeInX, brimTopY, 0.03], [-1, -1, 0], tuck);
     const tR = rotX([w, brimTopY, 0.03], [slopeInX, brimTopY, 0.03], [1, -1, 0], -tuck);
     return {
@@ -653,23 +635,23 @@ export function buildBoatScene(
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-w, brimTopY, 0.06], [-0.7, brimTopY + 0.02, -0.32], [-0.54, brimY + 0.14, -0.06]),
-          arrowCurve: sampleQuadBezier([-w * 0.96, brimTopY + 0.02, 0.12], [-0.74, brimTopY + 0.04, 0.34], [-0.58, brimY + 0.14, 0.1]),
+          path: sampleQuadBezier([-w, brimTopY, 0.06], [-0.62, brimTopY + 0.02, -0.32], [-0.46, brimY + 0.14, -0.06]),
+          arrowCurve: sampleQuadBezier([-w * 0.96, brimTopY + 0.02, 0.12], [-0.66, brimTopY + 0.04, 0.34], [-0.5, brimY + 0.14, 0.1]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([w, brimTopY, 0.06], [0.7, brimTopY + 0.02, -0.32], [0.54, brimY + 0.14, -0.06]),
-          arrowCurve: sampleQuadBezier([w * 0.96, brimTopY + 0.02, 0.12], [0.74, brimTopY + 0.04, 0.34], [0.58, brimY + 0.14, 0.1]),
+          path: sampleQuadBezier([w, brimTopY, 0.06], [0.62, brimTopY + 0.02, -0.32], [0.46, brimY + 0.14, -0.06]),
+          arrowCurve: sampleQuadBezier([w * 0.96, brimTopY + 0.02, 0.12], [0.66, brimTopY + 0.04, 0.34], [0.5, brimY + 0.14, 0.1]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [-w, brimTopY, 0], to: [-0.56, brimY + 0.14, 0] },
+      dragGuide: { from: [-w, brimTopY, 0], to: [-0.48, brimY + 0.14, 0] },
       sortByLayer: true,
       defaultCamera: { yaw: -0.2, pitch: 0.24, zoom: 1.06 },
     };
   }
 
-  // Step 4: Open hat bottom smoothly from exact Step 3 hat [-0.84..0.84, -0.30..0.54] into diamond [-0.72..0.72, -0.72..0.72]!
+  // Step 4: Open hat bottom smoothly from exact Step 3 hat into diamond [-0.72..0.72, -0.72..0.72]!
   if (s === 4) {
     const WL = lerp3([-w, brimY, 0], [-0.72, 0, 0], e);
     const WR = lerp3([w, brimY, 0], [0.72, 0, 0], e);
@@ -734,7 +716,7 @@ export function buildBoatScene(
     };
   }
 
-  // Step 6: Pull LEFT & RIGHT tips outward cleanly from exact Step 5 triangle [-0.72..0.72, -0.22..0.50]!
+  // Step 6 (D3=A): Pull LEFT & RIGHT tips outward cleanly -> WHITE boat hull + COLORED center sail!
   const pull = e;
   const rock = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.09 : 0;
   const bowX = lerp(0.72, 1.04, pull);
@@ -760,14 +742,14 @@ export function buildBoatScene(
   const sTop: Vec3 = [0, sailH, 0];
 
   const sailboatFaces: PaperFace[] = [
-    // Hull outer walls (colored)
-    { id: 'bt6-hfl', verts: [bowL, kF, gunF], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
-    { id: 'bt6-hfr', verts: [kF, bowR, gunF], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
-    { id: 'bt6-hbl', verts: [bowL, gunB, kB], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
-    { id: 'bt6-hbr', verts: [kB, gunB, bowR], frontIsColored: true, doubleSidedColor: 'colored', group: 'hull', layer: 0 },
-    // Hull bottom keel (colored)
-    { id: 'bt6-keel', verts: [bowL, kB, kF], frontIsColored: true, doubleSidedColor: 'colored', group: 'keel', layer: 0 },
-    { id: 'bt6-keel2', verts: [bowR, kF, kB], frontIsColored: true, doubleSidedColor: 'colored', group: 'keel', layer: 0 },
+    // Hull outer walls (D3=A: white, matching folded-up Step 3/6 outer brim!)
+    { id: 'bt6-hfl', verts: [bowL, kF, gunF], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
+    { id: 'bt6-hfr', verts: [kF, bowR, gunF], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
+    { id: 'bt6-hbl', verts: [bowL, gunB, kB], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
+    { id: 'bt6-hbr', verts: [kB, gunB, bowR], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
+    // Hull bottom keel (white)
+    { id: 'bt6-keel', verts: [bowL, kB, kF], frontIsColored: false, doubleSidedColor: 'white', group: 'keel', layer: 0 },
+    { id: 'bt6-keel2', verts: [bowR, kF, kB], frontIsColored: false, doubleSidedColor: 'white', group: 'keel', layer: 0 },
     // Gapless 8-triangle strictly planar white deck connecting gunwales directly to sail base
     { id: 'bt6-dfl1', verts: [bowL, gunF, sL], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
     { id: 'bt6-dfl2', verts: [sL, gunF, sF], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
@@ -777,11 +759,11 @@ export function buildBoatScene(
     { id: 'bt6-dbl2', verts: [sL, sB, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
     { id: 'bt6-dbr1', verts: [sB, sR, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
     { id: 'bt6-dbr2', verts: [sR, bowR, gunB], frontIsColored: false, doubleSidedColor: 'white', group: 'deck', layer: 0 },
-    // Symmetric 4-sided 3D white center sail pyramid
-    { id: 'bt6-sail-fl', verts: [sL, sF, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
-    { id: 'bt6-sail-fr', verts: [sF, sR, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
-    { id: 'bt6-sail-bl', verts: [sB, sL, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
-    { id: 'bt6-sail-br', verts: [sR, sB, sTop], frontIsColored: false, doubleSidedColor: 'white', group: 'sail', layer: 0 },
+    // Symmetric 4-sided 3D COLORED center sail pyramid (D3=A!)
+    { id: 'bt6-sail-fl', verts: [sL, sF, sTop], frontIsColored: true, doubleSidedColor: 'colored', group: 'sail', layer: 0 },
+    { id: 'bt6-sail-fr', verts: [sF, sR, sTop], frontIsColored: true, doubleSidedColor: 'colored', group: 'sail', layer: 0 },
+    { id: 'bt6-sail-bl', verts: [sB, sL, sTop], frontIsColored: true, doubleSidedColor: 'colored', group: 'sail', layer: 0 },
+    { id: 'bt6-sail-br', verts: [sR, sB, sTop], frontIsColored: true, doubleSidedColor: 'colored', group: 'sail', layer: 0 },
   ];
 
   return {
@@ -947,7 +929,7 @@ export function buildKabutoScene(
     if (stepMode === 3) {
       return [
         ...baseCrown,
-        { id: 'kb-brim-f', verts: [[-hw, midY, 0.055], [hw, midY, 0.055], [0, yb, 0.055]], frontIsColored: true, group: 'brim', layer: 2.5 },
+        { id: 'kb-brim-f', verts: [[-hw, midY, 0.055], [0, yb, 0.055], [hw, midY, 0.055]], frontIsColored: true, group: 'brim', layer: 2.5 },
         { id: 'kb-back', verts: [[-hw, midY, -0.04], [hw, midY, -0.04], [0, yb, -0.04]], frontIsColored: true, doubleSidedColor: 'colored', group: 'back-flap', layer: 0.2 },
       ];
     }
@@ -967,7 +949,7 @@ export function buildKabutoScene(
         },
         {
           id: 'kb-brim-f',
-          verts: [[-wBrim, brimHingeY, 0.055], [wBrim, brimHingeY, 0.055], brimTip],
+          verts: [[-wBrim, brimHingeY, 0.055], brimTip, [wBrim, brimHingeY, 0.055]],
           frontIsColored: true,
           group: 'brim',
           layer: 2.5,

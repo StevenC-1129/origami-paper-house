@@ -842,7 +842,10 @@ export function buildCraneScene(
   // ── STAGE 3: Kite Pre-creases on Square Base (exact s = 0.90) ──
   const ks = 0.9;
   const kp = kitePoints(ks, 0.025);
-  const backSB = buildSquareBaseSideFaces(ks, -0.025, 0, 'sb-back', false);
+  const backSB = buildSquareBaseSideFaces(ks, -0.025, 0, 'sb-back', false).map((f) => ({
+    ...f,
+    doubleSidedColor: 'colored' as const,
+  }));
 
   if (sIdx === 6) {
     // Right side edge valley-folds inward to centerline

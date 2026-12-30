@@ -647,24 +647,27 @@ export function buildSonobeScene(
     };
   }
 
-  // Step 4: Showcase all 6 completed Sonobe units folding their wing tabs sequentially!
+  // Step 4: Showcase all 6 completed classic Sonobe units (square center with 45° diagonal pocket seam + opposite triangular tabs)
   if (s === 4) {
     const colors = [c1, c1, c2, c2, c3, c3];
     const faces: PaperFace[] = [];
     for (let i = 0; i < 6; i++) {
       const col = i % 3;
       const row = Math.floor(i / 3);
-      const cx = (col - 1) * 0.78;
+      const cx = (col - 1) * 0.84;
       const tabT = easeInOutCubic(Math.max(0, Math.min(1, e * 6 - i)));
-      const cy = (0.5 - row) * 0.78 + Math.sin(tabT * Math.PI) * 0.06;
+      const cy = (0.5 - row) * 0.8 + Math.sin(tabT * Math.PI) * 0.05;
       const u = 0.2;
       const tabAng = tabT * Math.PI * 0.5;
-      const lTip = rotateAroundAxis([cx - u * 2, cy + u, 0.015], [cx - u, cy + u, 0.015], [0, 1, 0], tabAng);
-      const rTip = rotateAroundAxis([cx + u * 2, cy - u, 0.015], [cx + u, cy - u, 0.015], [0, 1, 0], -tabAng);
+      // Rotate unit tabs rigidly back along the left & right vertical hinges of the square center
+      const lTip = rotateAroundAxis([cx - u * 2, cy - u, 0.015], [cx - u, cy - u, 0.015], [0, 1, 0], tabAng);
+      const rTip = rotateAroundAxis([cx + u * 2, cy + u, 0.015], [cx + u, cy + u, 0.015], [0, 1, 0], -tabAng);
+      // Classic 45° diagonal pocket seam splits the center square from (cx-u, cy-u) to (cx+u, cy+u)
       faces.push(
-        { id: `sn4-u${i}-c`, verts: [[cx - u, cy - u, 0], [cx + u, cy - u, 0], [cx + u, cy + u, 0], [cx - u, cy + u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 1.5, active: tabT > 0.02 && tabT < 0.98 },
-        { id: `sn4-u${i}-l`, verts: [[cx - u, cy - u, 0.015], [cx - u, cy + u, 0.015], lTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2, active: tabT > 0.02 && tabT < 0.98 },
-        { id: `sn4-u${i}-r`, verts: [[cx + u, cy + u, 0.015], [cx + u, cy - u, 0.015], rTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2, active: tabT > 0.02 && tabT < 0.98 }
+        { id: `sn4-u${i}-ca`, verts: [[cx - u, cy - u, 0], [cx + u, cy - u, 0], [cx + u, cy + u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 1.5, active: tabT > 0.02 && tabT < 0.98 },
+        { id: `sn4-u${i}-cb`, verts: [[cx - u, cy - u, 0], [cx + u, cy + u, 0], [cx - u, cy + u, 0]], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 1.6, active: tabT > 0.02 && tabT < 0.98 },
+        { id: `sn4-u${i}-l`, verts: [[cx - u, cy - u, 0.015], [cx - u, cy + u, 0.015], lTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2.0, active: tabT > 0.02 && tabT < 0.98 },
+        { id: `sn4-u${i}-r`, verts: [[cx + u, cy + u, 0.015], [cx + u, cy - u, 0.015], rTip], frontIsColored: true, doubleSidedColor: 'colored', customHex: colors[i], group: `u${i}`, layer: 2.0, active: tabT > 0.02 && tabT < 0.98 }
       );
     }
     return {
@@ -677,16 +680,17 @@ export function buildSonobeScene(
     };
   }
 
-  // Helper: 3D multi-color Sonobe cube with per-face explode factor!
+  // Helper: 3D multi-color Sonobe cube with exact inscribed-tetrahedron diagonal topology
+  // so every one of the 8 cube vertices has diagonal degree 3 (4 vertices incl. (+h,+h,+h)) or 0 (4 vertices)!
   const buildCubeFaces = (faceMasks: boolean[], explodeByFace: number[], rotY: number, rotXAng: number): PaperFace[] => {
     const h = 0.54;
-    const cubeDefs: Array<{ id: string; color: string; center: Vec3; n: Vec3; u: Vec3; v: Vec3 }> = [
-      { id: 'front', color: c1, center: [0, 0, h], n: [0, 0, 1], u: [h, 0, 0], v: [0, h, 0] },
-      { id: 'back', color: c1, center: [0, 0, -h], n: [0, 0, -1], u: [-h, 0, 0], v: [0, h, 0] },
-      { id: 'left', color: c2, center: [-h, 0, 0], n: [-1, 0, 0], u: [0, 0, h], v: [0, h, 0] },
-      { id: 'right', color: c2, center: [h, 0, 0], n: [1, 0, 0], u: [0, 0, -h], v: [0, h, 0] },
-      { id: 'top', color: c3, center: [0, h, 0], n: [0, 1, 0], u: [h, 0, 0], v: [0, 0, -h] },
-      { id: 'bot', color: c3, center: [0, -h, 0], n: [0, -1, 0], u: [h, 0, 0], v: [0, 0, h] },
+    const cubeDefs: Array<{ id: string; color: string; center: Vec3; n: Vec3; u: Vec3; v: Vec3; split: 'p02' | 'p13' }> = [
+      { id: 'front', color: c1, center: [0, 0, h], n: [0, 0, 1], u: [h, 0, 0], v: [0, h, 0], split: 'p02' },
+      { id: 'back', color: c1, center: [0, 0, -h], n: [0, 0, -1], u: [-h, 0, 0], v: [0, h, 0], split: 'p02' },
+      { id: 'left', color: c2, center: [-h, 0, 0], n: [-1, 0, 0], u: [0, 0, h], v: [0, h, 0], split: 'p13' },
+      { id: 'right', color: c2, center: [h, 0, 0], n: [1, 0, 0], u: [0, 0, -h], v: [0, h, 0], split: 'p13' },
+      { id: 'top', color: c3, center: [0, h, 0], n: [0, 1, 0], u: [h, 0, 0], v: [0, 0, -h], split: 'p13' },
+      { id: 'bot', color: c3, center: [0, -h, 0], n: [0, -1, 0], u: [h, 0, 0], v: [0, 0, h], split: 'p13' },
     ];
     const xform = (p: Vec3): Vec3 => {
       const r1 = rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], rotY);
@@ -702,10 +706,17 @@ export function buildSonobeScene(
       const p1 = add(add(add(d.center, sh), [d.u[0], d.u[1], d.u[2]]), [-d.v[0], -d.v[1], -d.v[2]]);
       const p2 = add(add(add(d.center, sh), [d.u[0], d.u[1], d.u[2]]), [d.v[0], d.v[1], d.v[2]]);
       const p3 = add(add(add(d.center, sh), [-d.u[0], -d.u[1], -d.u[2]]), [d.v[0], d.v[1], d.v[2]]);
-      faces.push(
-        { id: `cb-${d.id}-1`, verts: [p0, p1, p2].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 },
-        { id: `cb-${d.id}-2`, verts: [p0, p2, p3].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 }
-      );
+      if (d.split === 'p02') {
+        faces.push(
+          { id: `cb-${d.id}-1`, verts: [p0, p1, p2].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 },
+          { id: `cb-${d.id}-2`, verts: [p0, p2, p3].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 }
+        );
+      } else {
+        faces.push(
+          { id: `cb-${d.id}-1`, verts: [p0, p1, p3].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 },
+          { id: `cb-${d.id}-2`, verts: [p1, p2, p3].map(xform), frontIsColored: true, doubleSidedColor: 'colored', customHex: d.color, group: d.id, layer: 1, active: ex > 0.02 }
+        );
+      }
     });
     return faces;
   };
@@ -927,9 +938,9 @@ export function buildMagicStarScene(
       ],
       creases: [
         { from: [T[0], T[1], T[2] + 0.02], to: [ML[0], ML[1], ML[2] + 0.02], kind: 'reference' },
-        { from: [ML[0], ML[1], ML[2] + 0.02], to: [BR_f[0], BR_f[1], BR_f[2] + 0.02], kind: 'mountain', label: '山', labelT: 0.56 },
-        { from: [ML[0], ML[1], ML[2] - 0.02], to: [BR_b[0], BR_b[1], BR_b[2] - 0.02], kind: 'mountain' },
-        { from: [ML[0], ML[1], ML[2] + 0.025], to: [BL_pos[0], BL_pos[1], BL_pos[2] + 0.025], kind: 'valley', label: '谷', labelT: 0.52 },
+        { from: [ML[0], ML[1], ML[2] + 0.02], to: [BR_f[0], BR_f[1], BR_f[2] + 0.02], kind: 'valley', label: '谷', labelT: 0.56 },
+        { from: [ML[0], ML[1], ML[2] - 0.02], to: [BR_b[0], BR_b[1], BR_b[2] - 0.02], kind: 'valley' },
+        { from: [ML[0], ML[1], ML[2] + 0.025], to: [BL_pos[0], BL_pos[1], BL_pos[2] + 0.025], kind: 'mountain', label: '山', labelT: 0.52 },
       ],
       targets: [],
       arrows: [
@@ -944,31 +955,53 @@ export function buildMagicStarScene(
     };
   }
 
-  // Helper: Build 8 alternating colored transforming star units!
+  // Helper: Build 8 continuously interlocking parallelogram track units (zero inter-unit gaps!)
+  // Smoothly slides from closed octagonal ring (morphT=0) to 8-point ninja star (morphT=1).
   const buildRing = (morphT: number, count: number, spread: number, spinRad: number): PaperFace[] => {
     const faces: PaperFace[] = [];
     const rotZ = (v: Vec3): Vec3 => rotateAroundAxis(v, [0, 0, 0], [0, 0, 1], spinRad);
-    const innerR = lerp(0.56, 0.24, morphT);
-    const outerR = lerp(0.88, 1.04, morphT);
-    const width = lerp(0.32, 0.22, morphT);
-    const tilt = lerp(0, 0.24, morphT);
+    const angStep = Math.PI / 4; // 45° per unit
+    const rIn = lerp(0.56, 0.24, morphT);
+    const rMid = lerp(0.76, 0.56, morphT);
+    const rOut = lerp(0.84, 1.04, morphT);
+    const tipOffset = lerp(angStep * 0.5, angStep * 0.16, morphT);
+    const shoulderOffset = lerp(angStep * 1.08, angStep * 1.05, morphT);
 
     for (let i = 0; i < count; i++) {
-      const a = (i / 8) * Math.PI * 2;
+      const a0 = i * angStep;
+      const a1 = a0 + shoulderOffset; // overlaps cleanly into next unit's track seam (zero gap!)
+      const aTip = a0 + tipOffset;
+      const aMid = a0 + lerp(angStep * 0.05, -angStep * 0.12, morphT);
+      const aPocket = a0 + angStep * 0.55;
       const color = i % 2 === 0 ? c1 : c2;
-      const baseX = Math.cos(a) * (innerR + spread);
-      const baseY = Math.sin(a) * (innerR + spread);
-      const tipX = Math.cos(a + tilt) * (outerR + spread);
-      const tipY = Math.sin(a + tilt) * (outerR + spread);
-      const side1X = Math.cos(a - width) * (innerR + 0.18 + spread);
-      const side1Y = Math.sin(a - width) * (innerR + 0.18 + spread);
-      const side2X = Math.cos(a + width) * (innerR + 0.18 + spread);
-      const side2Y = Math.sin(a + width) * (innerR + 0.18 + spread);
-      const z = (i % 2 === 0 ? 0.025 : -0.025) + i * 0.002;
+      const z = (i % 2 === 0 ? 0.016 : -0.016) + i * 0.0012;
 
+      const pIn0: Vec3 = [Math.cos(a0) * (rIn + spread), Math.sin(a0) * (rIn + spread), z];
+      const pIn1: Vec3 = [Math.cos(a1) * (rIn + spread), Math.sin(a1) * (rIn + spread), z];
+      const pMid0: Vec3 = [Math.cos(aMid) * (rMid + spread), Math.sin(aMid) * (rMid + spread), z + 0.004];
+      const pOut: Vec3 = [Math.cos(aTip) * (rOut + spread), Math.sin(aTip) * (rOut + spread), z];
+      const pMid1: Vec3 = [Math.cos(aPocket) * (rMid + spread), Math.sin(aPocket) * (rMid + spread), z + 0.008];
+
+      // Interlocking parallelogram main body + overlapping diagonal pocket lip
       faces.push(
-        { id: `ms-u${i}-a`, verts: ([[baseX, baseY, z], [side1X, side1Y, z + 0.015], [tipX, tipY, z]] as Vec3[]).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: `u${i}`, layer: i % 2 === 0 ? 2 : 1 },
-        { id: `ms-u${i}-b`, verts: ([[baseX, baseY, z], [tipX, tipY, z], [side2X, side2Y, z + 0.015]] as Vec3[]).map(rotZ), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: `u${i}`, layer: i % 2 === 0 ? 2 : 1 }
+        {
+          id: `ms-u${i}-a`,
+          verts: [pIn0, pMid0, pOut, pIn1].map(rotZ),
+          frontIsColored: true,
+          doubleSidedColor: 'colored',
+          customHex: color,
+          group: `u${i}`,
+          layer: i % 2 === 0 ? 2 : 1,
+        },
+        {
+          id: `ms-u${i}-b`,
+          verts: [pOut, pMid1, pIn1].map(rotZ),
+          frontIsColored: true,
+          doubleSidedColor: 'colored',
+          customHex: color,
+          group: `u${i}`,
+          layer: i % 2 === 0 ? 2.2 : 1.2,
+        }
       );
     }
     return faces;

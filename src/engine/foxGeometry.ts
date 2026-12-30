@@ -31,13 +31,60 @@ export function buildFoxScene(
   const d = 1.04;
   const shiftY = -0.26; // puts completed fox head vertically balanced around canvas center
 
-  // Step 0: White UP, colored DOWN — fold BOTTOM corner UP to TOP corner!
+  // Step 0 (D1=B): 2-phase animation —
+  // Phase A (0 -> 0.45): Pre-crease vertical diagonal (10,10)-(90,90) and unfold to mark face centerline.
+  // Phase B (0.45 -> 1.0): Fold bottom corner UP to top corner along horizontal diagonal (10,90)-(90,10).
   if (sIdx === 0) {
-    const ang = e * Math.PI * 0.985;
+    if (e <= 0.45) {
+      const pA = Math.sin((e / 0.45) * Math.PI);
+      const angA = pA * Math.PI * 0.9;
+      const Right = rotateAroundAxis([d, 0, 0], [0, 0, 0], [0, 1, 0], -angA);
+      Right[2] += Math.sin(angA * 0.5) * 0.025;
+      return {
+        faces: [
+          {
+            id: 'fx0-left',
+            verts: [[-d, 0, 0], [0, -d, 0], [0, d, 0]],
+            frontIsColored: false,
+            group: 'base',
+            layer: 0,
+          },
+          {
+            id: 'fx0-pre-flap',
+            verts: [[0, -d, 0], Right, [0, d, 0]],
+            frontIsColored: false,
+            group: 'flap',
+            layer: 1.5,
+            active: true,
+          },
+        ],
+        creases: [
+          { from: [0, -d * 1.04, 0.028], to: [0, d * 1.04, 0.028], kind: 'valley', label: '谷', labelT: 0.5 },
+        ],
+        targets: [
+          {
+            verts: [[-d, 0, 0.026], [0, -d, 0.026], [0, d, 0.026]],
+            label: '對齊左角',
+          },
+        ],
+        arrows: [
+          {
+            path: sampleQuadBezier([d, 0, 0.05], [0, 0, 0.72], [-d, 0, 0.05]),
+            arrowCurve: sampleQuadBezier([d * 0.82, 0.16, 0.16], [0, 0.24, 0.8], [-d * 0.82, 0.16, 0.16]),
+            kind: 'fold',
+          },
+        ],
+        dragGuide: { from: [d, 0, 0], to: [-d, 0, 0] },
+        defaultCamera: { yaw: -0.2, pitch: 0.32, zoom: 0.96 },
+      };
+    }
+
+    const pB = easeInOutCubic((e - 0.45) / 0.55);
+    const ang = pB * Math.PI * 0.985;
     // Rotate [0, -d, 0] around +X by -ang -> lifts toward +Z then lands at [0, +d, ~0.03]
     const Bot = rotateAroundAxis([0, -d, 0], [0, 0, 0], [1, 0, 0], -ang);
     Bot[2] += Math.sin(ang * 0.5) * 0.025;
-    const shift = (v: Vec3): Vec3 => [v[0], v[1] + shiftY * e, v[2]];
+    const shift = (v: Vec3): Vec3 => [v[0], v[1] + shiftY * pB, v[2]];
 
     return {
       faces: [
@@ -58,7 +105,8 @@ export function buildFoxScene(
         },
       ],
       creases: [
-        { from: [-d * 1.06, shiftY * e, 0.025], to: [d * 1.06, shiftY * e, 0.025], kind: 'valley' },
+        { from: [-d * 1.06, shiftY * pB, 0.025], to: [d * 1.06, shiftY * pB, 0.025], kind: 'valley' },
+        { from: [0, shiftY * pB, 0.015], to: [0, d + shiftY * pB, 0.015], kind: 'reference' },
       ],
       targets: [
         {
@@ -74,7 +122,7 @@ export function buildFoxScene(
         },
       ],
       dragGuide: { from: [0, -d, 0], to: [0, d, 0] },
-      defaultCamera: { yaw: -0.22, pitch: 0.34, zoom: 0.96 },
+      defaultCamera: { yaw: -0.2, pitch: 0.32, zoom: 0.96 },
     };
   }
 
@@ -84,12 +132,12 @@ export function buildFoxScene(
   const R: Vec3 = [d, y0, 0];
   const T: Vec3 = [0, y0 + d, 0];
 
-  // Exact hinge lines on the big triangle:
-  // HL1 = (0, y0), HL2 = (-0.64*d, y0 + 0.36*d)  [lies EXACTLY on edge L -> T!]
-  // HR1 = (0, y0), HR2 = (+0.64*d, y0 + 0.36*d)  [lies EXACTLY on edge R -> T!]
+  // Exact 37.5° ear hinge lines matching CP (10,55.3)-(50,50) & (50,50)-(90,44.7):
+  // tan(37.5°) = 0.767327 -> x = d / (1 + tan(37.5°)) = 0.5658 * d, y = y0 + 0.4342 * d
+  // Resulting upright ears tilt cleanly outward by ~15° and never cross!
   const M: Vec3 = [0, y0, 0];
-  const HL2: Vec3 = [-0.58 * d, y0 + 0.42 * d, 0];
-  const HR2: Vec3 = [0.58 * d, y0 + 0.42 * d, 0];
+  const HL2: Vec3 = [-0.5658 * d, y0 + 0.4342 * d, 0];
+  const HR2: Vec3 = [0.5658 * d, y0 + 0.4342 * d, 0];
 
   // Helper computing the exact 1-DOF rigid ear folding mesh (colored side faces viewer at earT=0)
   const buildFoldedFoxFaces = (earT: number, activeEars = false): {
@@ -100,13 +148,9 @@ export function buildFoxScene(
     const ang = easeInOutCubic(earT) * Math.PI * 0.985;
 
     // Rotate L rigidly around (M -> HL2) with sign lifting L toward +Z (viewer)!
-    // Axis (M -> HL2) = (-0.64d, +0.36d, 0); v = L - M = (-d, 0, 0)
-    // axis x v = (0, 0, +0.36d^2) -> +ang lifts L toward +Z!
     const EarTipL = rotateAroundAxis(L, M, sub(HL2, M), ang);
     EarTipL[2] += Math.sin(ang * 0.5) * 0.025 + earT * 0.045;
 
-    // Mirror: axis (M -> HR2) = (+0.58d, +0.42d, 0); v = R - M = (+d, 0, 0)
-    // axis x v = (0, 0, -0.42d^2) -> -ang lifts R toward +Z!
     const EarTipR = rotateAroundAxis(R, M, sub(HR2, M), -ang);
     EarTipR[2] += Math.sin(ang * 0.5) * 0.025 + earT * 0.045;
 
@@ -157,7 +201,6 @@ export function buildFoxScene(
   // Step 1: Fold LEFT & RIGHT bottom corners rigidly UP into tall pointed ears!
   if (sIdx === 1) {
     const { faces } = buildFoldedFoxFaces(e, true);
-    // Precompute exact landing spots (t=1) for crisp target outlines and curved arrows
     const targetEnd = buildFoldedFoxFaces(1, false);
     const arrowL = sampleQuadBezier(add(L, [0, 0, 0.06]), [-0.95 * d, y0 + 0.56 * d, 0.55], add(targetEnd.earTipL, [0, 0, 0.08]));
     const arrowR = sampleQuadBezier(add(R, [0, 0, 0.06]), [0.95 * d, y0 + 0.56 * d, 0.55], add(targetEnd.earTipR, [0, 0, 0.08]));
@@ -184,6 +227,7 @@ export function buildFoxScene(
   }
 
   // Step 2: Flip the EXACT folded fox 180° around the Y-axis so the smooth front face shows!
+  // Camera matches Step 1 identically so sIdx=1 t=1 -> sIdx=2 t=0 has zero visual jump.
   if (sIdx === 2) {
     const { faces } = buildFoldedFoxFaces(1, false);
     const angle = e * Math.PI;
@@ -210,7 +254,7 @@ export function buildFoxScene(
       dragGuide: { from: [-0.7, y0 + 0.4, 0], to: [0.7, y0 + 0.4, 0] },
       hintRotationOnly: true,
       sortByLayer: true,
-      defaultCamera: { yaw: -0.16, pitch: 0.18, zoom: 0.98 },
+      defaultCamera: { yaw: -0.14, pitch: 0.24, zoom: 0.98 },
     };
   }
 

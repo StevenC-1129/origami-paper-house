@@ -36,7 +36,7 @@ export type OrigamiModelId =
 
 export type DifficultyTier = 'easy' | 'medium' | 'hard' | 'modular';
 export type OrigamiCategory = 'classic' | 'plane' | 'modular';
-export type PaperFormat = 'square' | 'a4-or-square';
+export type PaperFormat = 'square' | 'a4-or-square' | 'rect-a4';
 
 export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'fox',
@@ -119,6 +119,8 @@ export interface CreaseLine2D {
   x2: number;
   y2: number;
   kind: 'valley' | 'mountain' | 'existing';
+  is3DFold?: boolean;
+  isPrecreasedRef?: boolean;
 }
 
 export interface UnifiedStep {
@@ -231,18 +233,17 @@ const FOX_DATA = buildStages([
       {
         chipLabel: '對角摺',
         badge: '谷折',
-        actionTitle: '下角往上摺成大三角',
-        prompt: '把色紙擺成菱形，有色面朝下，下角往上對齊上角壓平。',
-        introPill: '目標：對角對齊成大三角形（谷折）',
-        mnemonic: '小提醒：角對角抱抱，變成一座小帳篷！',
-        whyCard: '橫向對角線是正方形的對稱軸，摺起來左右兩半面積完全相等。',
-        lookCue: '看下半部發亮的三角形與中央橫向霧藍虛線。',
-        guideCue: '順著蜂蜜黃箭頭，把下角往上摺到上角。',
+        actionTitle: '先壓中央直折痕，再下角往上摺',
+        prompt: '把色紙擺成菱形、有色面朝下，先左右對角對折壓出中央直折痕再展開，接著把下角往上對齊上角壓平。',
+        introPill: '目標：先壓中央對稱中線，再對角折成大三角形',
+        mnemonic: '小提醒：先壓一條直中線再打開，接著角對角抱抱變成小帳篷！',
+        whyCard: '先預摺出垂直對角線當臉中線，就能讓第二步兩隻耳朵與五官左右對稱；橫向對角線則將紙摺成雙層三角形。',
+        lookCue: '動畫前半段先預摺中央直折痕並展開，後半段順著橫向霧藍虛線把下角往上折。',
+        guideCue: '先左右輕折壓線打開，再把下角往上摺到上角。',
         gentleRetryHint: '輕輕往上拉，讓下角碰到上角喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'valley' },
-
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
         ],
       },
       {
@@ -257,17 +258,12 @@ const FOX_DATA = buildStages([
         guideCue: '順著兩條蜂蜜黃箭頭，把左右兩角同時往上斜摺。',
         gentleRetryHint: '可以拖動下方進度拉桿，看清楚兩隻耳朵怎麼翻上來喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 38, x2: 50, y2: 50, kind: 'valley' },
-
-          { x1: 50, y1: 50, x2: 62, y2: 90, kind: 'valley' },
-
-          { x1: 38, y1: 10, x2: 50, y2: 50, kind: 'valley' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 62, kind: 'valley' },
-
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 55.3, x2: 50, y2: 50, kind: 'valley' },
+          { x1: 44.7, y1: 90, x2: 50, y2: 50, kind: 'mountain' },
+          { x1: 50, y1: 50, x2: 55.3, y2: 10, kind: 'valley' },
+          { x1: 50, y1: 50, x2: 90, y2: 44.7, kind: 'mountain' },
         ],
       },
       {
@@ -282,17 +278,12 @@ const FOX_DATA = buildStages([
         guideCue: '左右輕翻整張色紙到平滑那一面。',
         gentleRetryHint: '輕輕往右滑動就能幫小狐狸翻面喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 38, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 62, y2: 90, kind: 'existing' },
-
-          { x1: 38, y1: 10, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 62, kind: 'existing' },
-
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 55.3, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 44.7, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 55.3, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 44.7, kind: 'existing' },
         ],
       },
       {
@@ -307,19 +298,12 @@ const FOX_DATA = buildStages([
         guideCue: '按「下一步」或「拍照收藏」留念吧！',
         gentleRetryHint: '再輕推一下就完成可愛的小狐狸囉 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 38, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 62, y2: 90, kind: 'existing' },
-
-          { x1: 38, y1: 10, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 62, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 55.3, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 44.7, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 55.3, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 44.7, kind: 'existing' },
         ],
       },
     ],
@@ -349,9 +333,7 @@ const CUP_DATA = buildStages([
         guideCue: '把下角往蜂蜜黃箭頭方向摺到頂點。',
         gentleRetryHint: '輕輕往上拉到上尖角就好 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'valley' },
-
         ],
       },
       {
@@ -366,13 +348,9 @@ const CUP_DATA = buildStages([
         guideCue: '往左上方拉動右尖角，對齊左邊斜邊。',
         gentleRetryHint: '試著往左上方輕拉一下喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
           { x1: 43, y1: 10, x2: 57, y2: 43, kind: 'valley' },
-
-          { x1: 57, y1: 43, x2: 90, y2: 57, kind: 'valley' },
-
+          { x1: 57, y1: 43, x2: 90, y2: 57, kind: 'mountain' },
         ],
       },
       {
@@ -387,17 +365,11 @@ const CUP_DATA = buildStages([
         guideCue: '順著箭頭把左尖角往右上方斜摺壓平。',
         gentleRetryHint: '往右上方拉到對面邊緣喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
           { x1: 43, y1: 10, x2: 57, y2: 43, kind: 'existing' },
-
           { x1: 57, y1: 43, x2: 90, y2: 57, kind: 'existing' },
-
           { x1: 10, y1: 43, x2: 43, y2: 57, kind: 'valley' },
-
-          { x1: 43, y1: 57, x2: 57, y2: 90, kind: 'valley' },
-
+          { x1: 43, y1: 57, x2: 57, y2: 90, kind: 'mountain' },
         ],
       },
       {
@@ -412,21 +384,13 @@ const CUP_DATA = buildStages([
         guideCue: '順著箭頭把上方兩片三角形分別往前後翻下來。',
         gentleRetryHint: '輕輕往下推到前緣線就能卡住喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
           { x1: 43, y1: 10, x2: 57, y2: 43, kind: 'existing' },
-
           { x1: 57, y1: 43, x2: 90, y2: 57, kind: 'existing' },
-
           { x1: 10, y1: 43, x2: 43, y2: 57, kind: 'existing' },
-
           { x1: 43, y1: 57, x2: 57, y2: 90, kind: 'existing' },
-
-          { x1: 57, y1: 90, x2: 90, y2: 57, kind: 'valley' },
-
+          { x1: 57, y1: 90, x2: 90, y2: 57, kind: 'mountain' },
           { x1: 10, y1: 43, x2: 43, y2: 10, kind: 'mountain' },
-
         ],
       },
       {
@@ -441,21 +405,13 @@ const CUP_DATA = buildStages([
         guideCue: '拖動轉動畫面，從上面看看撐開的杯口吧！',
         gentleRetryHint: '再輕拉一點點，杯口就會打開囉 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
           { x1: 43, y1: 10, x2: 57, y2: 43, kind: 'existing' },
-
           { x1: 57, y1: 43, x2: 90, y2: 57, kind: 'existing' },
-
           { x1: 10, y1: 43, x2: 43, y2: 57, kind: 'existing' },
-
           { x1: 43, y1: 57, x2: 57, y2: 90, kind: 'existing' },
-
           { x1: 57, y1: 90, x2: 90, y2: 57, kind: 'existing' },
-
           { x1: 10, y1: 43, x2: 43, y2: 10, kind: 'existing' },
-
         ],
       },
     ],
@@ -463,12 +419,12 @@ const CUP_DATA = buildStages([
 ]);
 
 // ============================================================================
-// 3. 立體愛心 (Easy · 1 sheet · 6 steps)
+// 3. 立體愛心 (Easy · 1 sheet · 5 steps)
 // ============================================================================
 const HEART_DATA = buildStages([
   {
     id: 'heart-main',
-    title: '立體愛心（6 步完成）',
+    title: '立體愛心（5 步完成）',
     shortTitle: '立體愛心',
     summary: '先做出十字中心參考線，再折出圓潤飽滿的小愛心。',
     holdPill: '紙材：1 張正方形色紙・有色面朝下',
@@ -485,11 +441,8 @@ const HEART_DATA = buildStages([
         guideCue: '上下對摺壓出折痕後再展開。',
         gentleRetryHint: '輕輕壓出中間的十字折痕吧 ✨',
         cpLines: [
-
-          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'valley' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'valley' },
-
+          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'valley', isPrecreasedRef: true },
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'valley', isPrecreasedRef: true },
         ],
       },
       {
@@ -504,13 +457,9 @@ const HEART_DATA = buildStages([
         guideCue: '順著箭頭把上角往下拉到正中間。',
         gentleRetryHint: '對準十字交點輕輕壓平喔 ✨',
         cpLines: [
-
-          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'valley' },
-
         ],
       },
       {
@@ -525,15 +474,10 @@ const HEART_DATA = buildStages([
         guideCue: '沿著蜂蜜黃箭頭把下角拉到最上邊緣。',
         gentleRetryHint: '往上拉到底，碰到上邊緣就好 ✨',
         cpLines: [
-
-          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 30, y1: 90, x2: 90, y2: 30, kind: 'valley' },
-
         ],
       },
       {
@@ -548,89 +492,42 @@ const HEART_DATA = buildStages([
         guideCue: '順著兩條箭頭把左右翼同時往上折起。',
         gentleRetryHint: '輕輕把左右兩翼往上靠攏吧 ✨',
         cpLines: [
-
-          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 30, y1: 90, x2: 90, y2: 30, kind: 'existing' },
-
-          { x1: 10, y1: 60, x2: 90, y2: 60, kind: 'valley' },
-
-          { x1: 60, y1: 10, x2: 60, y2: 90, kind: 'valley' },
-
+          { x1: 10, y1: 60, x2: 60, y2: 60, kind: 'valley' },
+          { x1: 60, y1: 60, x2: 60, y2: 90, kind: 'mountain' },
+          { x1: 60, y1: 10, x2: 60, y2: 60, kind: 'valley' },
+          { x1: 60, y1: 60, x2: 90, y2: 60, kind: 'mountain' },
         ],
       },
       {
         chipLabel: '修圓角',
-        badge: '山折',
-        actionTitle: '上方與兩側尖角往後摺',
-        prompt: '把愛心最上面的兩個小尖角與左右兩側突出的尖點，往背面輕輕折進去。',
-        introPill: '目標：把尖尖角藏到背面變圓潤',
-        mnemonic: '小提醒：藏起小尖角，愛心變圓圓軟軟的！',
-        whyCard: '用四個小小的山折取代銳角，就能用直紙邊摺出接近曲線的愛心。',
-        lookCue: '看上方與左右四條深陶紅山折點劃線。',
-        guideCue: '把四個小尖角往背面（山折）折進去藏好。',
+        badge: '完成',
+        actionTitle: '尖角往後山折修圓，立體愛心完成',
+        prompt: '把愛心最上面的兩個小尖角與左右兩側突出的尖點往背面輕輕折進去藏好，眼前就是乾淨飽滿的立體愛心正面囉！',
+        introPill: '目標：藏起尖角，圓潤立體愛心完成囉！',
+        mnemonic: '小提醒：藏起四個小尖角，不用翻面就能看到可愛愛心 ✨',
+        whyCard: '所有折疊收納與口袋都已經自然藏在背後，四個山折讓正面呈現圓潤對稱的心形輪廓。',
+        lookCue: '看上方與左右四條深陶紅山折點劃線，往背面折起後即完成。',
+        guideCue: '把四個小尖角往背面（山折）折進去藏好，就可以拍照收藏囉！',
         gentleRetryHint: '慢慢把角角往背後摺一點點就好 ✨',
         cpLines: [
-
-          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing', isPrecreasedRef: true },
+          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 30, y1: 90, x2: 90, y2: 30, kind: 'existing' },
-
-          { x1: 10, y1: 60, x2: 90, y2: 60, kind: 'existing' },
-
-          { x1: 60, y1: 10, x2: 60, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 44, x2: 16, y2: 50, kind: 'mountain' },
-
-          { x1: 44, y1: 10, x2: 50, y2: 16, kind: 'mountain' },
-
-          { x1: 10, y1: 76, x2: 24, y2: 90, kind: 'mountain' },
-
-          { x1: 76, y1: 10, x2: 90, y2: 24, kind: 'mountain' },
-
-        ],
-      },
-      {
-        chipLabel: '翻面完成',
-        badge: '翻面',
-        actionTitle: '翻到正面欣賞愛心',
-        prompt: '把整顆愛心左右翻到正面，平滑可愛的立體愛心就完成囉！',
-        introPill: '目標：圓潤立體愛心完成囉！',
-        mnemonic: '小提醒：可以寫一句小祝福夾在裡面送給家人 ✨',
-        whyCard: '所有收邊和卡榫都在背面，正面自然呈現乾淨簡潔的色紙質感。',
-        lookCue: '看橫跨畫面的雙向翻面箭頭。',
-        guideCue: '左右輕翻整張色紙到正面。',
-        gentleRetryHint: '翻過來看看超可愛的愛心吧 ✨',
-        cpLines: [
-
-          { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 90, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
-          { x1: 30, y1: 90, x2: 90, y2: 30, kind: 'existing' },
-
-          { x1: 10, y1: 60, x2: 90, y2: 60, kind: 'existing' },
-
-          { x1: 60, y1: 10, x2: 60, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 44, x2: 16, y2: 50, kind: 'existing' },
-
-          { x1: 44, y1: 10, x2: 50, y2: 16, kind: 'existing' },
-
-          { x1: 10, y1: 76, x2: 24, y2: 90, kind: 'existing' },
-
-          { x1: 76, y1: 10, x2: 90, y2: 24, kind: 'existing' },
-
+          { x1: 10, y1: 60, x2: 60, y2: 60, kind: 'existing' },
+          { x1: 60, y1: 60, x2: 60, y2: 90, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 60, kind: 'existing' },
+          { x1: 60, y1: 60, x2: 90, y2: 60, kind: 'existing' },
+          { x1: 10, y1: 81.5, x2: 18.5, y2: 90, kind: 'valley' },
+          { x1: 81.5, y1: 10, x2: 90, y2: 18.5, kind: 'valley' },
+          { x1: 10, y1: 51.5, x2: 18.5, y2: 60, kind: 'mountain' },
+          { x1: 10, y1: 68.5, x2: 18.5, y2: 60, kind: 'valley' },
+          { x1: 51.5, y1: 10, x2: 60, y2: 18.5, kind: 'mountain' },
+          { x1: 60, y1: 18.5, x2: 68.5, y2: 10, kind: 'valley' },
         ],
       },
     ],
@@ -646,7 +543,7 @@ const BOAT_DATA = buildStages([
     title: '經典小帆船（7 步完成）',
     shortTitle: '小帆船',
     summary: '先做出小帽子造型，再撐開變形拉出一艘立體小帆船！',
-    holdPill: '紙材：1 張正方形或長方形色紙',
+    holdPill: '紙材：1 張長方形色紙（推薦 A4）・有色面朝下',
     steps: [
       {
         chipLabel: '上下對摺',
@@ -655,14 +552,12 @@ const BOAT_DATA = buildStages([
         prompt: '把色紙平放，上邊往下對齊下邊壓平，變成雙層長方形。',
         introPill: '目標：開口朝下對齊壓平',
         mnemonic: '小提醒：打開的那一邊要朝向自己喔！',
-        whyCard: '把開口留在地部，後面翻起船緣時才會有兩片獨立的帽簷可以摺。',
+        whyCard: '把開口留在底部，後面翻起船緣時才會有兩片獨立的帽簷可以摺。',
         lookCue: '看中央橫向霧藍虛線。',
         guideCue: '把上邊往蜂蜜黃箭頭方向摺到下邊。',
         gentleRetryHint: '讓上下兩邊對整齊再壓平 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'valley' },
         ],
       },
       {
@@ -677,19 +572,11 @@ const BOAT_DATA = buildStages([
         guideCue: '順著兩條箭頭同時往中央線摺下來。',
         gentleRetryHint: '左右角都往中間靠齊喔 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 50, y2: 50, kind: 'valley' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 22, kind: 'valley' },
-
-          { x1: 10, y1: 78, x2: 50, y2: 50, kind: 'valley' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 78, kind: 'valley' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 50, x2: 79, y2: 79, kind: 'valley' },
+          { x1: 21, y1: 21, x2: 50, y2: 50, kind: 'mountain' },
+          { x1: 50, y1: 50, x2: 79, y2: 21, kind: 'mountain' },
         ],
       },
       {
@@ -704,23 +591,13 @@ const BOAT_DATA = buildStages([
         guideCue: '把下方開口處的長條往上蓋住屋頂下緣。',
         gentleRetryHint: '先摺前面那一片，再翻面摺後面那一片 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 90, y2: 22, kind: 'valley' },
-
-          { x1: 10, y1: 78, x2: 90, y2: 78, kind: 'mountain' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 79, y2: 21, kind: 'mountain' },
+          { x1: 21, y1: 79, x2: 79, y2: 79, kind: 'mountain' },
         ],
       },
       {
@@ -735,31 +612,17 @@ const BOAT_DATA = buildStages([
         guideCue: '把突出的尖角順著邊線往後摺進去。',
         gentleRetryHint: '輕輕把左右尖角往背後收好喔 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 20, y1: 10, x2: 20, y2: 22, kind: 'mountain' },
-
-          { x1: 80, y1: 10, x2: 80, y2: 22, kind: 'mountain' },
-
-          { x1: 20, y1: 78, x2: 20, y2: 90, kind: 'mountain' },
-
-          { x1: 80, y1: 78, x2: 80, y2: 90, kind: 'mountain' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 32, y2: 10, kind: 'valley' },
+          { x1: 79, y1: 21, x2: 68, y2: 10, kind: 'valley' },
+          { x1: 21, y1: 79, x2: 32, y2: 90, kind: 'valley' },
+          { x1: 79, y1: 79, x2: 68, y2: 90, kind: 'valley' },
         ],
       },
       {
@@ -774,31 +637,21 @@ const BOAT_DATA = buildStages([
         guideCue: '慢慢拖動拉桿，觀察帽子怎麼撐開壓平變菱形。',
         gentleRetryHint: '慢慢拉開底部就會變成正方形囉 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
-          { x1: 10, y1: 22, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 20, y1: 10, x2: 20, y2: 22, kind: 'existing' },
-
-          { x1: 80, y1: 10, x2: 80, y2: 22, kind: 'existing' },
-
-          { x1: 20, y1: 78, x2: 20, y2: 90, kind: 'existing' },
-
-          { x1: 80, y1: 78, x2: 80, y2: 90, kind: 'existing' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 32, y2: 10, kind: 'existing' },
+          { x1: 79, y1: 21, x2: 68, y2: 10, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 32, y2: 90, kind: 'existing' },
+          { x1: 79, y1: 79, x2: 68, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 21, kind: 'valley' },
+          { x1: 50, y1: 21, x2: 50, y2: 50, kind: 'mountain' },
+          { x1: 50, y1: 50, x2: 50, y2: 79, kind: 'valley' },
+          { x1: 50, y1: 79, x2: 50, y2: 90, kind: 'mountain' },
         ],
       },
       {
@@ -808,69 +661,79 @@ const BOAT_DATA = buildStages([
         prompt: '把菱形前面那層的下尖角往上摺齊上尖角，背面那層也同樣往上摺。',
         introPill: '目標：摺回小巧厚實的三角形',
         mnemonic: '小提醒：前面親上去、後面也親上去！',
-        whyCard: '雙層對稱再收攏一次，中間藏著的白色尖角就會變成挺拔的船帆。',
+        whyCard: '雙層對稱再收攏一次，中間藏著的有色尖角就會變成挺拔的船帆。',
         lookCue: '看菱形中央的橫向霧藍虛線。',
         guideCue: '沿著蜂蜜黃箭頭把下尖角往上折到頂點。',
         gentleRetryHint: '尖端碰到最上面的角就對囉 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 32, y1: 36, x2: 68, y2: 36, kind: 'valley' },
-
-          { x1: 32, y1: 64, x2: 68, y2: 64, kind: 'valley' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 32, y2: 10, kind: 'existing' },
+          { x1: 79, y1: 21, x2: 68, y2: 10, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 32, y2: 90, kind: 'existing' },
+          { x1: 79, y1: 79, x2: 68, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 21, kind: 'existing' },
+          { x1: 50, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 50, y2: 79, kind: 'existing' },
+          { x1: 50, y1: 79, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 50, x2: 35.5, y2: 35.5, kind: 'valley' },
+          { x1: 35.5, y1: 35.5, x2: 50, y2: 21, kind: 'mountain' },
+          { x1: 50, y1: 21, x2: 64.5, y2: 35.5, kind: 'mountain' },
+          { x1: 64.5, y1: 35.5, x2: 79, y2: 50, kind: 'valley' },
+          { x1: 21, y1: 50, x2: 35.5, y2: 64.5, kind: 'mountain' },
+          { x1: 35.5, y1: 64.5, x2: 50, y2: 79, kind: 'valley' },
+          { x1: 50, y1: 79, x2: 64.5, y2: 64.5, kind: 'valley' },
+          { x1: 64.5, y1: 64.5, x2: 79, y2: 50, kind: 'mountain' },
+          { x1: 39, y1: 10, x2: 50, y2: 21, kind: 'valley' },
+          { x1: 61, y1: 10, x2: 50, y2: 21, kind: 'valley' },
+          { x1: 39, y1: 90, x2: 50, y2: 79, kind: 'mountain' },
+          { x1: 61, y1: 90, x2: 50, y2: 79, kind: 'mountain' },
         ],
       },
       {
         chipLabel: '拉開帆船',
         badge: '完成',
         actionTitle: '拉開左右兩尖變成小帆船',
-        prompt: '抓緊上方左右兩片小尖角，輕輕往兩側拉開，中間白帆就挺立起來囉！',
+        prompt: '抓緊上方左右兩片小尖角，輕輕往兩側拉開，白色船身展開、中間的有色船帆就挺立起來囉！',
         introPill: '目標：經典立體小帆船出航囉！',
         mnemonic: '小提醒：整理一下船底，就能穩穩停在桌上乘風破浪 ✨',
         whyCard: '往兩側拉開時外層展開成船體，被夾在中央的三角形自然挺立成為船帆。',
         lookCue: '看左右兩側向外拉開的蜂蜜黃箭頭。',
         guideCue: '拉動進度拉桿或轉動畫面，看看搖晃的小帆船！',
-        gentleRetryHint: '往兩邊輕輕一拉，白帆就會出現 ✨',
+        gentleRetryHint: '往兩邊輕輕一拉，有色船帆就會出現 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 10, y1: 22, x2: 90, y2: 22, kind: 'existing' },
-
-          { x1: 10, y1: 78, x2: 90, y2: 78, kind: 'existing' },
-
-          { x1: 32, y1: 36, x2: 68, y2: 36, kind: 'existing' },
-
-          { x1: 32, y1: 64, x2: 68, y2: 64, kind: 'existing' },
-
-          { x1: 50, y1: 22, x2: 50, y2: 78, kind: 'mountain' },
-
+          { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 79, y2: 21, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 79, y2: 79, kind: 'existing' },
+          { x1: 21, y1: 21, x2: 32, y2: 10, kind: 'existing' },
+          { x1: 79, y1: 21, x2: 68, y2: 10, kind: 'existing' },
+          { x1: 21, y1: 79, x2: 32, y2: 90, kind: 'existing' },
+          { x1: 79, y1: 79, x2: 68, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 21, kind: 'existing' },
+          { x1: 50, y1: 21, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 50, y2: 79, kind: 'existing' },
+          { x1: 50, y1: 79, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 50, x2: 35.5, y2: 35.5, kind: 'existing' },
+          { x1: 35.5, y1: 35.5, x2: 50, y2: 21, kind: 'existing' },
+          { x1: 50, y1: 21, x2: 64.5, y2: 35.5, kind: 'existing' },
+          { x1: 64.5, y1: 35.5, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 21, y1: 50, x2: 35.5, y2: 64.5, kind: 'existing' },
+          { x1: 35.5, y1: 64.5, x2: 50, y2: 79, kind: 'existing' },
+          { x1: 50, y1: 79, x2: 64.5, y2: 64.5, kind: 'existing' },
+          { x1: 64.5, y1: 64.5, x2: 79, y2: 50, kind: 'existing' },
+          { x1: 39, y1: 10, x2: 50, y2: 21, kind: 'existing' },
+          { x1: 61, y1: 10, x2: 50, y2: 21, kind: 'existing' },
+          { x1: 39, y1: 90, x2: 50, y2: 79, kind: 'existing' },
+          { x1: 61, y1: 90, x2: 50, y2: 79, kind: 'existing' },
         ],
       },
     ],
@@ -900,9 +763,7 @@ const KABUTO_DATA = buildStages([
         guideCue: '把上尖角順著箭頭往下對齊下尖角。',
         gentleRetryHint: '上角拉到底邊尖角就可以囉 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'valley' },
-
         ],
       },
       {
@@ -917,13 +778,11 @@ const KABUTO_DATA = buildStages([
         guideCue: '沿著兩條蜂蜜黃箭頭把左右角同時折下來。',
         gentleRetryHint: '兩邊角角都往下碰到最底尖喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'valley' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'mountain' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'mountain' },
         ],
       },
       {
@@ -938,17 +797,15 @@ const KABUTO_DATA = buildStages([
         guideCue: '順著箭頭把底部兩片前層翻回最上方。',
         gentleRetryHint: '只抓前面那一層往上折就好 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 90, kind: 'valley' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'valley' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'valley' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'mountain' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'valley' },
+          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'mountain' },
         ],
       },
       {
@@ -963,21 +820,19 @@ const KABUTO_DATA = buildStages([
         guideCue: '順著兩條箭頭把雙角往左右外斜方拉開壓平。',
         gentleRetryHint: '兩隻角對稱往外張開就對了 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 36, y1: 76, x2: 10, y2: 90, kind: 'valley' },
-
-          { x1: 76, y1: 36, x2: 90, y2: 10, kind: 'valley' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 26.3, y1: 90, x2: 30, y2: 70, kind: 'valley' },
+          { x1: 10, y1: 73.7, x2: 30, y2: 70, kind: 'mountain' },
+          { x1: 70, y1: 30, x2: 90, y2: 26.3, kind: 'valley' },
+          { x1: 70, y1: 30, x2: 73.7, y2: 10, kind: 'mountain' },
         ],
       },
       {
@@ -992,23 +847,20 @@ const KABUTO_DATA = buildStages([
         guideCue: '沿著蜂蜜黃箭頭把前層底尖往上折。',
         gentleRetryHint: '輕輕往上推到中段位置 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 36, y1: 76, x2: 10, y2: 90, kind: 'existing' },
-
-          { x1: 76, y1: 36, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 40, x2: 40, y2: 10, kind: 'valley' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 26.3, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 10, y1: 73.7, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 26.3, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 73.7, y2: 10, kind: 'existing' },
+          { x1: 10, y1: 40, x2: 40, y2: 10, kind: 'mountain' },
         ],
       },
       {
@@ -1023,25 +875,21 @@ const KABUTO_DATA = buildStages([
         guideCue: '順著箭頭再把下緣往上翻折壓平。',
         gentleRetryHint: '把白色帽簷再對折一次上去喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 36, y1: 76, x2: 10, y2: 90, kind: 'existing' },
-
-          { x1: 76, y1: 36, x2: 90, y2: 10, kind: 'existing' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 26.3, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 10, y1: 73.7, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 26.3, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 73.7, y2: 10, kind: 'existing' },
           { x1: 10, y1: 40, x2: 40, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 31, x2: 31, y2: 10, kind: 'valley' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'valley' },
         ],
       },
       {
@@ -1056,27 +904,22 @@ const KABUTO_DATA = buildStages([
         guideCue: '沿著箭頭把後面三角形往上折入內側。',
         gentleRetryHint: '可以拖動畫面轉到背面看清楚怎麼塞喔 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 36, y1: 76, x2: 10, y2: 90, kind: 'existing' },
-
-          { x1: 76, y1: 36, x2: 90, y2: 10, kind: 'existing' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 26.3, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 10, y1: 73.7, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 26.3, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 73.7, y2: 10, kind: 'existing' },
           { x1: 10, y1: 40, x2: 40, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 31, x2: 31, y2: 10, kind: 'existing' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
           { x1: 60, y1: 90, x2: 90, y2: 60, kind: 'mountain' },
-
         ],
       },
       {
@@ -1091,27 +934,22 @@ const KABUTO_DATA = buildStages([
         guideCue: '按「拍照收藏」幫頭盔留下一張紀念照吧！',
         gentleRetryHint: '輕輕撐開底部就會變立體囉 ✨',
         cpLines: [
-
           { x1: 10, y1: 90, x2: 90, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 36, y1: 76, x2: 10, y2: 90, kind: 'existing' },
-
-          { x1: 76, y1: 36, x2: 90, y2: 10, kind: 'existing' },
-
+          { x1: 50, y1: 90, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 26.3, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 10, y1: 73.7, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 26.3, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 73.7, y2: 10, kind: 'existing' },
           { x1: 10, y1: 40, x2: 40, y2: 10, kind: 'existing' },
-
-          { x1: 10, y1: 31, x2: 31, y2: 10, kind: 'existing' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
           { x1: 60, y1: 90, x2: 90, y2: 60, kind: 'existing' },
-
         ],
       },
     ],
@@ -1132,113 +970,209 @@ const CRANE_WHY_BY_STAGE: string[] = [
 
 function getCraneCpLines(globalIndex: number): CreaseLine2D[] {
   const g = globalIndex;
-  const ortho: CreaseLine2D[] = [
-    { x1: 10, y1: 50, x2: 90, y2: 50, kind: g === 0 || g === 4 || g === 5 ? 'valley' : 'existing' },
-  ];
-  if (g >= 1) {
-    ortho.push({ x1: 50, y1: 10, x2: 50, y2: 90, kind: g === 1 || g === 4 || g === 5 ? 'valley' : 'existing' });
+  const LO = 26.6;
+  const HI = 73.4;
+
+  // S1-S2: orthogonal midlines (V on white-up in S1, S2, S5, S6; outer halves unfold in Bird Base S11/S13!)
+  const lines: CreaseLine2D[] = [];
+  if (g < 10) {
+    lines.push({ x1: 10, y1: 50, x2: 90, y2: 50, kind: g === 0 || g === 4 || g === 5 ? 'valley' : 'existing' });
+    if (g >= 1) lines.push({ x1: 50, y1: 10, x2: 50, y2: 90, kind: g === 1 || g === 4 || g === 5 ? 'valley' : 'existing' });
+  } else if (g < 12) {
+    // After Front Petal Fold (S11), left/bottom outer halves unfold to 0° ref
+    lines.push(
+      { x1: 10, y1: 50, x2: LO, y2: 50, kind: 'existing', isPrecreasedRef: true },
+      { x1: LO, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+      { x1: 50, y1: 10, x2: 50, y2: HI, kind: 'existing' },
+      { x1: 50, y1: HI, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true }
+    );
+  } else {
+    // After Back Petal Fold (S13), all 4 outer half-midlines are unfolded refs; inner cross stays folded V
+    lines.push(
+      { x1: 10, y1: 50, x2: LO, y2: 50, kind: 'existing', isPrecreasedRef: true },
+      { x1: LO, y1: 50, x2: HI, y2: 50, kind: 'existing' },
+      { x1: HI, y1: 50, x2: 90, y2: 50, kind: 'existing', isPrecreasedRef: true },
+      { x1: 50, y1: 10, x2: 50, y2: LO, kind: 'existing', isPrecreasedRef: true },
+      { x1: 50, y1: LO, x2: 50, y2: HI, kind: 'existing' },
+      { x1: 50, y1: HI, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true }
+    );
   }
-  if (g <= 2) return ortho;
+  if (g <= 2) return lines;
 
-  const diagKind: CreaseLine2D['kind'] = g === 3 ? 'valley' : g === 4 || g === 5 ? 'mountain' : 'existing';
-  const base: CreaseLine2D[] = [
-    ...ortho,
-    { x1: 10, y1: 10, x2: 90, y2: 90, kind: diagKind },
-    { x1: 90, y1: 10, x2: 10, y2: 90, kind: diagKind },
-  ];
-  if (g <= 5) return base;
-
-  // Exact 22.5° Bird Base inner diamond (50,27)-(73,50)-(50,73)-(27,50) + corner rays
-  const frontRays: CreaseLine2D[] = [];
-  if (g === 6) {
-    frontRays.push({ x1: 10, y1: 90, x2: 50, y2: 73, kind: 'valley' });
-  } else if (g === 7) {
-    frontRays.push(
-      { x1: 10, y1: 90, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 90, x2: 27, y2: 50, kind: 'valley' }
+  // S4 (g===3): diagonals pre-creased on orange side = [M] on white-side-up reference
+  // S5-S6 (g===4,5): Square Base collapse keeps A-C [M] while B-D unfolds to 0° ref
+  const dAC: CreaseLine2D['kind'] = g === 3 || g === 4 || g === 5 ? 'mountain' : 'existing';
+  const dBD: CreaseLine2D['kind'] = g === 3 ? 'mountain' : 'existing';
+  if (g < 16) {
+    lines.push({ x1: 10, y1: 10, x2: 90, y2: 90, kind: dAC });
+  } else {
+    lines.push(
+      { x1: 10, y1: 10, x2: 30.5, y2: 30.5, kind: g === 17 ? 'valley' : 'existing' },
+      { x1: 30.5, y1: 30.5, x2: 69.5, y2: 69.5, kind: 'existing' }
     );
-  } else if (g === 8) {
-    frontRays.push(
-      { x1: 10, y1: 90, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 90, x2: 27, y2: 50, kind: 'existing' },
-      { x1: 27, y1: 50, x2: 50, y2: 73, kind: 'valley' }
-    );
-  } else if (g === 9) {
-    frontRays.push(
-      { x1: 10, y1: 90, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 90, x2: 27, y2: 50, kind: 'existing' },
-      { x1: 27, y1: 50, x2: 50, y2: 73, kind: 'existing' }
-    );
-  } else if (g === 10) {
-    frontRays.push(
-      { x1: 10, y1: 90, x2: 50, y2: 73, kind: 'mountain' },
-      { x1: 10, y1: 90, x2: 27, y2: 50, kind: 'mountain' },
-      { x1: 27, y1: 50, x2: 50, y2: 73, kind: 'valley' },
-      { x1: 10, y1: 10, x2: 27, y2: 50, kind: 'mountain' },
-      { x1: 90, y1: 90, x2: 50, y2: 73, kind: 'mountain' }
-    );
-  } else if (g === 11) {
-    frontRays.push(
-      { x1: 10, y1: 90, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 90, x2: 27, y2: 50, kind: 'existing' },
-      { x1: 27, y1: 50, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 10, x2: 27, y2: 50, kind: 'existing' },
-      { x1: 90, y1: 90, x2: 50, y2: 73, kind: 'existing' }
-    );
-  } else if (g >= 12) {
-    const bbKind: CreaseLine2D['kind'] = g === 12 ? 'valley' : 'existing';
-    const rayKind: CreaseLine2D['kind'] = g === 12 ? 'mountain' : 'existing';
-    frontRays.push(
-      { x1: 50, y1: 27, x2: 73, y2: 50, kind: bbKind },
-      { x1: 73, y1: 50, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 50, y1: 73, x2: 27, y2: 50, kind: 'existing' },
-      { x1: 27, y1: 50, x2: 50, y2: 27, kind: g === 19 ? 'valley' : 'existing' },
-      { x1: 10, y1: 10, x2: 27, y2: 50, kind: 'existing' },
-      { x1: 10, y1: 10, x2: 50, y2: 27, kind: rayKind },
-      { x1: 90, y1: 10, x2: 50, y2: 27, kind: rayKind },
-      { x1: 90, y1: 10, x2: 73, y2: 50, kind: rayKind },
-      { x1: 90, y1: 90, x2: 73, y2: 50, kind: rayKind },
-      { x1: 90, y1: 90, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 90, x2: 50, y2: 73, kind: 'existing' },
-      { x1: 10, y1: 90, x2: 27, y2: 50, kind: 'existing' }
-    );
-    if (g === 19) {
-      frontRays.push({ x1: 50, y1: 73, x2: 73, y2: 50, kind: 'valley' });
+    if (g >= 18) {
+      lines.push(
+        { x1: 69.5, y1: 69.5, x2: 81.9, y2: 81.9, kind: 'existing' },
+        { x1: 81.9, y1: 81.9, x2: 90, y2: 90, kind: g === 18 ? 'mountain' : 'existing' }
+      );
+    } else {
+      lines.push({ x1: 69.5, y1: 69.5, x2: 90, y2: 90, kind: g === 16 ? 'valley' : 'existing' });
     }
   }
+  lines.push({ x1: 90, y1: 10, x2: 10, y2: 90, kind: dBD, isPrecreasedRef: true });
+  if (g <= 5) return lines;
 
-  // Stage 5 exact 11.25° leg bisectors
+  // Front & Back Petal Folds (white-side-up signs; NO ghost (LO,50)-(50,LO) or (HI,50)-(50,HI))
+  if (g === 6) {
+    lines.push({ x1: 10, y1: 90, x2: 50, y2: HI, kind: 'mountain' });
+  } else if (g === 7) {
+    lines.push(
+      { x1: 10, y1: 90, x2: 50, y2: HI, kind: 'existing' },
+      { x1: 10, y1: 90, x2: LO, y2: 50, kind: 'mountain' }
+    );
+  } else if (g === 8 || g === 9) {
+    lines.push(
+      { x1: 10, y1: 90, x2: 50, y2: HI, kind: 'existing' },
+      { x1: 10, y1: 90, x2: LO, y2: 50, kind: 'existing' },
+      { x1: LO, y1: 50, x2: 50, y2: HI, kind: g === 8 ? 'mountain' : 'existing' }
+    );
+  } else if (g === 10 || g === 11) {
+    const kv: CreaseLine2D['kind'] = g === 10 ? 'valley' : 'existing';
+    const km: CreaseLine2D['kind'] = g === 10 ? 'mountain' : 'existing';
+    lines.push(
+      { x1: 10, y1: 90, x2: 50, y2: HI, kind: kv },
+      { x1: 10, y1: 90, x2: LO, y2: 50, kind: kv },
+      { x1: LO, y1: 50, x2: 50, y2: HI, kind: km },
+      { x1: 10, y1: 10, x2: LO, y2: 50, kind: kv },
+      { x1: 90, y1: 90, x2: 50, y2: HI, kind: kv }
+    );
+  } else if (g >= 12) {
+    const kv: CreaseLine2D['kind'] = g === 12 ? 'valley' : 'existing';
+    const km: CreaseLine2D['kind'] = g === 12 ? 'mountain' : 'existing';
+    // Only the two real petal hinges: Wing B (50,LO)-(HI,50) and Wing D (50,HI)-(LO,50)
+    lines.push(
+      { x1: 50, y1: LO, x2: HI, y2: 50, kind: g === 19 ? 'valley' : km, ...(g === 19 ? { is3DFold: true } : {}) },
+      { x1: 50, y1: HI, x2: LO, y2: 50, kind: g === 19 ? 'valley' : 'existing', ...(g === 19 ? { is3DFold: true } : {}) },
+      { x1: 10, y1: 10, x2: LO, y2: 50, kind: 'existing' },
+      { x1: 10, y1: 10, x2: 50, y2: LO, kind: kv },
+      { x1: 90, y1: 10, x2: 50, y2: LO, kind: kv },
+      { x1: 90, y1: 10, x2: HI, y2: 50, kind: kv },
+      { x1: 90, y1: 90, x2: HI, y2: 50, kind: kv },
+      { x1: 90, y1: 90, x2: 50, y2: HI, kind: 'existing' },
+      { x1: 10, y1: 90, x2: 50, y2: HI, kind: 'existing' },
+      { x1: 10, y1: 90, x2: LO, y2: 50, kind: 'existing' }
+    );
+  }
+
+  // S14 (g>=13): narrowing loops on Wing D side for legs A=(10,10) & C=(90,90)
   if (g >= 13) {
-    const leg1Kind: CreaseLine2D['kind'] = g === 13 ? 'valley' : 'existing';
-    frontRays.push(
-      { x1: 10, y1: 90, x2: 38, y2: 56, kind: leg1Kind },
-      { x1: 10, y1: 90, x2: 44, y2: 62, kind: leg1Kind }
-    );
-  }
-  if (g >= 15) {
-    const leg2Kind: CreaseLine2D['kind'] = g === 15 ? 'valley' : 'existing';
-    frontRays.push(
-      { x1: 90, y1: 10, x2: 62, y2: 44, kind: leg2Kind },
-      { x1: 90, y1: 10, x2: 56, y2: 38, kind: leg2Kind }
-    );
-  }
-  // Stage 6 inside-reverse folds (neck, tail, head)
-  if (g === 16) {
-    frontRays.push({ x1: 66, y1: 66, x2: 86, y2: 86, kind: 'mountain' });
-  } else if (g === 17) {
-    frontRays.push(
-      { x1: 66, y1: 66, x2: 86, y2: 86, kind: 'existing' },
-      { x1: 14, y1: 14, x2: 34, y2: 34, kind: 'mountain' }
-    );
-  } else if (g >= 18) {
-    frontRays.push(
-      { x1: 66, y1: 66, x2: 86, y2: 86, kind: 'existing' },
-      { x1: 14, y1: 14, x2: 34, y2: 34, kind: 'existing' },
-      { x1: 76, y1: 76, x2: 88, y2: 68, kind: g === 18 ? 'mountain' : 'existing' }
+    const v: CreaseLine2D['kind'] = g === 13 ? 'valley' : 'existing';
+    const m: CreaseLine2D['kind'] = g === 13 ? 'mountain' : 'existing';
+    lines.push(
+      // Leg A (D-side)
+      { x1: 10, y1: 10, x2: 36.7, y2: 50, kind: v },
+      { x1: 36.7, y1: 50, x2: 32.7, y2: 56.1, kind: m },
+      { x1: 32.7, y1: 56.1, x2: 20.8, y2: 64.0, kind: v },
+      { x1: 20.8, y1: 64.0, x2: 10, y2: 10, kind: m },
+      // Leg C (D-side)
+      { x1: 90, y1: 90, x2: 50, y2: 63.3, kind: v },
+      { x1: 50, y1: 63.3, x2: 43.9, y2: 67.3, kind: m },
+      { x1: 43.9, y1: 67.3, x2: 36.0, y2: 79.2, kind: v },
+      { x1: 36.0, y1: 79.2, x2: 90, y2: 90, kind: m }
     );
   }
 
-  return [...base, ...frontRays];
+  // S16 (g>=15): narrowing loops on Wing B side for legs A=(10,10) & C=(90,90)
+  if (g >= 15) {
+    const v: CreaseLine2D['kind'] = g === 15 ? 'valley' : 'existing';
+    const m: CreaseLine2D['kind'] = g === 15 ? 'mountain' : 'existing';
+    lines.push(
+      // Leg A (B-side)
+      { x1: 10, y1: 10, x2: 50, y2: 36.7, kind: v },
+      { x1: 50, y1: 36.7, x2: 56.1, y2: 32.7, kind: m },
+      { x1: 56.1, y1: 32.7, x2: 64.0, y2: 20.8, kind: v },
+      { x1: 64.0, y1: 20.8, x2: 10, y2: 10, kind: m },
+      // Leg C (B-side)
+      { x1: 90, y1: 90, x2: 63.3, y2: 50, kind: v },
+      { x1: 63.3, y1: 50, x2: 67.3, y2: 43.9, kind: m },
+      { x1: 67.3, y1: 43.9, x2: 79.2, y2: 36.0, kind: v },
+      { x1: 79.2, y1: 36.0, x2: 90, y2: 90, kind: m }
+    );
+  }
+
+  // Helper for exact 8-segment inside-reverse fold zig-zag
+  const pushZig = (pts: [number, number][], active: boolean, startV: boolean) => {
+    const polarities = [0, 1, 0, 1, 1, 0, 1, 0];
+    for (let i = 0; i < 8; i++) {
+      const isV = startV ? polarities[i] === 0 : polarities[i] === 1;
+      lines.push({
+        x1: pts[i][0],
+        y1: pts[i][1],
+        x2: pts[i + 1][0],
+        y2: pts[i + 1][1],
+        kind: active ? (isV ? 'valley' : 'mountain') : 'existing',
+      });
+    }
+  };
+
+  // S17 (g>=16): Neck inside-reverse fold on leg C=(90,90)
+  if (g >= 16) {
+    pushZig(
+      [
+        [61, 90],
+        [63.8, 84.8],
+        [63.2, 78.9],
+        [67.8, 75.1],
+        [69.5, 69.5],
+        [75.1, 67.8],
+        [78.9, 63.2],
+        [84.8, 63.8],
+        [90, 61],
+      ],
+      g === 16,
+      true
+    );
+  }
+
+  // S18 (g>=17): Tail inside-reverse fold on leg A=(10,10)
+  if (g >= 17) {
+    pushZig(
+      [
+        [39, 10],
+        [36.2, 15.2],
+        [36.8, 21.1],
+        [32.2, 24.9],
+        [30.5, 30.5],
+        [24.9, 32.2],
+        [21.1, 36.8],
+        [15.2, 36.2],
+        [10, 39],
+      ],
+      g === 17,
+      true
+    );
+  }
+
+  // S19 (g>=18): Head inside-reverse fold on tip of leg C=(90,90)
+  if (g >= 18) {
+    pushZig(
+      [
+        [78.5, 90],
+        [79.9, 88.0],
+        [79.4, 85.6],
+        [81.4, 84.3],
+        [81.9, 81.9],
+        [84.3, 81.4],
+        [85.6, 79.4],
+        [88.0, 79.9],
+        [90, 78.5],
+      ],
+      g === 18,
+      false
+    );
+  }
+
+  return lines;
 }
 
 const UNIFIED_CRANE_STAGES: UnifiedStage[] = CRANE_STAGES.map((st, sIdx) => ({
@@ -1281,13 +1215,13 @@ const SHURIKEN_DATA = buildStages([
     title: '第一段：摺兩片互鎖零件',
     shortTitle: '摺零件',
     summary: '準備兩張不同顏色的正方形色紙，摺出左右對稱的 Z 字形零件。',
-    holdPill: '紙材：2 張同尺寸色紙（建議雙色搭配）',
+    holdPill: '紙材：2 張同尺寸色紙・皆有色面朝下（建議雙色搭配）',
     steps: [
       {
         chipLabel: '對摺長條',
         badge: '谷折',
         actionTitle: '兩張色紙各自對摺成長條',
-        prompt: '拿出兩張不同顏色的色紙，分別左右對摺再對摺，做成兩條細長紙條。',
+        prompt: '拿出兩張不同顏色的色紙，皆有色面朝下，分別左右對摺再對摺，做成兩條細長紙條。',
         introPill: '目標：兩張色紙各摺成寬度相同的長條',
         mnemonic: '小提醒：兩張紙條要摺得一樣寬，組起來才會緊密！',
         whyCard: '多張組合摺紙的第一原則是「單元尺寸一致」，讓接縫能夠緊緊咬合。',
@@ -1295,13 +1229,9 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '把右半邊往左摺齊左邊緣壓平。',
         gentleRetryHint: '可以先把一張摺好，再照著摺第二張 ✨',
         cpLines: [
-
-          { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'valley' },
-
+          { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'mountain' },
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'valley' },
-
         ],
       },
       {
@@ -1316,15 +1246,13 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '上下對齊壓出清楚的中線後展開。',
         gentleRetryHint: '輕輕壓一下折痕，打開就能看清楚囉 ✨',
         cpLines: [
-
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'valley' },
-
+          { x1: 10, y1: 50, x2: 30, y2: 50, kind: 'mountain' },
+          { x1: 30, y1: 50, x2: 50, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 50, x2: 70, y2: 50, kind: 'mountain' },
+          { x1: 70, y1: 50, x2: 90, y2: 50, kind: 'valley' },
         ],
       },
       {
@@ -1339,38 +1267,32 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '沿著各自箭頭把兩端直角往相反方向摺出去。',
         gentleRetryHint: '把兩張排在桌上對比，長得剛好相反就對囉 ✨',
         cpLines: [
-
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 30, y2: 30, kind: 'valley' },
-
-          { x1: 30, y1: 30, x2: 50, y2: 50, kind: 'valley' },
-
-          { x1: 50, y1: 50, x2: 70, y2: 30, kind: 'valley' },
-
-          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'valley' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'valley' },
-
-          { x1: 30, y1: 50, x2: 50, y2: 70, kind: 'valley' },
-
-          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'valley' },
-
-          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'valley' },
-
+          { x1: 10, y1: 50, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'mountain' },
+          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'valley' },
+          { x1: 50, y1: 30, x2: 70, y2: 50, kind: 'mountain' },
+          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'valley' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'mountain' },
+          { x1: 30, y1: 70, x2: 50, y2: 50, kind: 'valley' },
+          { x1: 50, y1: 50, x2: 70, y2: 70, kind: 'mountain' },
+          { x1: 70, y1: 70, x2: 90, y2: 50, kind: 'valley' },
+          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'valley' },
+          { x1: 30, y1: 30, x2: 50, y2: 10, kind: 'mountain' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'valley' },
+          { x1: 70, y1: 30, x2: 90, y2: 10, kind: 'mountain' },
         ],
       },
       {
         chipLabel: '斜角折尖',
         badge: '谷折',
         actionTitle: '把四個尾巴都折成尖刀角',
-        prompt: '把兩張零件上下各突出的長條，沿著斜線折出銳利的三角形刀刃。',
+        prompt: '可視需要先把兩張零件翻面方便觀察，再把上下各突出的長條沿斜線折出銳利的三角形刀刃。',
         introPill: '目標：完成四個尖尖飛鏢刀刃',
         mnemonic: '小提醒：尖角對準直邊，每個刀尖都會一樣利落！',
         whyCard: '斜折 45° 會把長方形端點收成等腰直角三角形，剛好卡進中央正方形口袋。',
@@ -1378,47 +1300,37 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '順著箭頭把上下兩端的角斜斜摺起來。',
         gentleRetryHint: '慢一點把斜邊壓平，角就會很漂亮 ✨',
         cpLines: [
-
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 30, y1: 30, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 70, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 50, y2: 70, kind: 'existing' },
-
-          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
-          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
-
-          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'valley' },
-
-          { x1: 30, y1: 10, x2: 50, y2: 30, kind: 'valley' },
-
-          { x1: 50, y1: 30, x2: 70, y2: 10, kind: 'valley' },
-
-          { x1: 70, y1: 10, x2: 90, y2: 30, kind: 'valley' },
-
+          { x1: 10, y1: 50, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 10, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 20, y2: 20, kind: 'valley' },
+          { x1: 20, y1: 20, x2: 30, y2: 10, kind: 'mountain' },
+          { x1: 30, y1: 10, x2: 40, y2: 20, kind: 'valley' },
+          { x1: 40, y1: 20, x2: 50, y2: 30, kind: 'mountain' },
+          { x1: 50, y1: 30, x2: 60, y2: 20, kind: 'valley' },
+          { x1: 60, y1: 20, x2: 70, y2: 10, kind: 'mountain' },
+          { x1: 70, y1: 10, x2: 80, y2: 20, kind: 'valley' },
+          { x1: 80, y1: 20, x2: 90, y2: 30, kind: 'mountain' },
           { x1: 10, y1: 90, x2: 30, y2: 70, kind: 'valley' },
-
-          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'valley' },
-
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'mountain' },
           { x1: 50, y1: 90, x2: 70, y2: 70, kind: 'valley' },
-
-          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'valley' },
-
+          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'mountain' },
         ],
       },
       {
@@ -1433,35 +1345,45 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '把上下尖角各自往中間摺壓一下。',
         gentleRetryHint: '壓好兩個零件就準備進組裝段囉 ✨',
         cpLines: [
-
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 30, y1: 30, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 70, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 50, y2: 70, kind: 'existing' },
-
-          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
-          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
-
-          { x1: 10, y1: 30, x2: 90, y2: 30, kind: 'valley' },
-
-          { x1: 10, y1: 70, x2: 90, y2: 70, kind: 'valley' },
-
+          { x1: 10, y1: 50, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 10, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 20, y2: 20, kind: 'existing' },
+          { x1: 20, y1: 20, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 20, x2: 70, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 80, y2: 20, kind: 'existing' },
+          { x1: 80, y1: 20, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 90, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 30, kind: 'valley' },
+          { x1: 30, y1: 30, x2: 50, y2: 30, kind: 'mountain' },
+          { x1: 50, y1: 30, x2: 70, y2: 30, kind: 'valley' },
+          { x1: 70, y1: 30, x2: 90, y2: 30, kind: 'mountain' },
+          { x1: 10, y1: 70, x2: 30, y2: 70, kind: 'valley' },
+          { x1: 30, y1: 70, x2: 50, y2: 70, kind: 'mountain' },
+          { x1: 50, y1: 70, x2: 70, y2: 70, kind: 'valley' },
+          { x1: 70, y1: 70, x2: 90, y2: 70, kind: 'mountain' },
         ],
       },
     ],
@@ -1485,35 +1407,45 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '拖動拉桿觀看兩片零件怎麼合成十字星。',
         gentleRetryHint: '先塞一邊，再把另一邊輕輕推進去 ✨',
         cpLines: [
-
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 30, y1: 30, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 70, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 50, y2: 70, kind: 'existing' },
-
-          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
-          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
-
-          { x1: 10, y1: 30, x2: 90, y2: 30, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 90, y2: 70, kind: 'existing' },
-
+          { x1: 10, y1: 50, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 10, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 20, y2: 20, kind: 'existing' },
+          { x1: 20, y1: 20, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 20, x2: 70, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 80, y2: 20, kind: 'existing' },
+          { x1: 80, y1: 20, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 90, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 70, kind: 'existing' },
+          { x1: 50, y1: 70, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 70, kind: 'existing' },
         ],
       },
       {
@@ -1528,35 +1460,45 @@ const SHURIKEN_DATA = buildStages([
         guideCue: '轉動 3D 畫面看看旋轉中的雙色飛鏢吧！',
         gentleRetryHint: '四片尖角都塞進口袋就超牢靠 ✨',
         cpLines: [
-
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 50, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 30, y1: 30, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 70, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 30, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 50, y2: 70, kind: 'existing' },
-
-          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
-          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
-
-          { x1: 10, y1: 30, x2: 90, y2: 30, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 90, y2: 70, kind: 'existing' },
-
+          { x1: 10, y1: 50, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 70, y2: 50, kind: 'existing' },
+          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 50, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 50, kind: 'existing' },
+          { x1: 50, y1: 50, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 10, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 20, y2: 20, kind: 'existing' },
+          { x1: 20, y1: 20, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 20, x2: 70, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 80, y2: 20, kind: 'existing' },
+          { x1: 80, y1: 20, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 90, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 90, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 30, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 30, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 70, kind: 'existing' },
+          { x1: 30, y1: 70, x2: 50, y2: 70, kind: 'existing' },
+          { x1: 50, y1: 70, x2: 70, y2: 70, kind: 'existing' },
+          { x1: 70, y1: 70, x2: 90, y2: 70, kind: 'existing' },
         ],
       },
     ],
@@ -1586,13 +1528,9 @@ const SONOBE_DATA = buildStages([
         guideCue: '順著兩條箭頭同時往中心線對摺。',
         gentleRetryHint: '讓左右兩邊緊挨中線不重疊就好 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'valley' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'valley' },
-
         ],
       },
       {
@@ -1607,17 +1545,11 @@ const SONOBE_DATA = buildStages([
         guideCue: '沿著箭頭把對角兩個小三角往內折齊。',
         gentleRetryHint: '注意方向喔：是左上和右下兩個對角 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'valley' },
-
-          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'valley' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'valley' },
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'valley' },
         ],
       },
       {
@@ -1632,29 +1564,15 @@ const SONOBE_DATA = buildStages([
         guideCue: '沿著箭頭將兩側斜翼往中間壓齊。',
         gentleRetryHint: '壓清楚中間正方形的四條邊線 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'valley' },
-
-          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'valley' },
-
-          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'valley' },
-
-          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'valley' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
           { x1: 30, y1: 10, x2: 70, y2: 50, kind: 'valley' },
-
-          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'valley' },
-
+          { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'mountain' },
+          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'valley' },
+          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'mountain' },
         ],
       },
       {
@@ -1669,37 +1587,23 @@ const SONOBE_DATA = buildStages([
         guideCue: '把左右兩個三角插舌輕輕折起來成直角。',
         gentleRetryHint: '不用壓死，站直直的比較好插口袋 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
-
           { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
-
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
           { x1: 30, y1: 10, x2: 70, y2: 50, kind: 'existing' },
-
           { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'valley' },
-
+          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'valley' },
+          { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'mountain' },
           { x1: 50, y1: 30, x2: 70, y2: 10, kind: 'valley' },
-
+          { x1: 70, y1: 10, x2: 90, y2: 30, kind: 'mountain' },
+          { x1: 10, y1: 70, x2: 30, y2: 90, kind: 'mountain' },
           { x1: 30, y1: 90, x2: 50, y2: 70, kind: 'valley' },
-
-          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'valley' },
-
+          { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'mountain' },
+          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'valley' },
         ],
       },
       {
@@ -1714,37 +1618,23 @@ const SONOBE_DATA = buildStages([
         guideCue: '6 片都折好了就按「下一步」開始組裝囉！',
         gentleRetryHint: '一次一片摺滿 6 片，每片方向要一樣喔 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 10, x2: 30, y2: 30, kind: 'existing' },
-
-          { x1: 70, y1: 70, x2: 90, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
-
           { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
-
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
           { x1: 30, y1: 10, x2: 70, y2: 50, kind: 'existing' },
-
           { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
-
+          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
           { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
-
           { x1: 50, y1: 30, x2: 70, y2: 10, kind: 'existing' },
-
+          { x1: 70, y1: 10, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 90, kind: 'existing' },
           { x1: 30, y1: 90, x2: 50, y2: 70, kind: 'existing' },
-
           { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
+          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
         ],
       },
     ],
@@ -1768,25 +1658,23 @@ const SONOBE_DATA = buildStages([
         guideCue: '拖動拉桿或轉動角度，看清楚 3 片怎麼直角咬合。',
         gentleRetryHint: '先固定一個角，後面 3 片就會超簡單 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
           { x1: 30, y1: 10, x2: 70, y2: 50, kind: 'existing' },
-
           { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
-
+          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
           { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
-
+          { x1: 50, y1: 30, x2: 70, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 90, x2: 50, y2: 70, kind: 'existing' },
           { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
+          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
         ],
       },
       {
@@ -1801,25 +1689,23 @@ const SONOBE_DATA = buildStages([
         guideCue: '慢慢把第 4 與第 5 片都插緊。',
         gentleRetryHint: '輕扶住盒子側面再推插舌會更穩 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
           { x1: 30, y1: 10, x2: 70, y2: 50, kind: 'existing' },
-
           { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
-
+          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
           { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
-
+          { x1: 50, y1: 30, x2: 70, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 90, x2: 50, y2: 70, kind: 'existing' },
           { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
+          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
         ],
       },
       {
@@ -1834,25 +1720,23 @@ const SONOBE_DATA = buildStages([
         guideCue: '自由拖動旋轉欣賞六色立體方塊，並拍照收藏吧！',
         gentleRetryHint: '把最後一片小翅膀塞進去就大功告成 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 30, y1: 10, x2: 30, y2: 90, kind: 'existing' },
-
           { x1: 70, y1: 10, x2: 70, y2: 90, kind: 'existing' },
-
-          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
-
-          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
-
+          { x1: 10, y1: 30, x2: 30, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 90, x2: 90, y2: 70, kind: 'existing' },
           { x1: 30, y1: 10, x2: 70, y2: 50, kind: 'existing' },
-
           { x1: 70, y1: 50, x2: 90, y2: 30, kind: 'existing' },
-
+          { x1: 30, y1: 50, x2: 70, y2: 90, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 50, kind: 'existing' },
+          { x1: 10, y1: 30, x2: 30, y2: 50, kind: 'existing' },
           { x1: 30, y1: 50, x2: 50, y2: 30, kind: 'existing' },
-
+          { x1: 50, y1: 30, x2: 70, y2: 10, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 90, y2: 30, kind: 'existing' },
+          { x1: 10, y1: 70, x2: 30, y2: 90, kind: 'existing' },
+          { x1: 30, y1: 90, x2: 50, y2: 70, kind: 'existing' },
           { x1: 50, y1: 70, x2: 70, y2: 50, kind: 'existing' },
-
+          { x1: 70, y1: 50, x2: 90, y2: 70, kind: 'existing' },
         ],
       },
     ],
@@ -1882,13 +1766,9 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '順著兩條箭頭同時往中心線摺下來。',
         gentleRetryHint: '兩邊角角對準中線壓平就對了 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing', isPrecreasedRef: true },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'valley' },
-
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'valley' },
-
         ],
       },
       {
@@ -1903,13 +1783,9 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '順著蜂蜜黃箭頭把左邊翻折到右邊邊緣。',
         gentleRetryHint: '可以拖動進度拉桿，反覆觀看左半邊蓋過去的動作 ✨',
         cpLines: [
-
-          { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
+          { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
         ],
       },
       {
@@ -1920,23 +1796,16 @@ const MAGICSTAR_DATA = buildStages([
         introPill: '目標：把下方尖角收進白色夾層形成雙軌滑塊',
         mnemonic: '小提醒：先張開嘴巴露出白色裡面，再把尖角推進去合起來！',
         whyCard: '真正的內翻折（Inside Reverse Fold）會留出雙層凹槽軌道，讓下一片能滑動變形。',
-        lookCue: '留意動畫先打開紙層露出白色內側，再讓高亮三角形往裡面翻折。',
+        lookCue: '留意兩側下斜線改為霧藍谷折、下中線為深陶紅山折，先打開紙層再將尖角往內反摺。',
         guideCue: '拖動拉桿到中間，轉動畫面就能看清白色夾層和翻折方向！',
         gentleRetryHint: '不用急，先在斜線上壓好摺痕，再撐開推進去就會很順 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
-
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
-          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'valley' },
-
-          { x1: 10, y1: 90, x2: 50, y2: 50, kind: 'mountain' },
-
-          { x1: 90, y1: 90, x2: 50, y2: 50, kind: 'mountain' },
-
+          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'mountain' },
+          { x1: 10, y1: 90, x2: 50, y2: 50, kind: 'valley' },
+          { x1: 90, y1: 90, x2: 50, y2: 50, kind: 'valley' },
         ],
       },
       {
@@ -1951,17 +1820,12 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '8 片都折好了就按「下一步」開始串接！',
         gentleRetryHint: '記得 8 片的大小與摺疊方向都要一樣喔 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
+          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'existing' },
           { x1: 10, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
           { x1: 90, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
         ],
       },
     ],
@@ -1985,21 +1849,16 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '拖動拉桿到中間偏後，反覆看清楚兩個鎖角怎麼包進去。',
         gentleRetryHint: '不要壓太緊，稍微試拉看看能不能前後滑動 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
+          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'existing' },
           { x1: 10, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
           { x1: 90, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 66, x2: 26, y2: 50, kind: 'valley' },
-
-          { x1: 90, y1: 66, x2: 74, y2: 50, kind: 'valley' },
-
+          { x1: 10, y1: 74, x2: 26, y2: 74, kind: 'valley' },
+          { x1: 26, y1: 74, x2: 26, y2: 90, kind: 'mountain' },
+          { x1: 74, y1: 74, x2: 90, y2: 74, kind: 'valley' },
+          { x1: 74, y1: 74, x2: 74, y2: 90, kind: 'mountain' },
         ],
       },
       {
@@ -2014,21 +1873,16 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '慢慢接完最後一個接頭，試著轉動看看。',
         gentleRetryHint: '第 8 片接第 1 片時稍微彎一下圓環會很好插 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
+          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'existing' },
           { x1: 10, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
           { x1: 90, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 66, x2: 26, y2: 50, kind: 'existing' },
-
-          { x1: 90, y1: 66, x2: 74, y2: 50, kind: 'existing' },
-
+          { x1: 10, y1: 74, x2: 26, y2: 74, kind: 'existing' },
+          { x1: 26, y1: 74, x2: 26, y2: 90, kind: 'existing' },
+          { x1: 74, y1: 74, x2: 90, y2: 74, kind: 'existing' },
+          { x1: 74, y1: 74, x2: 74, y2: 90, kind: 'existing' },
         ],
       },
       {
@@ -2043,21 +1897,16 @@ const MAGICSTAR_DATA = buildStages([
         guideCue: '拖動下方進度拉桿，自由感受圓環 ⇄ 飛鏢的變形吧！',
         gentleRetryHint: '第一次推稍微轉一下讓接點順暢就超好拉 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 50, kind: 'existing' },
           { x1: 10, y1: 50, x2: 50, y2: 10, kind: 'existing' },
-
           { x1: 50, y1: 10, x2: 90, y2: 50, kind: 'existing' },
-
+          { x1: 50, y1: 50, x2: 50, y2: 90, kind: 'existing' },
           { x1: 10, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
           { x1: 90, y1: 90, x2: 50, y2: 50, kind: 'existing' },
-
-          { x1: 10, y1: 66, x2: 26, y2: 50, kind: 'existing' },
-
-          { x1: 90, y1: 66, x2: 74, y2: 50, kind: 'existing' },
-
+          { x1: 10, y1: 74, x2: 26, y2: 74, kind: 'existing' },
+          { x1: 26, y1: 74, x2: 26, y2: 90, kind: 'existing' },
+          { x1: 74, y1: 74, x2: 90, y2: 74, kind: 'existing' },
+          { x1: 74, y1: 74, x2: 74, y2: 90, kind: 'existing' },
         ],
       },
     ],
@@ -2087,9 +1936,7 @@ const DART_PLANE_DATA = buildStages([
         guideCue: '右邊往左對折壓出折痕後再攤開。',
         gentleRetryHint: '對齊邊緣輕輕壓平中線就好 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
         ],
       },
       {
@@ -2104,13 +1951,9 @@ const DART_PLANE_DATA = buildStages([
         guideCue: '順著兩條箭頭同時往中線摺齊。',
         gentleRetryHint: '兩角齊平就會有帥氣的機頭喔 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'valley' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'valley' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
-
         ],
       },
       {
@@ -2125,21 +1968,13 @@ const DART_PLANE_DATA = buildStages([
         guideCue: '把左右兩側再往中央線緊緊收攏。',
         gentleRetryHint: '慢慢撫平機頭多層摺痕，飛起來更穩 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 80, kind: 'valley' },
-
+          { x1: 21, y1: 80, x2: 50, y2: 10, kind: 'valley' },
           { x1: 50, y1: 10, x2: 79, y2: 80, kind: 'valley' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 22, kind: 'valley' },
-
-          { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'valley' },
-
+          { x1: 21, y1: 22, x2: 50, y2: 10, kind: 'mountain' },
+          { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'mountain' },
         ],
       },
       {
@@ -2154,21 +1989,13 @@ const DART_PLANE_DATA = buildStages([
         guideCue: '把左右兩半往後對折合起來。',
         gentleRetryHint: '稍微旋轉視角就能清楚看見機身龍骨 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 80, kind: 'existing' },
-
+          { x1: 21, y1: 80, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 80, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 22, kind: 'existing' },
-
+          { x1: 21, y1: 22, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'existing' },
-
         ],
       },
       {
@@ -2183,21 +2010,21 @@ const DART_PLANE_DATA = buildStages([
         guideCue: '兩片翅膀分別向外下方平平展開。',
         gentleRetryHint: '兩翼邊緣重疊齊平就超級帥 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 80, kind: 'existing' },
-
+          { x1: 21, y1: 80, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 80, kind: 'existing' },
-
-          { x1: 41, y1: 31, x2: 41, y2: 90, kind: 'valley' },
-
-          { x1: 59, y1: 31, x2: 59, y2: 90, kind: 'valley' },
-
+          { x1: 21, y1: 22, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'existing' },
+          { x1: 59, y1: 31.7, x2: 59, y2: 90, kind: 'valley' },
+          { x1: 59, y1: 31.7, x2: 79, y2: 51.7, kind: 'mountain' },
+          { x1: 71.7, y1: 19, x2: 79, y2: 19, kind: 'mountain' },
+          { x1: 71.7, y1: 19, x2: 79, y2: 26.3, kind: 'valley' },
+          { x1: 41, y1: 31.7, x2: 41, y2: 90, kind: 'valley' },
+          { x1: 21, y1: 51.7, x2: 41, y2: 31.7, kind: 'mountain' },
+          { x1: 21, y1: 19, x2: 28.3, y2: 19, kind: 'mountain' },
+          { x1: 21, y1: 26.3, x2: 28.3, y2: 19, kind: 'valley' },
         ],
       },
       {
@@ -2212,21 +2039,21 @@ const DART_PLANE_DATA = buildStages([
         guideCue: '試飛時保持機身水平、順勢往前輕推。',
         gentleRetryHint: '如果略微下栽，可以把機尾後緣輕輕往上扳一點點 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 80, kind: 'existing' },
-
+          { x1: 21, y1: 80, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 80, kind: 'existing' },
-
-          { x1: 41, y1: 31, x2: 41, y2: 90, kind: 'existing' },
-
-          { x1: 59, y1: 31, x2: 59, y2: 90, kind: 'existing' },
-
+          { x1: 21, y1: 22, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'existing' },
+          { x1: 59, y1: 31.7, x2: 59, y2: 90, kind: 'existing' },
+          { x1: 59, y1: 31.7, x2: 79, y2: 51.7, kind: 'existing' },
+          { x1: 71.7, y1: 19, x2: 79, y2: 19, kind: 'existing' },
+          { x1: 71.7, y1: 19, x2: 79, y2: 26.3, kind: 'existing' },
+          { x1: 41, y1: 31.7, x2: 41, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 51.7, x2: 41, y2: 31.7, kind: 'existing' },
+          { x1: 21, y1: 19, x2: 28.3, y2: 19, kind: 'existing' },
+          { x1: 21, y1: 26.3, x2: 28.3, y2: 19, kind: 'existing' },
         ],
       },
     ],
@@ -2256,9 +2083,7 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '右邊往左對折壓平後打開。',
         gentleRetryHint: '輕壓中線讓摺痕清楚就好 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
         ],
       },
       {
@@ -2273,13 +2098,9 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '把左右上角同時往中線摺齊。',
         gentleRetryHint: '頂端尖點對準中線壓平 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'valley' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'valley' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
-
         ],
       },
       {
@@ -2294,22 +2115,17 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '把上方尖角沿箭頭整個往下摺平。',
         gentleRetryHint: '對齊正中央垂直線往下拉壓平 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'valley' },
-
         ],
       },
       {
         chipLabel: '鎖住機頭',
         badge: '谷折',
-        actionTitle: '左右角再摺中，並上翻小三角鎖住',
-        prompt: '把左右上角再往中央斜摺碰在一起，最後把底部露出的小尖角往上摺蓋住固定！',
+        actionTitle: '左右角保留平頭斜摺，並上翻小三角鎖住',
+        prompt: '把左上、右上角往下斜摺交於中央下方（最前面保留一段平頭寬度），底部會露出小三角形，再把小三角往上折蓋住固定！',
         introPill: '目標：雙重鎖定的穩固特技機鼻',
         mnemonic: '小提醒：小三角形像皮帶扣一樣，把兩邊牢牢卡住！',
         whyCard: '鼻端卡榫讓機頭在翻筋斗高速轉彎時絕不會張開散掉。',
@@ -2317,21 +2133,19 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '慢慢拖動進度拉桿，看清楚最後往上鎖住的小三角。',
         gentleRetryHint: '折完用力壓平，鎖得更穩 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'valley' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'valley' },
-
-          { x1: 31, y1: 58, x2: 69, y2: 58, kind: 'valley' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'valley' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'mountain' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'valley' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'valley' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'mountain' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'valley' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'mountain' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'valley' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'valley' },
         ],
       },
       {
@@ -2346,21 +2160,21 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '左右兩半向後摺合壓平。',
         gentleRetryHint: '稍微壓實機鼻處的多層摺痕喔 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'mountain' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'mountain' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 31, y1: 58, x2: 69, y2: 58, kind: 'existing' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
         ],
       },
       {
@@ -2375,25 +2189,33 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '把左右兩翼平整地向外打開。',
         gentleRetryHint: '兩邊翅膀對齊同一條線壓平 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 31, y1: 58, x2: 69, y2: 58, kind: 'existing' },
-
-          { x1: 40, y1: 39, x2: 40, y2: 90, kind: 'valley' },
-
-          { x1: 60, y1: 39, x2: 60, y2: 90, kind: 'valley' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 39.5, x2: 60, y2: 90, kind: 'valley' },
+          { x1: 60, y1: 39.5, x2: 79, y2: 39.5, kind: 'mountain' },
+          { x1: 60, y1: 20, x2: 60, y2: 38.5, kind: 'mountain' },
+          { x1: 60, y1: 38.5, x2: 78.5, y2: 38.5, kind: 'valley' },
+          { x1: 60, y1: 20, x2: 78.5, y2: 20, kind: 'valley' },
+          { x1: 78.5, y1: 20, x2: 78.5, y2: 38.5, kind: 'mountain' },
+          { x1: 40, y1: 39.5, x2: 40, y2: 90, kind: 'valley' },
+          { x1: 21, y1: 39.5, x2: 40, y2: 39.5, kind: 'mountain' },
+          { x1: 40, y1: 20, x2: 40, y2: 38.5, kind: 'mountain' },
+          { x1: 21.5, y1: 38.5, x2: 40, y2: 38.5, kind: 'valley' },
+          { x1: 21.5, y1: 20, x2: 40, y2: 20, kind: 'valley' },
+          { x1: 21.5, y1: 20, x2: 21.5, y2: 38.5, kind: 'mountain' },
         ],
       },
       {
@@ -2408,29 +2230,35 @@ const LOOP_PLANE_DATA = buildStages([
         guideCue: '動畫最後會示範垂直 360° 翻筋斗飛行軌跡！',
         gentleRetryHint: '試飛時微調左右尾舵一樣高，就能翻出漂亮正圓 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 31, y1: 58, x2: 69, y2: 58, kind: 'existing' },
-
-          { x1: 40, y1: 39, x2: 40, y2: 90, kind: 'existing' },
-
-          { x1: 60, y1: 39, x2: 60, y2: 90, kind: 'existing' },
-
-          { x1: 21, y1: 78, x2: 40, y2: 78, kind: 'valley' },
-
-          { x1: 60, y1: 78, x2: 79, y2: 78, kind: 'valley' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 39.5, x2: 60, y2: 90, kind: 'existing' },
+          { x1: 60, y1: 39.5, x2: 79, y2: 39.5, kind: 'existing' },
+          { x1: 60, y1: 20, x2: 60, y2: 38.5, kind: 'existing' },
+          { x1: 60, y1: 38.5, x2: 78.5, y2: 38.5, kind: 'existing' },
+          { x1: 60, y1: 20, x2: 78.5, y2: 20, kind: 'existing' },
+          { x1: 78.5, y1: 20, x2: 78.5, y2: 38.5, kind: 'existing' },
+          { x1: 40, y1: 39.5, x2: 40, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 39.5, x2: 40, y2: 39.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 40, y2: 38.5, kind: 'existing' },
+          { x1: 21.5, y1: 38.5, x2: 40, y2: 38.5, kind: 'existing' },
+          { x1: 21.5, y1: 20, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 21.5, y1: 20, x2: 21.5, y2: 38.5, kind: 'existing' },
+          { x1: 21, y1: 78, x2: 40, y2: 78, kind: 'valley', is3DFold: true },
+          { x1: 60, y1: 78, x2: 79, y2: 78, kind: 'valley', is3DFold: true },
         ],
       },
     ],
@@ -2460,9 +2288,7 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '右半邊往左對折壓平後打開。',
         gentleRetryHint: '輕輕壓清楚這條中線就好 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
-
         ],
       },
       {
@@ -2477,13 +2303,9 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '同時把左右兩角摺到中線。',
         gentleRetryHint: '角尖貼齊中線就剛剛好 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'valley' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'valley' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
-
         ],
       },
       {
@@ -2498,19 +2320,14 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '拉動進度拉桿可以清楚看到兩段配重折法。',
         gentleRetryHint: '用手掌輕壓機頭折痕讓它更平整 ✨',
         cpLines: [
-
           { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'valley' },
-
           { x1: 21, y1: 48, x2: 79, y2: 48, kind: 'valley' },
-
-          { x1: 31, y1: 29, x2: 69, y2: 29, kind: 'valley' },
-
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'mountain' },
+          { x1: 30, y1: 10, x2: 30, y2: 30, kind: 'valley' },
+          { x1: 70, y1: 10, x2: 70, y2: 30, kind: 'valley' },
         ],
       },
       {
@@ -2525,19 +2342,17 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '把左右兩側向後對折合攏。',
         gentleRetryHint: '把機身前段輕捏紮實會飛更遠 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 48, x2: 50, y2: 90, kind: 'mountain' },
+          { x1: 50, y1: 39, x2: 50, y2: 48, kind: 'valley' },
+          { x1: 50, y1: 30, x2: 50, y2: 39, kind: 'mountain' },
+          { x1: 50, y1: 10, x2: 50, y2: 30, kind: 'valley' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 48, x2: 79, y2: 48, kind: 'existing' },
-
-          { x1: 31, y1: 29, x2: 69, y2: 29, kind: 'existing' },
-
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 70, y2: 30, kind: 'existing' },
         ],
       },
       {
@@ -2552,23 +2367,29 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '把左右翅膀往兩側翻平展開。',
         gentleRetryHint: '左右邊緣對整齊就準備折小翼囉 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 48, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 39, x2: 50, y2: 48, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 48, x2: 79, y2: 48, kind: 'existing' },
-
-          { x1: 31, y1: 29, x2: 69, y2: 29, kind: 'existing' },
-
-          { x1: 42, y1: 48, x2: 42, y2: 90, kind: 'valley' },
-
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 70, y2: 30, kind: 'existing' },
           { x1: 58, y1: 48, x2: 58, y2: 90, kind: 'valley' },
-
+          { x1: 58, y1: 39, x2: 58, y2: 48, kind: 'mountain' },
+          { x1: 58, y1: 30, x2: 58, y2: 39, kind: 'valley' },
+          { x1: 58, y1: 18, x2: 58, y2: 30, kind: 'mountain' },
+          { x1: 58, y1: 18, x2: 70, y2: 18, kind: 'valley' },
+          { x1: 70, y1: 18, x2: 79, y2: 18, kind: 'mountain' },
+          { x1: 42, y1: 48, x2: 42, y2: 90, kind: 'valley' },
+          { x1: 42, y1: 39, x2: 42, y2: 48, kind: 'mountain' },
+          { x1: 42, y1: 30, x2: 42, y2: 39, kind: 'valley' },
+          { x1: 42, y1: 18, x2: 42, y2: 30, kind: 'mountain' },
+          { x1: 30, y1: 18, x2: 42, y2: 18, kind: 'valley' },
+          { x1: 21, y1: 18, x2: 30, y2: 18, kind: 'mountain' },
         ],
       },
       {
@@ -2583,27 +2404,31 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '把左右翼尖一起往上立成漂亮的 90° 直角。',
         gentleRetryHint: '兩片小翼盡量垂直站立不外趴喔 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 48, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 39, x2: 50, y2: 48, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 48, x2: 79, y2: 48, kind: 'existing' },
-
-          { x1: 31, y1: 29, x2: 69, y2: 29, kind: 'existing' },
-
-          { x1: 42, y1: 48, x2: 42, y2: 90, kind: 'existing' },
-
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 70, y2: 30, kind: 'existing' },
           { x1: 58, y1: 48, x2: 58, y2: 90, kind: 'existing' },
-
-          { x1: 26, y1: 48, x2: 26, y2: 90, kind: 'valley' },
-
-          { x1: 74, y1: 48, x2: 74, y2: 90, kind: 'valley' },
-
+          { x1: 58, y1: 39, x2: 58, y2: 48, kind: 'existing' },
+          { x1: 58, y1: 30, x2: 58, y2: 39, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 58, y2: 30, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 70, y2: 18, kind: 'existing' },
+          { x1: 70, y1: 18, x2: 79, y2: 18, kind: 'existing' },
+          { x1: 42, y1: 48, x2: 42, y2: 90, kind: 'existing' },
+          { x1: 42, y1: 39, x2: 42, y2: 48, kind: 'existing' },
+          { x1: 42, y1: 30, x2: 42, y2: 39, kind: 'existing' },
+          { x1: 42, y1: 18, x2: 42, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 18, x2: 42, y2: 18, kind: 'existing' },
+          { x1: 21, y1: 18, x2: 30, y2: 18, kind: 'existing' },
+          { x1: 26, y1: 48, x2: 26, y2: 90, kind: 'valley', is3DFold: true },
+          { x1: 74, y1: 48, x2: 74, y2: 90, kind: 'valley', is3DFold: true },
         ],
       },
       {
@@ -2618,31 +2443,33 @@ const BOOMERANG_PLANE_DATA = buildStages([
         guideCue: '記得在寬敞空間試飛，感受紙飛機繞回面前的驚喜吧！',
         gentleRetryHint: '如果轉不夠圓，可以把尾舵再稍微往上彎一點點 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 50, y1: 10, x2: 21, y2: 39, kind: 'existing' },
-
+          { x1: 50, y1: 48, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 39, x2: 50, y2: 48, kind: 'existing' },
+          { x1: 50, y1: 30, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 30, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
           { x1: 21, y1: 48, x2: 79, y2: 48, kind: 'existing' },
-
-          { x1: 31, y1: 29, x2: 69, y2: 29, kind: 'existing' },
-
-          { x1: 42, y1: 48, x2: 42, y2: 90, kind: 'existing' },
-
+          { x1: 30, y1: 30, x2: 70, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 10, x2: 30, y2: 30, kind: 'existing' },
+          { x1: 70, y1: 10, x2: 70, y2: 30, kind: 'existing' },
           { x1: 58, y1: 48, x2: 58, y2: 90, kind: 'existing' },
-
-          { x1: 26, y1: 48, x2: 26, y2: 90, kind: 'existing' },
-
-          { x1: 74, y1: 48, x2: 74, y2: 90, kind: 'existing' },
-
-          { x1: 26, y1: 78, x2: 42, y2: 78, kind: 'valley' },
-
-          { x1: 58, y1: 78, x2: 74, y2: 78, kind: 'valley' },
-
+          { x1: 58, y1: 39, x2: 58, y2: 48, kind: 'existing' },
+          { x1: 58, y1: 30, x2: 58, y2: 39, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 58, y2: 30, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 70, y2: 18, kind: 'existing' },
+          { x1: 70, y1: 18, x2: 79, y2: 18, kind: 'existing' },
+          { x1: 42, y1: 48, x2: 42, y2: 90, kind: 'existing' },
+          { x1: 42, y1: 39, x2: 42, y2: 48, kind: 'existing' },
+          { x1: 42, y1: 30, x2: 42, y2: 39, kind: 'existing' },
+          { x1: 42, y1: 18, x2: 42, y2: 30, kind: 'existing' },
+          { x1: 30, y1: 18, x2: 42, y2: 18, kind: 'existing' },
+          { x1: 21, y1: 18, x2: 30, y2: 18, kind: 'existing' },
+          { x1: 26, y1: 48, x2: 26, y2: 90, kind: 'existing', is3DFold: true },
+          { x1: 74, y1: 48, x2: 74, y2: 90, kind: 'existing', is3DFold: true },
+          { x1: 26, y1: 78, x2: 42, y2: 78, kind: 'valley', is3DFold: true },
+          { x1: 58, y1: 78, x2: 74, y2: 78, kind: 'valley', is3DFold: true },
         ],
       },
     ],
@@ -2650,168 +2477,159 @@ const BOOMERANG_PLANE_DATA = buildStages([
 ]);
 
 // ============================================================================
-// 13. 冠軍超遠滑翔機 (Plane · A4 or Square · 8 steps, Hard)
+// 13. 冠軍超遠滑翔機 (Plane · A4 or Square · 8 steps, Hard · Condor/Nakamura Lock)
 // ============================================================================
 const DISTANCE_PLANE_DATA = buildStages([
   {
     id: 'distance-plane-main',
     title: '冠軍超遠滑翔機（8 步完成）',
     shortTitle: '超遠滑翔機',
-    summary: '借鏡世界紀錄設計！交叉定位折出重鼻鎖定結構與 12° 上反角，滑翔超遠。',
+    summary: '採用 Condor 中村鎖配重平頭機鼻、低龍骨修長機翼與 12° 上反角，滑翔又平又遠。',
     holdPill: '紙材：1 張 A4 影印紙（推薦）或正方形色紙',
     steps: [
       {
-        chipLabel: '交叉壓痕',
+        chipLabel: '中線壓痕',
         badge: '預摺',
-        actionTitle: '折出頂部兩條斜向交叉 X 折痕',
-        prompt: '紙張直放，先將右上角斜摺至左側邊緣壓痕展開；再把左上角斜摺至右側邊緣展開，找到中央交叉點。',
-        introPill: '目標：精準定位上方 X 交叉基準點',
-        mnemonic: '小提醒：兩邊斜折壓出大叉叉，交叉點就在正中央！',
-        whyCard: '世界紀錄滑翔機利用 X 交叉點取代目測，精準找出黃金配重折線比例。',
-        lookCue: '看紙張上半部兩條交叉的霧藍斜虛線。',
-        guideCue: '跟著兩段折合動畫各壓出一條斜線再展開。',
-        gentleRetryHint: '兩個尖角要剛好貼齊對面的直邊喔 ✨',
+        actionTitle: '左右對折壓出中心直線後打開',
+        prompt: '紙張直放、有色面朝下，左右長邊對齊壓出垂直中線，再輕輕展開。',
+        introPill: '目標：標出滑翔機正中央對稱軸',
+        mnemonic: '小提醒：中線筆直，滑翔才會一直飛直線！',
+        whyCard: '對稱中線確保左右翼升力完全一致，減少長距離滑翔時的偏航。',
+        lookCue: '看正中央垂直霧藍虛線。',
+        guideCue: '右半邊往左對折壓平後打開。',
+        gentleRetryHint: '輕壓中線讓摺痕清楚就好 ✨',
         cpLines: [
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'valley' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'valley' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'valley' },
         ],
       },
       {
-        chipLabel: '水平下折',
+        chipLabel: '機鼻三角',
         badge: '谷折',
-        actionTitle: '沿著交叉點水平往下對折',
-        prompt: '抓起最上緣，沿著剛才叉叉的正中央交叉點水平往下對折壓平！',
-        introPill: '目標：對齊 X 交點做出加厚雙層前緣',
-        mnemonic: '小提醒：折線剛好穿過叉叉中心，左右兩邊要平行！',
-        whyCard: '整條水平前緣加厚能精準調整重心位置，讓飛機在長距離高速出手時保持平穩。',
-        lookCue: '看橫穿 X 交點的霧藍水平虛線。',
-        guideCue: '把整段上邊緣往下翻摺貼平。',
-        gentleRetryHint: '確認兩側直邊仍然整齊重合 ✨',
+        actionTitle: '左上與右上角往下摺齊中線',
+        prompt: '把左上角和右上角斜摺下來靠齊中心線，折成對稱的尖頂小屋形狀。',
+        introPill: '目標：摺出對稱的雙層三角形前翼',
+        mnemonic: '小提醒：兩邊斜邊靠緊緊，保持左右一樣長！',
+        whyCard: '先收合上端兩角，為中村鎖機鼻累積足夠的紙層重量。',
+        lookCue: '看上方兩條 45° 霧藍虛線。',
+        guideCue: '把左右上角同時往中線摺齊。',
+        gentleRetryHint: '頂端尖點對準中線壓平 ✨',
         cpLines: [
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'valley' },
+        ],
+      },
+      {
+        chipLabel: '折下機鼻',
+        badge: '谷折',
+        actionTitle: '把整個上三角往下反摺配重',
+        prompt: '抓起最上面的尖角，沿著水平線整個往下摺到底端，做成平頭信封形狀！',
+        introPill: '目標：做好滑翔機重鼻基底',
+        mnemonic: '小提醒：尖角對準中線往下摺，平頭寬度越整齊越好！',
+        whyCard: '把質量集中在前緣，能維持穩定的滑翔攻角與遠距離續航。',
+        lookCue: '看橫向霧藍虛線與下方目標三角。',
+        guideCue: '把上方尖角沿箭頭整個往下摺平。',
+        gentleRetryHint: '對齊正中央垂直線往下拉壓平 ✨',
+        cpLines: [
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'valley' },
-
         ],
       },
       {
-        chipLabel: '內收機鼻',
+        chipLabel: '中村鎖扣',
         badge: '谷折',
-        actionTitle: '左右上角沿 45° 斜線折齊中線',
-        prompt: '把左右兩個上角各自往中間線斜摺下去，注意下方會露出一塊小三角形準備當鎖扣。',
-        introPill: '目標：雙層重機鼻與底部鎖扣三角',
-        mnemonic: '小提醒：尖端齊平對準中心，留下中間小三角不要蓋死！',
-        whyCard: '這裡形成完美的多層鼻重結構，讓能量有效轉化為遠距離滑翔推力。',
-        lookCue: '看兩條 45° 霧藍斜線與目標位置。',
-        guideCue: '兩邊上角對稱往中央線壓平。',
-        gentleRetryHint: '多層紙張慢慢用手指刮平會更緊實 ✨',
+        actionTitle: '左右角保留平頭斜摺，並上翻小三角鎖住',
+        prompt: '把左右上角往下斜摺交於中央下方（最前面保留平頭寬度），再把底部露出的小三角形往上折蓋住鎖緊！',
+        introPill: '目標：完成 Condor 中村鎖防散開機頭',
+        mnemonic: '小提醒：露出來的小三角像卡榫一樣，把兩側牢牢扣住！',
+        whyCard: '中村鎖能鎖緊多層機頭紙張，讓機身在高速出手破風時不會張開。',
+        lookCue: '前半段看左右斜折，後半段看小三角往上扣住。',
+        guideCue: '慢慢拖動進度拉桿，看清楚最後往上鎖住的小三角。',
+        gentleRetryHint: '折完用力壓平，鎖得更穩 ✨',
         cpLines: [
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
+          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'valley' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'valley' },
-
-        ],
-      },
-      {
-        chipLabel: '三角鎖扣',
-        badge: '谷折',
-        actionTitle: '把中央小三角形往上折鎖住',
-        prompt: '抓起下方露出來的小尖角，用力往上 180° 翻摺蓋住左右兩片，把鼻端牢牢鎖死！',
-        introPill: '目標：完成冠軍級防散開鼻端鎖扣',
-        mnemonic: '小提醒：把兩片折疊角緊緊抱住，大力甩也不怕散開！',
-        whyCard: '鎖扣構造確保機身在高速破風時不張開，減少不必要的風阻損耗。',
-        lookCue: '看中間橫向霧藍虛線與向上翻轉的箭頭。',
-        guideCue: '把小三角形整個往上折覆蓋住中央縫隙。',
-        gentleRetryHint: '把這個鎖扣壓得越服貼，飛得越遠 ✨',
-        cpLines: [
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 40, y1: 58, x2: 60, y2: 58, kind: 'valley' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'valley' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'mountain' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'valley' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'valley' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'mountain' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'valley' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'mountain' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'valley' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'valley' },
         ],
       },
       {
         chipLabel: '對摺機身',
         badge: '山折',
         actionTitle: '沿中線向後對摺出流線龍骨',
-        prompt: '保持鎖扣朝外側，沿著中央線乾淨地向後山折對合，機鼻尖銳俐落！',
-        introPill: '目標：鎖扣收整完成的銳利機身',
-        mnemonic: '小提醒：左右機尾仔細貼齊，空氣阻力最小化！',
-        whyCard: '整齊閉合的龍骨讓機體具有極佳的縱向剛性與低阻力截面。',
+        prompt: '保持三角鎖扣朝外側，沿著中央線乾淨地向後山折對合，做出紮實平頭機身。',
+        introPill: '目標：鎖扣收整完成的低阻機身',
+        mnemonic: '小提醒：左右機尾仔細貼齊，阻力最小飛更遠！',
+        whyCard: '閉合的中村鎖龍骨提供極佳的縱向剛性，飛行不扭曲。',
         lookCue: '看正中央深陶紅山折線。',
         guideCue: '左右兩半往後對折合起壓平。',
-        gentleRetryHint: '輕刮整個機頭脊線讓它更鋒利 ✨',
+        gentleRetryHint: '輕刮整個機頭脊線讓它更紮實 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'mountain' },
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'mountain' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'valley' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'mountain' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 40, y1: 58, x2: 60, y2: 58, kind: 'existing' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
         ],
       },
       {
         chipLabel: '修長主翼',
         badge: '谷折',
-        actionTitle: '從機鼻尖端摺出修長低龍骨雙翼',
-        prompt: '從機鼻最尖端開始往後斜折，留下約 1.5 公分偏低的機身龍骨，壓出寬長俐落的滑翔翼！',
+        actionTitle: '從平頭機鼻摺出修長低龍骨雙翼',
+        prompt: '從平頭機鼻兩側往後平行折出機翼，留下較低的機身龍骨，壓出寬長滑翔翼！',
         introPill: '目標：最大化翼展與滑翔升阻比',
         mnemonic: '小提醒：龍骨留低一點點，翅膀面積就能變得更大！',
-        whyCard: '較大的翼展面積與較低迎風阻力，能顯著拉高滑翔距離（高升阻比）。',
+        whyCard: '修長寬大的滑翔翼搭配低迎風阻力，能顯著延長滑翔距離。',
         lookCue: '看沿著機身下緣延伸的霧藍長折痕。',
         guideCue: '左右兩片機翼對稱往下折平。',
         gentleRetryHint: '盡量讓兩片翅膀折痕一模一樣喔 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 40, y1: 58, x2: 60, y2: 58, kind: 'existing' },
-
-          { x1: 47, y1: 39, x2: 41, y2: 90, kind: 'valley' },
-
-          { x1: 53, y1: 39, x2: 59, y2: 90, kind: 'valley' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 42, y1: 39, x2: 42, y2: 90, kind: 'valley' },
+          { x1: 42, y1: 20, x2: 42, y2: 39, kind: 'mountain' },
+          { x1: 42, y1: 18, x2: 42, y2: 20, kind: 'valley' },
+          { x1: 21, y1: 18, x2: 40, y2: 18, kind: 'valley' },
+          { x1: 40, y1: 18, x2: 42, y2: 18, kind: 'mountain' },
+          { x1: 58, y1: 39, x2: 58, y2: 90, kind: 'valley' },
+          { x1: 58, y1: 20, x2: 58, y2: 39, kind: 'mountain' },
+          { x1: 58, y1: 18, x2: 58, y2: 20, kind: 'valley' },
+          { x1: 60, y1: 18, x2: 79, y2: 18, kind: 'valley' },
+          { x1: 58, y1: 18, x2: 60, y2: 18, kind: 'mountain' },
         ],
       },
       {
@@ -2821,30 +2639,36 @@ const DISTANCE_PLANE_DATA = buildStages([
         prompt: '從正前方看去，把兩片修長機翼輕輕往上抬起形成約 12° 的優雅 Y 字上反角。',
         introPill: '目標：自動修正側傾的黃金 Y 字角',
         mnemonic: '小提醒：不要平到像桌面，也不要翹太高成 V 字，12° 最遠！',
-        whyCard: '適中的上反角讓飛機在長距離飛翔時自動維持水平，不會突然側翻螺旋下墜。',
+        whyCard: '適中的上反角讓飛機在長距離飛翔時自動維持水平，不易側翻。',
         lookCue: '從機鼻正面視角觀察雙翼輕輕上揚的箭頭。',
         guideCue: '輕推雙翼微調到對稱的淺 Y 字角度。',
         gentleRetryHint: '稍微轉動 3D 畫面檢視兩邊翅膀一樣高 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 40, y1: 58, x2: 60, y2: 58, kind: 'existing' },
-
-          { x1: 47, y1: 39, x2: 41, y2: 90, kind: 'existing' },
-
-          { x1: 53, y1: 39, x2: 59, y2: 90, kind: 'existing' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 42, y1: 39, x2: 42, y2: 90, kind: 'existing' },
+          { x1: 42, y1: 20, x2: 42, y2: 39, kind: 'existing' },
+          { x1: 42, y1: 18, x2: 42, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 18, x2: 40, y2: 18, kind: 'existing' },
+          { x1: 40, y1: 18, x2: 42, y2: 18, kind: 'existing' },
+          { x1: 58, y1: 39, x2: 58, y2: 90, kind: 'existing' },
+          { x1: 58, y1: 20, x2: 58, y2: 39, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 58, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 18, x2: 79, y2: 18, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 60, y2: 18, kind: 'existing' },
         ],
       },
       {
@@ -2859,29 +2683,33 @@ const DISTANCE_PLANE_DATA = buildStages([
         guideCue: '先試飛一趟，覺得往下掉就再微翹一點後緣！',
         gentleRetryHint: '兩側調整一致就能飛得又平又遠 ✨',
         cpLines: [
-
-          { x1: 50, y1: 10, x2: 50, y2: 90, kind: 'existing' },
-
-          { x1: 21, y1: 10, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 79, y1: 10, x2: 21, y2: 68, kind: 'existing' },
-
+          { x1: 50, y1: 39, x2: 50, y2: 90, kind: 'existing' },
+          { x1: 50, y1: 20, x2: 50, y2: 39, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 50, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 39, x2: 50, y2: 10, kind: 'existing' },
+          { x1: 50, y1: 10, x2: 79, y2: 39, kind: 'existing' },
           { x1: 21, y1: 39, x2: 79, y2: 39, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 21, y2: 68, kind: 'existing' },
-
-          { x1: 50, y1: 39, x2: 79, y2: 68, kind: 'existing' },
-
-          { x1: 40, y1: 58, x2: 60, y2: 58, kind: 'existing' },
-
-          { x1: 47, y1: 39, x2: 41, y2: 90, kind: 'existing' },
-
-          { x1: 53, y1: 39, x2: 59, y2: 90, kind: 'existing' },
-
-          { x1: 21, y1: 82, x2: 41, y2: 82, kind: 'valley' },
-
-          { x1: 59, y1: 82, x2: 79, y2: 82, kind: 'valley' },
-
+          { x1: 21, y1: 58.5, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 30.8, y1: 29.2, x2: 40.5, y2: 39, kind: 'existing' },
+          { x1: 21, y1: 19.5, x2: 30.8, y2: 29.2, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 79, y2: 58.5, kind: 'existing' },
+          { x1: 59.5, y1: 39, x2: 69.2, y2: 29.2, kind: 'existing' },
+          { x1: 69.2, y1: 29.2, x2: 79, y2: 19.5, kind: 'existing' },
+          { x1: 40, y1: 20, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 40, y1: 10, x2: 40, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 10, x2: 60, y2: 20, kind: 'existing' },
+          { x1: 42, y1: 39, x2: 42, y2: 90, kind: 'existing' },
+          { x1: 42, y1: 20, x2: 42, y2: 39, kind: 'existing' },
+          { x1: 42, y1: 18, x2: 42, y2: 20, kind: 'existing' },
+          { x1: 21, y1: 18, x2: 40, y2: 18, kind: 'existing' },
+          { x1: 40, y1: 18, x2: 42, y2: 18, kind: 'existing' },
+          { x1: 58, y1: 39, x2: 58, y2: 90, kind: 'existing' },
+          { x1: 58, y1: 20, x2: 58, y2: 39, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 58, y2: 20, kind: 'existing' },
+          { x1: 60, y1: 18, x2: 79, y2: 18, kind: 'existing' },
+          { x1: 58, y1: 18, x2: 60, y2: 18, kind: 'existing' },
+          { x1: 21, y1: 82, x2: 42, y2: 82, kind: 'valley', is3DFold: true },
+          { x1: 58, y1: 82, x2: 79, y2: 82, kind: 'valley', is3DFold: true },
         ],
       },
     ],
@@ -2933,7 +2761,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     totalSteps: HEART_DATA.steps.length,
     starsReward: 1,
     prepPill: '紙材：1 張正方形色紙・有色面朝下',
-    subtitle: '6 步折出圓潤飽滿小愛心',
+    subtitle: '5 步折出圓潤飽滿小愛心',
     stages: HEART_DATA.stages,
     steps: HEART_DATA.steps,
   },
@@ -2959,12 +2787,12 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     shortName: '小帆船',
     difficulty: 'medium',
     category: 'classic',
-    paperFormat: 'square',
+    paperFormat: 'rect-a4',
     sheetCount: 1,
-    sheetSummary: '1 張色紙',
+    sheetSummary: 'A4 / 長方形',
     totalSteps: BOAT_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張正方形或長方形色紙',
+    prepPill: '紙材：1 張長方形色紙（推薦 A4）・有色面朝下',
     subtitle: '7 步折出能乘風站立的小船',
     stages: BOAT_DATA.stages,
     steps: BOAT_DATA.steps,
@@ -3029,7 +2857,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     totalSteps: DISTANCE_PLANE_DATA.steps.length,
     starsReward: 3,
     prepPill: '紙材：1 張 A4 紙（推薦）或正方形色紙',
-    subtitle: '鼻端三角鎖扣＋12° 上反角超遠滑翔',
+    subtitle: 'Condor 中村鎖機鼻＋12° 上反角超遠滑翔',
     stages: DISTANCE_PLANE_DATA.stages,
     steps: DISTANCE_PLANE_DATA.steps,
   },
@@ -3060,7 +2888,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     sheetSummary: '2 張組合',
     totalSteps: SHURIKEN_DATA.steps.length,
     starsReward: 3,
-    prepPill: '紙材：2 張同尺寸正方形色紙',
+    prepPill: '紙材：2 張同尺寸正方形色紙・皆有色面朝下',
     subtitle: '免膠水十字互鎖，2 張拼出雙色飛鏢',
     stages: SHURIKEN_DATA.stages,
     steps: SHURIKEN_DATA.steps,

@@ -20,7 +20,7 @@ import {
   OrigamiModelId,
   buildOrigamiScene,
 } from '../data/origamiCatalog';
-import type { CameraState } from '../engine/math3d';
+import { CameraState, computeFitCamera } from '../engine/math3d';
 import { speakZhTW, stopSpeech } from '../utils/speech';
 import { PaperStage } from '../components/PaperStage';
 import { OrigamiThumb } from '../components/OrigamiThumb';
@@ -35,6 +35,17 @@ interface TutorialPlayerProps {
   onSwitchModel: (modelId: OrigamiModelId) => void;
   onCompleteModel: (modelId: OrigamiModelId) => void;
   onOpenGallery: () => void;
+}
+
+function computeFittedStepCamera(
+  modelId: OrigamiModelId,
+  stepIdx: number,
+  paperHex: string
+): CameraState {
+  const samples = [0, 0.25, 0.5, 0.75, 1].map((t) =>
+    buildOrigamiScene(modelId, stepIdx, t, { primaryHex: paperHex })
+  );
+  return computeFitCamera(samples, samples[0].defaultCamera);
 }
 
 export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
@@ -67,8 +78,8 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   const isFinalStep = stepIdx === spec.totalSteps - 1;
   const allComplete = isFinalStep && segmentDone;
 
-  const [camera, setCamera] = useState<CameraState>(
-    () => buildOrigamiScene(modelId, stepIdx, 0, { primaryHex: paperHex }).defaultCamera
+  const [camera, setCamera] = useState<CameraState>(() =>
+    computeFittedStepCamera(modelId, stepIdx, paperHex)
   );
 
   const animRafRef = useRef<number | null>(null);
@@ -135,8 +146,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   useEffect(() => {
     visitedStepsRef.current.add(stepIdx);
     cancelAnim();
-    const s = buildOrigamiScene(modelId, stepIdx, 0, { primaryHex: paperHex });
-    setCamera(s.defaultCamera);
+    setCamera(computeFittedStepCamera(modelId, stepIdx, paperHex));
     setProgressT(0);
     setSegmentDone(false);
     setGentleHint(null);
@@ -266,9 +276,13 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   const displayT = segmentDone ? 1 : progressT;
   const watchedAllSteps = visitedStepsRef.current.size >= spec.totalSteps;
   let diagramT = 0.02;
-  if (modelId === 'boomerang_plane' && stepIdx === 2) {
+  if (modelId === 'fox' && stepIdx === 0) {
+    diagramT = displayT > 0.45 ? 0.52 : 0.02;
+  } else if (modelId === 'boomerang_plane' && stepIdx === 2) {
     diagramT = displayT > 0.52 ? 0.58 : 0.02;
   } else if (modelId === 'loop_plane' && stepIdx === 3) {
+    diagramT = displayT > 0.68 ? 0.72 : 0.02;
+  } else if (modelId === 'distance_plane' && stepIdx === 3) {
     diagramT = displayT > 0.68 ? 0.72 : 0.02;
   } else if (modelId === 'magicstar' && stepIdx === 4) {
     diagramT = displayT > 0.55 ? 0.6 : 0.02;
@@ -348,10 +362,10 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
       </div>
 
       {/* Main Content */}
-      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden w-full max-w-[1040px] mx-auto px-[15px] sm:px-6 py-2 flex flex-col justify-start lg:justify-center gap-2">
-        <div className="flex-1 flex flex-col lg:grid lg:grid-cols-12 lg:gap-7 lg:items-center justify-start sm:justify-evenly lg:justify-center gap-2.5">
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden w-full max-w-[1120px] mx-auto px-[15px] sm:px-6 py-2 flex flex-col justify-start lg:justify-center gap-2">
+        <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] lg:gap-7 lg:items-center justify-start sm:justify-evenly lg:justify-center gap-2.5">
           {/* Left 3D Stage + Interactive Fold Scrubber */}
-          <section className="lg:col-span-5 flex flex-col items-center justify-center gap-1.5 shrink-0">
+          <section className="flex flex-col items-center justify-center gap-1.5 shrink-0">
             <div className="washi-prep-pill max-w-full truncate shrink-0">
               {spec.prepPill}
             </div>
@@ -379,7 +393,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               showCornerDiagram={!allComplete && !segmentDone}
               diagramScene={diagramScene}
               diagramKey={diagramKey}
-              sizeClassName="relative w-[min(56vw,216px)] h-[min(56vw,216px)] sm:w-[296px] sm:h-[296px] lg:w-[356px] lg:h-[356px] shrink-0 select-none"
+              sizeClassName="relative w-[min(80vw,340px,35dvh)] h-[min(80vw,340px,35dvh)] sm:w-[320px] sm:h-[320px] lg:w-[clamp(320px,34vw,440px)] lg:h-[clamp(320px,34vw,440px)] shrink-0 select-none"
             />
 
             {/* Dynamic Yoshizawa-Randlett crease legend strip (shows only active kinds) */}
@@ -422,7 +436,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
             })()}
 
             {/* Interactive fold scrubber */}
-            <div className="max-w-[270px] w-full flex items-center gap-2 px-1 shrink-0">
+            <div className="max-w-[300px] sm:max-w-[320px] lg:max-w-[clamp(300px,32vw,410px)] w-full flex items-center gap-2 px-1 shrink-0">
               <span className="text-[11px] font-extrabold text-[#7C5E4B] shrink-0">展開</span>
               <input
                 id="fold-scrubber"
@@ -471,7 +485,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
           </section>
 
           {/* Right Coach Card with Integrated 3 Large Step Buttons */}
-          <section className="lg:col-span-7 flex flex-col w-full shrink-0">
+          <section className="flex flex-col w-full shrink-0">
             <div className="washi-card washi-card--dogear p-3 sm:p-5 flex flex-col gap-2">
               {/* Stage title + counter */}
               <div className="flex items-start justify-between gap-2 pr-4">
@@ -558,9 +572,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                   : step.mnemonic}
               </div>
 
-              {/* Expandable Why & Crease Pattern toggles */}
-              {!allComplete && (
-                <div className="flex flex-col gap-1.5">
+              {/* Expandable Why & Crease Pattern toggles (G4: keep CP accessible on completion screen) */}
+              <div className="flex flex-col gap-1.5">
+                {!allComplete ? (
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -585,59 +599,87 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                       <span>展開折痕圖</span>
                     </button>
                   </div>
+                ) : (
+                  <button
+                    type="button"
+                    id="cp-toggle-complete"
+                    onClick={() => setShowCp((v) => !v)}
+                    aria-expanded={showCp}
+                    className={`washi-btn !min-h-[48px] text-xs w-full ${
+                      showCp ? 'washi-btn-blue' : ''
+                    }`}
+                  >
+                    <Compass className="w-4 h-4 text-[#4F759B]" />
+                    <span>展開折痕圖</span>
+                  </button>
+                )}
 
-                  {showWhy && (
-                    <div className="rounded-[12px] bg-[#EFF4F8] border border-[#C8D7E6] p-2.5 text-xs font-bold text-[#355473] leading-snug">
-                      💡 {step.whyCard}
-                    </div>
-                  )}
+                {!allComplete && showWhy && (
+                  <div className="rounded-[12px] bg-[#EFF4F8] border border-[#C8D7E6] p-2.5 text-xs font-bold text-[#355473] leading-snug">
+                    💡 {step.whyCard}
+                  </div>
+                )}
 
-                  {showCp && (
-                    <div className="rounded-[12px] bg-[#FFF8EC] border border-[#E7D8C0] p-2.5 flex items-center gap-3">
-                      <svg
-                        viewBox="0 0 100 100"
-                        className="w-20 h-20 shrink-0 bg-[#FFFDF7] rounded-lg border border-[#E7D4B3]"
-                        aria-label="展開折痕圖預覽"
-                      >
-                        <rect
-                          x={spec.paperFormat === 'a4-or-square' ? '21' : '10'}
-                          y="10"
-                          width={spec.paperFormat === 'a4-or-square' ? '58' : '80'}
-                          height="80"
-                          fill="#FFFDF7"
-                          stroke="#B9A692"
-                          strokeWidth="1.5"
+                {showCp && (
+                  <div className="rounded-[12px] bg-[#FFF8EC] border border-[#E7D8C0] p-2.5 flex items-center gap-3">
+                    <svg
+                      viewBox="0 0 100 100"
+                      className="w-20 h-20 shrink-0 bg-[#FFFDF7] rounded-lg border border-[#E7D4B3]"
+                      aria-label="展開折痕圖預覽"
+                    >
+                      <rect
+                        x={
+                          spec.paperFormat === 'a4-or-square' || spec.paperFormat === 'rect-a4'
+                            ? '21'
+                            : '10'
+                        }
+                        y="10"
+                        width={
+                          spec.paperFormat === 'a4-or-square' || spec.paperFormat === 'rect-a4'
+                            ? '58'
+                            : '80'
+                        }
+                        height="80"
+                        fill="#FFFDF7"
+                        stroke="#B9A692"
+                        strokeWidth="1.5"
+                      />
+                      {step.cpLines.map((ln, idx) => (
+                        <line
+                          key={idx}
+                          x1={ln.x1}
+                          y1={ln.y1}
+                          x2={ln.x2}
+                          y2={ln.y2}
+                          strokeWidth={ln.kind === 'existing' ? '1.4' : '2.4'}
+                          className={
+                            ln.kind === 'valley'
+                              ? 'crease-valley'
+                              : ln.kind === 'mountain'
+                              ? 'crease-mountain'
+                              : 'crease-existing'
+                          }
                         />
-                        {step.cpLines.map((ln, idx) => (
-                          <line
-                            key={idx}
-                            x1={ln.x1}
-                            y1={ln.y1}
-                            x2={ln.x2}
-                            y2={ln.y2}
-                            strokeWidth={ln.kind === 'existing' ? '1.4' : '2.4'}
-                            className={
-                              ln.kind === 'valley'
-                                ? 'crease-valley'
-                                : ln.kind === 'mountain'
-                                ? 'crease-mountain'
-                                : 'crease-existing'
-                            }
-                          />
-                        ))}
-                      </svg>
-                      <div className="text-[11px] font-bold text-[#7C5E4B] leading-snug">
-                        <div className="font-black text-[#3B281E] mb-0.5">
-                          {spec.paperFormat === 'a4-or-square'
-                            ? '展開折痕圖（整張紙還原攤平・A4/色紙）'
-                            : '展開折痕圖（整張紙還原攤平）'}
-                        </div>
-                        <div>藍虛線＝谷折・紅雙點劃線＝山折・細褐＝既有折痕</div>
+                      ))}
+                    </svg>
+                    <div className="text-[11px] font-bold text-[#7C5E4B] leading-snug">
+                      <div className="font-black text-[#3B281E] mb-0.5">
+                        {spec.paperFormat === 'rect-a4'
+                          ? '展開折痕圖（整張紙還原攤平・長方形/A4）'
+                          : spec.paperFormat === 'a4-or-square'
+                          ? '展開折痕圖（整張紙還原攤平・A4/色紙）'
+                          : '展開折痕圖（整張紙還原攤平）'}
                       </div>
+                      <div>藍虛線＝谷折・紅雙點劃線＝山折・細褐＝既有折痕</div>
+                      {modelId === 'shuriken' && (
+                        <div className="text-[#A6421F] mt-0.5">
+                          ※ 此為零件 A；零件 B 的折痕為左右鏡像對稱。
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
 
               {/* Integrated 3 Large Step Buttons (>= 52px hands-busy friendly) */}
               <div className="pt-2 border-t border-dashed border-[#E7D8C0] grid grid-cols-3 gap-2">
@@ -745,6 +787,11 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                       {m.paperFormat === 'a4-or-square' && (
                         <span className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] whitespace-nowrap">
                           A4/色紙
+                        </span>
+                      )}
+                      {m.paperFormat === 'rect-a4' && (
+                        <span className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] whitespace-nowrap">
+                          長方形/A4
                         </span>
                       )}
                       <span className="text-[10px] font-bold text-[#7C5E4B] tabular-nums">

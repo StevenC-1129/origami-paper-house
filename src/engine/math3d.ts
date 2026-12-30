@@ -133,6 +133,89 @@ export function projectPoint(
   };
 }
 
+/**
+ * Computes a fitted camera zoom so sampled scenes' union bounding radius fills
+ * `targetFill` (default 68%) of the dashed stage ring inner diameter (r = 0.462),
+ * while keeping vertices and fold arrows safely inside the ring and clear of the
+ * top-right 2D PiP badge.
+ */
+export function computeFitCamera(
+  scenes: Array<{
+    faces: Array<{ verts: Vec3[] }>;
+    arrows?: Array<{ path: Vec3[]; arrowCurve?: Vec3[] }>;
+  }>,
+  baseCam: CameraState,
+  opts?: {
+    targetFill?: number;
+    maxRadiusRatio?: number;
+    minZoom?: number;
+    maxZoom?: number;
+  }
+): CameraState {
+  const stageSize = 1000;
+  const ringRadius = stageSize * 0.462; // matches PaperStage dashed circle r=46.2
+  const cam1: CameraState = { yaw: baseCam.yaw, pitch: baseCam.pitch, zoom: 1 };
+  const targetFill = opts?.targetFill ?? 0.68;
+  const maxRadiusRatio = opts?.maxRadiusRatio ?? 0.9;
+
+  let maxFaceR = 0;
+  let maxAllR = 0;
+  let maxTopRightRatio = 0;
+
+  for (const s of scenes) {
+    for (const f of s.faces) {
+      for (const v of f.verts) {
+        const p = projectPoint(v, cam1, stageSize);
+        const dx = p.x - stageSize * 0.5;
+        const dy = p.y - stageSize * 0.5;
+        const r = Math.hypot(dx, dy);
+        if (r > maxFaceR) maxFaceR = r;
+        if (r > maxAllR) maxAllR = r;
+        // Guard top-right 2D PiP zone (avoid faces entering corner under zoomed view)
+        if (dx > 0 && dy < 0) {
+          const pipDist = Math.hypot(dx, dy);
+          if (pipDist > maxTopRightRatio) maxTopRightRatio = pipDist;
+        }
+      }
+    }
+    if (s.arrows) {
+      for (const a of s.arrows) {
+        for (const v of a.path) {
+          const p = projectPoint(v, cam1, stageSize);
+          const r = Math.hypot(p.x - stageSize * 0.5, p.y - stageSize * 0.5);
+          if (r > maxAllR) maxAllR = r;
+        }
+        if (a.arrowCurve) {
+          for (const v of a.arrowCurve) {
+            const p = projectPoint(v, cam1, stageSize);
+            const r = Math.hypot(p.x - stageSize * 0.5, p.y - stageSize * 0.5);
+            if (r > maxAllR) maxAllR = r;
+          }
+        }
+      }
+    }
+  }
+
+  if (maxFaceR < 1) {
+    return baseCam;
+  }
+
+  const zoomFromFaces = (ringRadius * targetFill) / maxFaceR;
+  const zoomFromAll = maxAllR > 1 ? (ringRadius * maxRadiusRatio) / maxAllR : zoomFromFaces;
+  const zoomFromPip =
+    maxTopRightRatio > 1 ? (ringRadius * 0.84) / maxTopRightRatio : zoomFromFaces;
+  const rawZoom = Math.min(zoomFromFaces, zoomFromAll, zoomFromPip);
+  const minZoom = opts?.minZoom ?? Math.max(0.72, Math.min(0.86, baseCam.zoom * 0.92, zoomFromAll));
+  const maxZoom = opts?.maxZoom ?? Math.min(1.52, baseCam.zoom * 1.5);
+  const finalZoom = clamp(rawZoom, minZoom, maxZoom);
+
+  return {
+    yaw: baseCam.yaw,
+    pitch: baseCam.pitch,
+    zoom: Number(finalZoom.toFixed(3)),
+  };
+}
+
 export function sampleQuadBezier(
   p0: Vec3,
   ctrl: Vec3,

@@ -6,7 +6,7 @@ import {
   SymbolDemoId,
   buildSymbolDemoScene,
 } from '../data/origamiCatalog';
-import type { CameraState } from '../engine/math3d';
+import { CameraState, computeFitCamera } from '../engine/math3d';
 import { speakZhTW, stopSpeech } from '../utils/speech';
 import { PaperStage } from '../components/PaperStage';
 import { TopBar } from '../components/TopBar';
@@ -19,6 +19,11 @@ interface FoldClassroomScreenProps {
   onNavigateTab: (tab: NavTab) => void;
 }
 
+function getFittedSymbolCamera(symbolId: SymbolDemoId): CameraState {
+  const samples = [0, 0.25, 0.5, 0.75, 1].map((t) => buildSymbolDemoScene(symbolId, t));
+  return computeFitCamera(samples, samples[0].defaultCamera);
+}
+
 export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
   paperHex,
   onChangeColor,
@@ -27,14 +32,13 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
 }) => {
   const [symbolId, setSymbolId] = useState<SymbolDemoId>('valley');
   const [demoT, setDemoT] = useState(0);
-  const [camera, setCamera] = useState<CameraState>({ yaw: -0.34, pitch: 0.34, zoom: 0.98 });
+  const [camera, setCamera] = useState<CameraState>(() => getFittedSymbolCamera('valley'));
   const [speaking, setSpeaking] = useState(false);
 
   const active = SYMBOL_DEMOS.find((s) => s.id === symbolId) || SYMBOL_DEMOS[0];
 
   useEffect(() => {
-    const base = buildSymbolDemoScene(symbolId, 0);
-    setCamera(base.defaultCamera);
+    setCamera(getFittedSymbolCamera(symbolId));
 
     let raf = 0;
     const start = performance.now();
@@ -66,15 +70,15 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
     <div className="app-shell">
       <TopBar title="折法小教室" />
 
-      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden w-full max-w-[920px] mx-auto px-[15px] sm:px-6 pb-2 flex flex-col justify-evenly lg:grid lg:grid-cols-12 lg:gap-7 lg:items-center gap-2">
-        <section className="lg:col-span-5 flex flex-col items-center gap-1.5 shrink-0">
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden w-full max-w-[1040px] mx-auto px-[15px] sm:px-6 pb-2 flex flex-col justify-evenly lg:grid lg:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] lg:gap-7 lg:items-center gap-2">
+        <section className="flex flex-col items-center gap-1.5 shrink-0">
           <PaperStage
             scene={scene}
             paperHex={paperHex}
             viewMode="guide"
             camera={camera}
             onCameraChange={setCamera}
-            sizeClassName="relative w-[min(60vw,236px)] h-[min(60vw,236px)] sm:w-[292px] sm:h-[292px] lg:w-[340px] lg:h-[340px] shrink-0 select-none"
+            sizeClassName="relative w-[min(78vw,340px,34dvh)] h-[min(78vw,340px,34dvh)] sm:w-[320px] sm:h-[320px] lg:w-[clamp(320px,34vw,440px)] lg:h-[clamp(320px,34vw,440px)] shrink-0 select-none"
           />
           <div className="flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-extrabold text-[#7C5E4B]">
             <span className="inline-flex items-center gap-1.5">
@@ -98,7 +102,7 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
           </div>
         </section>
 
-        <section className="lg:col-span-7 flex flex-col gap-2.5 w-full shrink-0">
+        <section className="flex flex-col gap-2.5 w-full shrink-0">
           <div className="washi-card washi-card--dogear p-3.5 sm:p-5 flex flex-col gap-3">
             <div className="flex flex-wrap gap-1.5 pr-4">
               {SYMBOL_DEMOS.map((item) => (

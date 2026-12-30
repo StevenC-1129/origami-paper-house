@@ -4,8 +4,17 @@ export interface SpeakOptions {
   onEnd?: () => void;
 }
 
+export interface VoiceLike {
+  lang?: string;
+  name?: string;
+  default?: boolean;
+  localService?: boolean;
+  voiceURI?: string;
+}
+
 let activeTimer: number | null = null;
 let activeOnEnd: (() => void) | null = null;
+let activeVoiceWaitCleanup: (() => void) | null = null;
 
 function clearSafetyTimer() {
   if (activeTimer !== null && typeof window !== 'undefined') {
@@ -14,7 +23,118 @@ function clearSafetyTimer() {
   }
 }
 
+function clearVoiceWait() {
+  const cleanup = activeVoiceWaitCleanup;
+  activeVoiceWaitCleanup = null;
+  cleanup?.();
+}
+
+/**
+ * Normalize Traditional Chinese step narration so TTS sounds natural and never reads UI symbols literally.
+ */
+export function normalizeSpeechText(text: string): string {
+  return text
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}★☆✓✔›‹→←↑↓↔⇄•·]+/gu, (m) =>
+      m.includes('⇄') ? '和' : ' '
+    )
+    .replace(/360\s*°/g, '360度')
+    .replace(/(\d+(?:\.\d+)?)\s*°/g, '$1度')
+    .replace(/°/g, '度')
+    .replace(/×/g, '乘以')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Pick the most natural Taiwanese Mandarin (zh-TW) female voice available on the current OS/browser.
+ * - Strongly prefers known Taiwanese female voices (Meijia/美佳, HsiaoChen/曉臻, HsiaoYu/曉雨, Yating/雅婷, HanHan/涵涵, Google 國語（臺灣）).
+ * - Strongly penalizes male/novelty voices (Eddy, Reed, Grandpa, Rocko, YunJhe, Zhiwei, Danny, etc.).
+ * - Strongly penalizes Mainland China / Hong Kong / Singapore accents (zh-CN, zh-HK, Tingting, Sinji, etc.).
+ */
+export function pickTaiwanFemaleVoice<T extends VoiceLike>(voices: T[]): T | null {
+  if (!voices || voices.length === 0) return null;
+
+  let bestVoice: T | null = null;
+  let bestScore = 0;
+
+  for (const v of voices) {
+    const lang = (v.lang || '').toLowerCase().replace(/_/g, '-');
+    const name = (v.name || '').toLowerCase();
+    let score = 0;
+
+    const isTaiwanLocale =
+      lang === 'zh-tw' ||
+      lang.startsWith('zh-tw-') ||
+      lang.includes('zh-hant-tw') ||
+      /taiwan|臺灣|台灣/.test(name);
+
+    const isNonTaiwanAccent =
+      lang.startsWith('zh-cn') ||
+      lang.startsWith('zh-hk') ||
+      lang.startsWith('zh-sg') ||
+      lang.includes('hans') ||
+      /ting-?ting|sin-?ji|xiaoxiao|yunxi|yunjian|xiaoyi|kangkang|yaoyao|huihui|普通话|中国|中國|粵語|cantonese|hong kong|mainland/.test(
+        name
+      );
+
+    const isMaleOrNovelty =
+      /\b(eddy|reed|grandpa|rocko|albert|fred|junior|ralph|jester|zarvox|trinoids|whisper|bubbles|bad news|good news|wobble|organ|cello|bells|boing|bahh|danny|zhiwei|yunjhe)\b|雲哲|志威|男聲|male|zh-tw-x-tdb|zh-tw-x-cte/.test(
+        name
+      );
+
+    const isKnownTwFemale =
+      /meijia|美佳|hsiaochen|曉臻|hsiaoyu|曉雨|yating|雅婷|hanhan|涵涵|google\s*國語|google\s*mandarin|zh-tw-x-tda|zh-tw-x-ctd|zh-tw-x-tde|zh-tw-x-hfm/.test(
+        name
+      );
+
+    if (isNonTaiwanAccent) {
+      score -= 1000;
+    }
+    if (isMaleOrNovelty) {
+      score -= 700;
+    }
+
+    if (isTaiwanLocale && isKnownTwFemale) {
+      score += 1000;
+      if (/premium|enhanced|natural|online|neural|network|google/.test(name)) {
+        score += 120;
+      }
+      if (/meijia|美佳|hsiaochen|曉臻|hsiaoyu|曉雨/.test(name)) {
+        score += 80;
+      }
+    } else if (isTaiwanLocale && !isMaleOrNovelty && !isNonTaiwanAccent) {
+      score += 350;
+      if (/female|女|sandy|shelley|flo|natural|enhanced|premium/.test(name)) {
+        score += 60;
+      }
+    } else if (
+      lang.includes('zh-hant') &&
+      !isNonTaiwanAccent &&
+      !isMaleOrNovelty
+    ) {
+      score += 120;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = v;
+    }
+  }
+
+  return bestScore > 0 ? bestVoice : null;
+}
+
+// Pre-warm voices list on module load so Step 1 has Taiwan voices ready sooner.
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  try {
+    window.speechSynthesis.getVoices?.();
+  } catch {
+    // Ignore restricted Web Speech implementations
+  }
+}
+
 export function stopSpeech(): void {
+  clearVoiceWait();
   clearSafetyTimer();
   const endCb = activeOnEnd;
   activeOnEnd = null;
@@ -30,13 +150,14 @@ export function stopSpeech(): void {
 }
 
 /**
- * Kid-proof zh-TW Web Speech API TTS helper:
+ * Kid-proof zh-TW Web Speech API TTS helper with Taiwanese female voice preference:
+ * - Pre-warms and waits briefly (~220ms) for `voiceschanged` if initial voice list is empty.
  * - Calls pause() then cancel() immediately so Android Chrome & desktop silence reliably.
  * - Always invokes active onEnd callback on stop so React UI never stays stuck in speaking state.
  * - Uses a safety fallback timer so UI never freezes waiting on `onend`.
  */
 export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
-  const clean = text.trim();
+  const clean = normalizeSpeechText(text);
   if (!clean || typeof window === 'undefined') {
     opts.onEnd?.();
     return;
@@ -50,6 +171,7 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
   const finish = () => {
     if (finished) return;
     finished = true;
+    clearVoiceWait();
     if (activeOnEnd === finish) {
       activeOnEnd = null;
     }
@@ -60,28 +182,62 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
   activeOnEnd = finish;
   activeTimer = window.setTimeout(finish, fallbackMs);
 
+  const emitSpeech = (voices: SpeechSynthesisVoice[]) => {
+    if (finished) return;
+    try {
+      const utterance = new SpeechSynthesisUtterance(clean);
+      utterance.lang = 'zh-TW';
+      utterance.rate = opts.rate ?? 0.96;
+      utterance.pitch = 1.06;
+
+      const twFemaleVoice = pickTaiwanFemaleVoice(voices);
+      if (twFemaleVoice) {
+        utterance.voice = twFemaleVoice;
+      }
+
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Keep silent and let fallback timer reset UI cleanly
+    }
+  };
+
   try {
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.lang = 'zh-TW';
-    utterance.rate = opts.rate ?? 0.94;
-    utterance.pitch = 1.05;
-
-    const voices = window.speechSynthesis.getVoices?.() || [];
-    const twVoice =
-      voices.find((v) => v.lang.toLowerCase().includes('zh-tw')) ||
-      voices.find((v) => v.lang.toLowerCase().includes('zh-hant')) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith('zh'));
-    if (twVoice) {
-      utterance.voice = twVoice;
+    const synth = window.speechSynthesis;
+    const initialVoices = synth.getVoices?.() || [];
+    if (initialVoices.length === 0 && typeof synth.addEventListener === 'function') {
+      let dispatched = false;
+      let waitTimer: number | null = null;
+      const dispatchOnce = () => {
+        if (dispatched) return;
+        dispatched = true;
+        clearVoiceWait();
+        const latestVoices = synth.getVoices?.() || [];
+        emitSpeech(latestVoices);
+      };
+      const onVoicesChanged = () => dispatchOnce();
+      activeVoiceWaitCleanup = () => {
+        if (waitTimer !== null) {
+          window.clearTimeout(waitTimer);
+          waitTimer = null;
+        }
+        try {
+          synth.removeEventListener?.('voiceschanged', onVoicesChanged);
+        } catch {
+          // Ignore cleanup errors
+        }
+      };
+      synth.addEventListener('voiceschanged', onVoicesChanged);
+      waitTimer = window.setTimeout(dispatchOnce, 220);
+      return;
     }
 
-    utterance.onend = finish;
-    utterance.onerror = finish;
-    window.speechSynthesis.speak(utterance);
+    emitSpeech(initialVoices);
   } catch {
     // Keep silent and let fallback timer reset UI cleanly
   }
