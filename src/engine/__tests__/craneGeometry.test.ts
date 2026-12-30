@@ -521,30 +521,27 @@ describe('Simulated Continuity, Color Parity & 100-Step CP Verification', () => 
   });
 
   test('airplane keel profiles match sharp vs flat noses and sonobe S1 preserves rigid edge lengths', () => {
-    for (const step of [4, 5]) {
-      const dp = buildOrigamiScene('dart_plane', step, 1);
-      const keel = dp.faces.find((f) => f.id === 'pl-keel-l');
-      expect(keel).toBeDefined();
-      expect(keel!.verts.length).toBe(3);
-    }
-
-    for (const [id, steps, maxFrontH] of [
-      ['loop_plane', [5, 6], 0.025],
-      ['distance_plane', [5, 6, 7], 0.025],
+    for (const [id, steps] of [
+      ['dart_plane', [4, 5]],
+      ['loop_plane', [5, 6]],
+      ['distance_plane', [5, 6, 7]],
     ] as const) {
       for (const step of steps) {
         const sc = buildOrigamiScene(id, step, 1);
         const keel = sc.faces.find((f) => f.id === 'pl-keel-l')!;
-        expect(keel.verts.length).toBe(4);
-        expect(dist(keel.verts[0], keel.verts[3])).toBeLessThanOrEqual(maxFrontH);
+        const wing = sc.faces.find((f) => f.id === 'pl-wing-l')!;
+        expect(keel.verts.length).toBe(3);
+        expect(Math.abs(wing.verts[0][2] - wing.verts[1][2])).toBeGreaterThan(0.5);
       }
     }
 
     for (const step of [4, 5, 6]) {
       const bm = buildOrigamiScene('boomerang_plane', step, 1);
       const keel = bm.faces.find((f) => f.id === 'pl-keel-l')!;
+      const wing = bm.faces.find((f) => f.id === 'pl-wing-l')!;
       expect(keel.verts.length).toBe(4);
-      expect(dist(keel.verts[0], keel.verts[3])).toBeGreaterThanOrEqual(0.18);
+      expect(dist(keel.verts[0], keel.verts[3])).toBeGreaterThanOrEqual(0.2);
+      expect(Math.abs(wing.verts[0][2] - wing.verts[1][2])).toBeLessThan(0.02);
     }
 
     const sn0 = buildOrigamiScene('sonobe', 1, 0);

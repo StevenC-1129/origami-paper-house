@@ -91,6 +91,7 @@ interface AirplaneWingOpts {
   keelH: number;
   noseKeelH?: number;
   wingSpan: number;
+  wingSweepRatio?: number;
   wingFoldRatio: number;
   dihedralDeg?: number;
   wingletRatio?: number;
@@ -113,6 +114,7 @@ function computeAirplaneWingMaps(opts: AirplaneWingOpts) {
     activePart = 'none',
   } = opts;
   const noseKeelH = opts.noseKeelH ?? 0;
+  const wingSweepRatio = opts.wingSweepRatio ?? 0.81;
   const totalLen = noseY - tailY;
   const hingeZ = (y: number): number =>
     lerp(keelH, noseKeelH, (y - tailY) / totalLen);
@@ -138,7 +140,7 @@ function computeAirplaneWingMaps(opts: AirplaneWingOpts) {
       foldAngleFromFlat
     );
   const leadY = (xDist: number): number =>
-    noseY - (xDist / wingSpan) * (totalLen * 0.86);
+    noseY - (xDist / wingSpan) * (totalLen * wingSweepRatio);
 
   return {
     totalLen,
@@ -228,7 +230,7 @@ function buildFoldedAirplane(opts: AirplaneWingOpts & {
   void rotateWingR;
 
   const isRazorNose = noseKeelH < 0.005;
-  const lockPeakZ = Math.max(0.03, hingeZ(noseY - 0.28) * 0.9);
+  const lockPeakZ = Math.max(0.025, hingeZ(noseY - 0.4) * 0.85);
 
   const faces: PaperFace[] = [
     // Left & right fuselage keel walls (triangular for razor-sharp nose, trapezoidal otherwise)
@@ -259,7 +261,7 @@ function buildFoldedAirplane(opts: AirplaneWingOpts & {
       ? [
           {
             id: 'pl-nlock-l',
-            verts: [[-0.018, noseY - 0.14, 0.02], [-0.018, noseY - 0.42, 0.02], [-0.022, noseY - 0.28, lockPeakZ]] as Vec3[],
+            verts: [[-0.018, noseY - 0.24, 0.015], [-0.018, noseY - 0.56, 0.015], [-0.022, noseY - 0.4, lockPeakZ]] as Vec3[],
             frontIsColored: false,
             doubleSidedColor: 'white' as const,
             customHex: color,
@@ -268,7 +270,7 @@ function buildFoldedAirplane(opts: AirplaneWingOpts & {
           },
           {
             id: 'pl-nlock-r',
-            verts: [[0.018, noseY - 0.14, 0.02], [0.022, noseY - 0.28, lockPeakZ], [0.018, noseY - 0.42, 0.02]] as Vec3[],
+            verts: [[0.018, noseY - 0.24, 0.015], [0.022, noseY - 0.4, lockPeakZ], [0.018, noseY - 0.56, 0.015]] as Vec3[],
             frontIsColored: false,
             doubleSidedColor: 'white' as const,
             customHex: color,
@@ -618,6 +620,7 @@ export function buildDartPlaneScene(
       keelH: 0.22,
       noseKeelH: 0,
       wingSpan: 0.72,
+      wingSweepRatio: 0.81,
       wingFoldRatio: e,
       dihedralDeg: 4,
       activePart: 'wings',
@@ -654,6 +657,7 @@ export function buildDartPlaneScene(
     keelH: 0.22,
     noseKeelH: 0,
     wingSpan: 0.72,
+    wingSweepRatio: 0.81,
     wingFoldRatio: 1,
     dihedralDeg: 12 * e,
     activePart: gliding ? 'none' : 'wings',
@@ -797,9 +801,10 @@ export function buildLoopPlaneScene(
       color,
       noseY: 0.76,
       tailY: -0.84,
-      keelH: 0.26,
-      noseKeelH: 0.02,
-      wingSpan: 0.88,
+      keelH: 0.24,
+      noseKeelH: 0,
+      wingSpan: 0.84,
+      wingSweepRatio: 0.55,
       wingFoldRatio: e,
       dihedralDeg: 5,
       activePart: 'wings',
@@ -807,7 +812,7 @@ export function buildLoopPlaneScene(
     });
     return {
       faces,
-      creases: [{ from: tiltAirplanePoint([0, -0.84, 0.26]), to: tiltAirplanePoint([0, 0.76, 0.02]), kind: 'valley' }],
+      creases: [{ from: tiltAirplanePoint([0, -0.84, 0.24]), to: tiltAirplanePoint([0, 0.76, 0]), kind: 'valley' }],
       targets: [],
       arrows: [
         {
@@ -833,9 +838,10 @@ export function buildLoopPlaneScene(
     color,
     noseY: 0.76,
     tailY: -0.84,
-    keelH: 0.26,
-    noseKeelH: 0.02,
-    wingSpan: 0.88,
+    keelH: 0.24,
+    noseKeelH: 0,
+    wingSpan: 0.84,
+    wingSweepRatio: 0.55,
     wingFoldRatio: 1,
     dihedralDeg: 6,
     elevatorDeg: 42 * e,
@@ -854,8 +860,10 @@ export function buildLoopPlaneScene(
   const loopWing = computeAirplaneWingMaps({
     noseY: 0.76,
     tailY: -0.84,
-    keelH: 0.26,
-    wingSpan: 0.88,
+    keelH: 0.24,
+    noseKeelH: 0,
+    wingSpan: 0.84,
+    wingSweepRatio: 0.55,
     wingFoldRatio: 1,
     dihedralDeg: 6,
     activePart: looping ? 'none' : 'elevator',
@@ -1008,36 +1016,37 @@ export function buildBoomerangPlaneScene(
     });
   }
 
-  // Step 4: Fold wide wings down & outward
+  // Step 4: Fold wide flat-nose rectangular wings down & outward
   if (s === 4) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.72,
-      tailY: -0.82,
-      keelH: 0.2,
-      noseKeelH: 0.2,
-      wingSpan: 0.88,
+      noseY: 0.62,
+      tailY: -0.63,
+      keelH: 0.22,
+      noseKeelH: 0.22,
+      wingSpan: 0.74,
+      wingSweepRatio: 0,
       wingFoldRatio: e,
       dihedralDeg: 4,
       activePart: 'wings',
     });
     return {
       faces,
-      creases: [{ from: [0, 0.2, -0.78], to: [0, 0.2, 0.72], kind: 'valley' }],
+      creases: [{ from: tiltAirplanePoint([0, -0.63, 0.22]), to: tiltAirplanePoint([0, 0.62, 0.22]), kind: 'valley' }],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-0.14, -0.3, 0], [-0.56, 0.24, 0.1], [-0.82, 0.22, -0.14]),
-          arrowCurve: sampleQuadBezier([-0.18, -0.22, 0.06], [-0.54, 0.32, 0.14], [-0.78, 0.26, -0.1]),
+          path: sampleQuadBezier([-0.14, -0.3, 0], [-0.56, 0.24, 0.1], [-0.74, 0.22, -0.14]),
+          arrowCurve: sampleQuadBezier([-0.18, -0.22, 0.06], [-0.54, 0.32, 0.14], [-0.7, 0.26, -0.1]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([0.14, -0.3, 0], [0.56, 0.24, 0.1], [0.82, 0.22, -0.14]),
-          arrowCurve: sampleQuadBezier([0.18, -0.22, 0.06], [0.54, 0.32, 0.14], [0.78, 0.26, -0.1]),
+          path: sampleQuadBezier([0.14, -0.3, 0], [0.56, 0.24, 0.1], [0.74, 0.22, -0.14]),
+          arrowCurve: sampleQuadBezier([0.18, -0.22, 0.06], [0.54, 0.32, 0.14], [0.7, 0.26, -0.1]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0.14, -0.3, 0], to: [0.82, 0.22, 0] },
+      dragGuide: { from: [0.14, -0.3, 0], to: [0.74, 0.22, 0] },
       defaultCamera: { yaw: -0.52, pitch: 0.32, zoom: 1.04 },
     };
   }
@@ -1046,40 +1055,42 @@ export function buildBoomerangPlaneScene(
   if (s === 5) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.72,
-      tailY: -0.82,
-      keelH: 0.2,
-      noseKeelH: 0.2,
-      wingSpan: 0.88,
+      noseY: 0.62,
+      tailY: -0.63,
+      keelH: 0.22,
+      noseKeelH: 0.22,
+      wingSpan: 0.74,
+      wingSweepRatio: 0,
       wingFoldRatio: 1,
       dihedralDeg: 5,
       wingletRatio: e,
       activePart: 'winglets',
     });
     const bmWing = computeAirplaneWingMaps({
-      noseY: 0.72,
-      tailY: -0.82,
-      keelH: 0.2,
-      noseKeelH: 0.2,
-      wingSpan: 0.88,
+      noseY: 0.62,
+      tailY: -0.63,
+      keelH: 0.22,
+      noseKeelH: 0.22,
+      wingSpan: 0.74,
+      wingSweepRatio: 0,
       wingFoldRatio: 1,
       dihedralDeg: 5,
       wingletRatio: e,
       activePart: 'winglets',
     });
-    const tipMidY = (-0.82 + bmWing.leadY(0.88)) * 0.5;
+    const tipMidY = (-0.63 + bmWing.leadY(0.74)) * 0.5;
     return {
       faces,
       creases: [
         {
-          from: tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, -0.82, 0.025)),
+          from: tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, -0.63, 0.025)),
           to: tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, bmWing.leadY(bmWing.wingletCutX), 0.025)),
           kind: 'valley',
           label: '谷',
           labelT: 0.5,
         },
         {
-          from: tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, -0.82, 0.025)),
+          from: tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, -0.63, 0.025)),
           to: tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, bmWing.leadY(bmWing.wingletCutX), 0.025)),
           kind: 'valley',
           label: '谷',
@@ -1090,32 +1101,32 @@ export function buildBoomerangPlaneScene(
       arrows: [
         {
           path: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapL(0.86, tipMidY, 0.04)),
-            tiltAirplanePoint(bmWing.wingMapL(0.86, tipMidY, 0.22)),
+            tiltAirplanePoint(bmWing.wingMapL(0.72, tipMidY, 0.04)),
+            tiltAirplanePoint(bmWing.wingMapL(0.72, tipMidY, 0.22)),
             tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, tipMidY, 0.26))
           ),
           arrowCurve: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapL(0.88, tipMidY - 0.02, 0.06)),
-            tiltAirplanePoint(bmWing.wingMapL(0.88, tipMidY - 0.02, 0.26)),
+            tiltAirplanePoint(bmWing.wingMapL(0.74, tipMidY - 0.02, 0.06)),
+            tiltAirplanePoint(bmWing.wingMapL(0.74, tipMidY - 0.02, 0.26)),
             tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, tipMidY - 0.02, 0.3))
           ),
           kind: 'fold',
         },
         {
           path: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapR(0.86, tipMidY, 0.04)),
-            tiltAirplanePoint(bmWing.wingMapR(0.86, tipMidY, 0.22)),
+            tiltAirplanePoint(bmWing.wingMapR(0.72, tipMidY, 0.04)),
+            tiltAirplanePoint(bmWing.wingMapR(0.72, tipMidY, 0.22)),
             tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, tipMidY, 0.26))
           ),
           arrowCurve: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapR(0.88, tipMidY - 0.02, 0.06)),
-            tiltAirplanePoint(bmWing.wingMapR(0.88, tipMidY - 0.02, 0.26)),
+            tiltAirplanePoint(bmWing.wingMapR(0.74, tipMidY - 0.02, 0.06)),
+            tiltAirplanePoint(bmWing.wingMapR(0.74, tipMidY - 0.02, 0.26)),
             tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, tipMidY - 0.02, 0.3))
           ),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0.88, 0.24, 0.56], to: [0.72, 0.48, 0.56] },
+      dragGuide: { from: [0.74, 0.24, 0.56], to: [0.58, 0.48, 0.56] },
       defaultCamera: { yaw: -0.48, pitch: 0.34, zoom: 1.05 },
     };
   }
@@ -1125,11 +1136,12 @@ export function buildBoomerangPlaneScene(
   const orbitAng = orbiting ? opts!.bobPhase! * 1.1 : 0;
   const faces = buildFoldedAirplane({
     color,
-    noseY: 0.72,
-    tailY: -0.82,
-    keelH: 0.2,
-    noseKeelH: 0.2,
-    wingSpan: 0.88,
+    noseY: 0.62,
+    tailY: -0.63,
+    keelH: 0.22,
+    noseKeelH: 0.22,
+    wingSpan: 0.74,
+    wingSweepRatio: 0,
     wingFoldRatio: 1,
     dihedralDeg: 5,
     wingletRatio: 1,
@@ -1148,10 +1160,12 @@ export function buildBoomerangPlaneScene(
     : faces;
 
   const bmElevWing = computeAirplaneWingMaps({
-    noseY: 0.72,
-    tailY: -0.82,
-    keelH: 0.2,
-    wingSpan: 0.88,
+    noseY: 0.62,
+    tailY: -0.63,
+    keelH: 0.22,
+    noseKeelH: 0.22,
+    wingSpan: 0.74,
+    wingSweepRatio: 0,
     wingFoldRatio: 1,
     dihedralDeg: 5,
     wingletRatio: 1,
@@ -1184,32 +1198,32 @@ export function buildBoomerangPlaneScene(
       : [
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapL(0.42, -0.82, 0.04)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.42, -0.8, 0.2)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.42, -0.68, 0.24))
+              tiltAirplanePoint(bmElevWing.wingMapL(0.36, -0.63, 0.04)),
+              tiltAirplanePoint(bmElevWing.wingMapL(0.36, -0.61, 0.2)),
+              tiltAirplanePoint(bmElevWing.wingMapL(0.36, -0.5, 0.24))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapL(0.45, -0.82, 0.06)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.45, -0.8, 0.24)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.44, -0.68, 0.28))
+              tiltAirplanePoint(bmElevWing.wingMapL(0.38, -0.63, 0.06)),
+              tiltAirplanePoint(bmElevWing.wingMapL(0.38, -0.61, 0.24)),
+              tiltAirplanePoint(bmElevWing.wingMapL(0.38, -0.5, 0.28))
             ),
             kind: 'fold',
           },
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapR(0.42, -0.82, 0.04)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.42, -0.8, 0.2)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.42, -0.68, 0.24))
+              tiltAirplanePoint(bmElevWing.wingMapR(0.36, -0.63, 0.04)),
+              tiltAirplanePoint(bmElevWing.wingMapR(0.36, -0.61, 0.2)),
+              tiltAirplanePoint(bmElevWing.wingMapR(0.36, -0.5, 0.24))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapR(0.45, -0.82, 0.06)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.45, -0.8, 0.24)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.44, -0.68, 0.28))
+              tiltAirplanePoint(bmElevWing.wingMapR(0.38, -0.63, 0.06)),
+              tiltAirplanePoint(bmElevWing.wingMapR(0.38, -0.61, 0.24)),
+              tiltAirplanePoint(bmElevWing.wingMapR(0.38, -0.5, 0.28))
             ),
             kind: 'fold',
           },
         ],
-    dragGuide: { from: [0.42, 0.2, 0.76], to: [0.42, 0.44, 0.64] },
+    dragGuide: { from: [0.36, 0.2, 0.58], to: [0.36, 0.44, 0.48] },
     defaultCamera: { yaw: -2.4, pitch: 0.34, zoom: 1.02 },
   };
 }
@@ -1375,11 +1389,12 @@ export function buildDistancePlaneScene(
   if (s === 5) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.94,
-      tailY: -0.9,
+      noseY: 0.9,
+      tailY: -0.84,
       keelH: 0.18,
-      noseKeelH: 0.015,
-      wingSpan: 0.94,
+      noseKeelH: 0,
+      wingSpan: 0.9,
+      wingSweepRatio: 0.55,
       wingFoldRatio: e,
       dihedralDeg: 4,
       activePart: 'wings',
@@ -1387,7 +1402,7 @@ export function buildDistancePlaneScene(
     });
     return {
       faces,
-      creases: [{ from: tiltAirplanePoint([0, -0.9, 0.18]), to: tiltAirplanePoint([0, 0.94, 0.015]), kind: 'valley' }],
+      creases: [{ from: tiltAirplanePoint([0, -0.84, 0.18]), to: tiltAirplanePoint([0, 0.9, 0]), kind: 'valley' }],
       targets: [],
       arrows: [
         {
@@ -1410,11 +1425,12 @@ export function buildDistancePlaneScene(
   if (s === 6) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.94,
-      tailY: -0.9,
+      noseY: 0.9,
+      tailY: -0.84,
       keelH: 0.18,
-      noseKeelH: 0.015,
-      wingSpan: 0.94,
+      noseKeelH: 0,
+      wingSpan: 0.9,
+      wingSweepRatio: 0.55,
       wingFoldRatio: 1,
       dihedralDeg: lerp(0, 12, e),
       activePart: 'wings',
@@ -1422,7 +1438,7 @@ export function buildDistancePlaneScene(
     });
     return {
       faces,
-      creases: [{ from: tiltAirplanePoint([0, -0.9, 0.18]), to: tiltAirplanePoint([0, 0.94, 0.015]), kind: 'valley' }],
+      creases: [{ from: tiltAirplanePoint([0, -0.84, 0.18]), to: tiltAirplanePoint([0, 0.9, 0]), kind: 'valley' }],
       targets: [],
       arrows: [
         {
@@ -1447,11 +1463,12 @@ export function buildDistancePlaneScene(
   const glideRoll = gliding ? Math.sin(opts!.bobPhase! * 0.55) * 0.07 : 0;
   const faces = buildFoldedAirplane({
     color,
-    noseY: 0.94,
-    tailY: -0.9,
+    noseY: 0.9,
+    tailY: -0.84,
     keelH: 0.18,
-    noseKeelH: 0.015,
-    wingSpan: 0.94,
+    noseKeelH: 0,
+    wingSpan: 0.9,
+    wingSweepRatio: 0.55,
     wingFoldRatio: 1,
     dihedralDeg: 12,
     elevatorDeg: 24 * e,
@@ -1460,11 +1477,12 @@ export function buildDistancePlaneScene(
   });
 
   const distWing = computeAirplaneWingMaps({
-    noseY: 0.94,
-    tailY: -0.9,
+    noseY: 0.9,
+    tailY: -0.84,
     keelH: 0.18,
-    noseKeelH: 0.015,
-    wingSpan: 0.94,
+    noseKeelH: 0,
+    wingSpan: 0.9,
+    wingSweepRatio: 0.55,
     wingFoldRatio: 1,
     dihedralDeg: 12,
     activePart: gliding ? 'none' : 'elevator',
@@ -1496,27 +1514,27 @@ export function buildDistancePlaneScene(
       : [
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapL(0.5, -0.9, 0.04)),
-              tiltAirplanePoint(distWing.wingMapL(0.5, -0.88, 0.16)),
-              tiltAirplanePoint(distWing.wingMapL(0.5, -0.78, 0.18))
+              tiltAirplanePoint(distWing.wingMapL(0.5, -0.84, 0.04)),
+              tiltAirplanePoint(distWing.wingMapL(0.5, -0.82, 0.16)),
+              tiltAirplanePoint(distWing.wingMapL(0.5, -0.7, 0.18))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapL(0.54, -0.9, 0.06)),
-              tiltAirplanePoint(distWing.wingMapL(0.54, -0.88, 0.2)),
-              tiltAirplanePoint(distWing.wingMapL(0.52, -0.78, 0.22))
+              tiltAirplanePoint(distWing.wingMapL(0.54, -0.84, 0.06)),
+              tiltAirplanePoint(distWing.wingMapL(0.54, -0.82, 0.2)),
+              tiltAirplanePoint(distWing.wingMapL(0.52, -0.7, 0.22))
             ),
             kind: 'fold',
           },
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapR(0.5, -0.9, 0.04)),
-              tiltAirplanePoint(distWing.wingMapR(0.5, -0.88, 0.16)),
-              tiltAirplanePoint(distWing.wingMapR(0.5, -0.78, 0.18))
+              tiltAirplanePoint(distWing.wingMapR(0.5, -0.84, 0.04)),
+              tiltAirplanePoint(distWing.wingMapR(0.5, -0.82, 0.16)),
+              tiltAirplanePoint(distWing.wingMapR(0.5, -0.7, 0.18))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapR(0.54, -0.9, 0.06)),
-              tiltAirplanePoint(distWing.wingMapR(0.54, -0.88, 0.2)),
-              tiltAirplanePoint(distWing.wingMapR(0.52, -0.78, 0.22))
+              tiltAirplanePoint(distWing.wingMapR(0.54, -0.84, 0.06)),
+              tiltAirplanePoint(distWing.wingMapR(0.54, -0.82, 0.2)),
+              tiltAirplanePoint(distWing.wingMapR(0.52, -0.7, 0.22))
             ),
             kind: 'fold',
           },
