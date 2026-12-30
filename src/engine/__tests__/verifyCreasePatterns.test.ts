@@ -260,8 +260,8 @@ function buildFinalSegMetas(steps: Array<{ cpLines: CreaseLine2D[] }>): SegMeta[
   return metas;
 }
 
-describe('G2 Automated Crease Pattern Verification (All 13 Models)', () => {
-  test('all 13 models pass monotonicity, no ghost existing, even degree, Kawasaki, and Maekawa', () => {
+describe('G2 Automated Crease Pattern Verification (All 50 Models)', () => {
+  test('all 50 models pass monotonicity, no ghost existing, even degree, Kawasaki, and Maekawa', () => {
     const issues: string[] = [];
 
     for (const id of ORIGAMI_MODEL_ORDER) {

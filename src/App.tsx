@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import {
   ORIGAMI_MODEL_ORDER,
@@ -6,6 +6,8 @@ import {
   PLAN_A_WASHI_COLORS,
   isOrigamiModelId,
 } from './data/origamiCatalog';
+import { origamiBgm } from './utils/bgm';
+import { setSpeechDuckHandler, stopSpeech } from './utils/speech';
 import { NavTab } from './components/BottomNav';
 import { HomeScreen } from './screens/HomeScreen';
 import { FoldClassroomScreen } from './screens/FoldClassroomScreen';
@@ -19,6 +21,26 @@ type RouteState =
 const STORAGE_COLOR_KEY = 'washi_origami_color_v1';
 const STORAGE_WATCHED_KEY = 'washi_origami_watched_v2';
 const STORAGE_PHOTOS_KEY = 'washi_origami_photos_v1';
+const STORAGE_LAST_MODEL_KEY = 'washi_origami_last_model_v1';
+const STORAGE_VOICE_MUTED_KEY = 'washi_origami_voice_muted_v1';
+
+function loadVoiceMuted(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_VOICE_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function loadLastModel(): OrigamiModelId | null {
+  try {
+    const val = window.localStorage.getItem(STORAGE_LAST_MODEL_KEY);
+    if (val && isOrigamiModelId(val)) return val;
+  } catch {
+    // Ignore storage access errors
+  }
+  return null;
+}
 
 function loadColor(): string {
   try {
@@ -59,7 +81,7 @@ function loadPhotos(): GalleryPhoto[] {
           p.dataUrl.startsWith('data:image/') &&
           typeof p.at === 'number'
       )
-      .slice(0, 24);
+      .slice(0, 60);
   } catch {
     return [];
   }
@@ -70,6 +92,38 @@ export const App: React.FC = () => {
   const [paperHex, setPaperHex] = useState<string>(loadColor);
   const [watchedModels, setWatchedModels] = useState<OrigamiModelId[]>(loadWatched);
   const [photos, setPhotos] = useState<GalleryPhoto[]>(loadPhotos);
+  const [lastSelectedModelId, setLastSelectedModelId] = useState<OrigamiModelId | null>(
+    loadLastModel
+  );
+  const [bgmMuted, setBgmMuted] = useState<boolean>(() => origamiBgm.muted);
+  const [voiceMuted, setVoiceMuted] = useState<boolean>(loadVoiceMuted);
+
+  useEffect(() => {
+    setSpeechDuckHandler((active) => origamiBgm.duckForTTS(active));
+    const detachUnlock = origamiBgm.attachFirstGestureUnlock();
+    return () => {
+      detachUnlock();
+      setSpeechDuckHandler(null);
+    };
+  }, []);
+
+  const handleToggleBgm = useCallback(() => {
+    const nextMuted = origamiBgm.toggleMute();
+    setBgmMuted(nextMuted);
+  }, []);
+
+  const handleToggleVoice = useCallback(() => {
+    setVoiceMuted((prev) => {
+      const next = !prev;
+      if (next) stopSpeech();
+      try {
+        window.localStorage.setItem(STORAGE_VOICE_MUTED_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore quota errors
+      }
+      return next;
+    });
+  }, []);
 
   const handleColorChange = useCallback((hex: string) => {
     setPaperHex(hex);
@@ -95,7 +149,7 @@ export const App: React.FC = () => {
 
   const handleAddPhoto = useCallback((photo: GalleryPhoto) => {
     setPhotos((prev) => {
-      const next = [photo, ...prev].slice(0, 24);
+      const next = [photo, ...prev].slice(0, 60);
       try {
         window.localStorage.setItem(STORAGE_PHOTOS_KEY, JSON.stringify(next));
       } catch {
@@ -123,6 +177,12 @@ export const App: React.FC = () => {
   const totalStars = watchedModels.length + photographedModels.length;
 
   const openModel = (modelId: OrigamiModelId, stepIdx = 0) => {
+    setLastSelectedModelId(modelId);
+    try {
+      window.localStorage.setItem(STORAGE_LAST_MODEL_KEY, modelId);
+    } catch {
+      // Ignore quota errors
+    }
     setRoute({ kind: 'player', modelId, stepIdx });
   };
 
@@ -137,6 +197,11 @@ export const App: React.FC = () => {
           totalStars={totalStars}
           watchedModels={watchedModels}
           photographedModels={photographedModels}
+          lastSelectedModelId={lastSelectedModelId}
+          bgmMuted={bgmMuted}
+          voiceMuted={voiceMuted}
+          onToggleBgm={handleToggleBgm}
+          onToggleVoice={handleToggleVoice}
           onStartModel={(id) => openModel(id, 0)}
           onNavigateTab={navigateTab}
         />
@@ -147,6 +212,10 @@ export const App: React.FC = () => {
           paperHex={paperHex}
           onChangeColor={handleColorChange}
           totalStars={totalStars}
+          bgmMuted={bgmMuted}
+          voiceMuted={voiceMuted}
+          onToggleBgm={handleToggleBgm}
+          onToggleVoice={handleToggleVoice}
           onNavigateTab={navigateTab}
         />
       )}
@@ -159,6 +228,11 @@ export const App: React.FC = () => {
           onAddPhoto={handleAddPhoto}
           onDeletePhoto={handleDeletePhoto}
           totalStars={totalStars}
+          defaultModelId={lastSelectedModelId ?? 'fox'}
+          bgmMuted={bgmMuted}
+          voiceMuted={voiceMuted}
+          onToggleBgm={handleToggleBgm}
+          onToggleVoice={handleToggleVoice}
           onStartModel={(id) => openModel(id, 0)}
           onNavigateTab={navigateTab}
         />
@@ -169,6 +243,10 @@ export const App: React.FC = () => {
           modelId={route.modelId}
           initialStepIndex={route.stepIdx}
           paperHex={paperHex}
+          bgmMuted={bgmMuted}
+          voiceMuted={voiceMuted}
+          onToggleBgm={handleToggleBgm}
+          onToggleVoice={handleToggleVoice}
           onBackHome={() => navigateTab('library')}
           onSwitchModel={(id) => openModel(id, 0)}
           onCompleteModel={handleCompleteModel}

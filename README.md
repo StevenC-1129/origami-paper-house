@@ -5,38 +5,29 @@
 
 線上體驗：**https://origami-crane.cloud.run**
 
-> *English summary*: **Origami Paper House** is a calm, light-only interactive 3D origami tutorial web app built with React, TypeScript, Tailwind CSS, Vite, and a custom zero-dependency 3D rigid-body canvas renderer. It features 13 step-by-step models (classic origami, 4 paper airplanes supporting A4 or square paper, and multi-sheet modular toys totaling 100 steps), interactive fold scrubbing, 2D crease patterns, and Traditional Chinese (`zh-TW`) voice narration — licensed under the MIT License.
+> *English summary*: **Origami Paper House** is a calm, light-only interactive 3D origami tutorial web app built with React, TypeScript, Tailwind CSS, Vite, and a custom zero-dependency 3D rigid-body canvas renderer. It features **50 step-by-step models (331 total steps)** — 23 easy, 16 medium, 5 hard, and 6 multi-sheet modular toys including 8 paper airplanes (A4 / square) — plus interactive fold scrubbing, verified 2D crease patterns, looping background music (`音樂`) with HTTP byte-range streaming and automatic ducking, separate Taiwanese Mandarin female TTS (`人聲`) narration, and v2 step-continuity & 3D sculpting upgrades — licensed under the MIT License.
 
 ---
 
-## 作品清單（13 款 · 共 100 步）
+## 作品總覽（50 款 · 共 331 步）
 
-| 編號 | 作品 | 難度 | 紙張／張數 | 步驟數 | 特色說明 |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| 1 | **和紙小狐狸** | 簡單 | 1 張色紙 | 4 步 | 連續剛體雙耳翻折與雙面色紙對比 |
-| 2 | **小紙杯** | 簡單 | 1 張色紙 | 5 步 | 交叉斜角互鎖，折出可站立紙杯 |
-| 3 | **立體愛心** | 簡單 | 1 張色紙 | 6 步 | 十字壓痕基準＋山折修圓角 |
-| 4 | **經典飛鏢紙飛機** | 簡單 | A4 / 色紙 1 張 | 6 步 | 雙重銳角機鼻與微上反機翼 |
-| 5 | **經典小帆船** | 進階 | 1 張色紙 | 7 步 | 紙帽撐開 90° 變身菱形與白帆 |
-| 6 | **垂直 360° 筋斗特技機** | 進階 | A4 / 色紙 1 張 | 7 步 | 平頭配重機鼻＋上翹尾舵翻筋斗 |
-| 7 | **水平 360° 迴旋飛鏢機** | 進階 | A4 / 色紙 1 張 | 7 步 | 雙折機頭＋垂直翼端小翼水平迴旋 |
-| 8 | **武士頭盔** | 進階 | 1 張色紙 | 8 步 | 雙角斜翻展開＋雙層有色護額帶 |
-| 9 | **冠軍超遠滑翔機** | 挑戰 | A4 / 色紙 1 張 | 8 步 | 鼻端三角鎖定＋12° 上反角滑翔 |
-| 10 | **經典千紙鶴** | 挑戰 | 1 張色紙 | 20 步 | 6 段拆解，含剛性方型基本型與花瓣摺 |
-| 11 | **雙色忍者飛鏢** | 多張組合 | 2 張色紙 | 7 步 | 剛體鏡像 Z 字零件，免膠水十字互鎖 |
-| 12 | **索諾貝六色立體方塊** | 多張組合 | 6 張色紙 | 8 步 | 3 色各 2 張，12 支插舌扣合立方體 |
-| 13 | **八片變形飛鏢環** | 多張組合 | 8 張色紙 | 7 步 | 連續對摺與真實 3D 內翻斜角，推拉變身 |
+- **簡單（23 款）**：和紙小狐狸、小紙杯、立體愛心、經典飛鏢紙飛機、折紙小狗、小貓咪、大鯨魚、圓滾滾小豬、可愛無尾熊、企鵝寶寶、小金魚、夏日小蟬、可愛小幽靈、雙帆小遊艇、寬翼慢飛滑翔機、紙筒火箭滑翔器、夏日摺疊紙扇等
+- **進階（16 款）**：經典小帆船、垂直 360° 筋斗特技機、水平 360° 迴旋飛鏢機、武士頭盔、超音速噴射戰機、蝙蝠翼隱形戰機、溫馨小房子、迷你立體鋼琴、沖天小火箭、和紙小襯衫、公主小洋裝、聖誕小松樹、長耳小白兔、森林貓頭鷹、優雅白天鵝等
+- **挑戰（5 款）**：經典千紙鶴（20 步）、冠軍超遠滑翔機、彈跳小青蛙、翩翩立體蝴蝶等
+- **多張組合（6 款）**：雙色忍者飛鏢、索諾貝六色立體方塊、八片變形飛鏢環、彩虹和紙花圈等
+
+*(完整 50 款名稱、步驟數與幾何定義請見 `src/data/origamiCatalog.ts` 與 `src/data/models/`。)*
 
 ---
 
-## 設計特色
+## 設計特色與更新重點
 
-- **暖陽和紙淺色視覺（Warm Washi Craft）**：純淺色和紙纖維畫布（`#FAF4E8`）、厚磅紙卡頂亮邊與折角細節，不使用深色模式或粗黑框。
-- **自研輕量 3D 摺紙引擎**：純 Canvas 2D + Rodrigues 軸角旋轉剛體幾何，零龐大 WebGL 相依，支援自由拖動視角與多色模組上色。
-- **清晰步驟動畫與手動進度拉桿**：每切換步驟自動預覽折痕線後平滑播放 3D 摺疊動畫，強化移動紙片對比描邊與起終點圓環，搭配「展開 ──●── 摺好」拉桿可來回拖動觀察。
-- **展開折痕圖（CP）與原理說明**：谷折（霧藍虛線）、山折（深陶紅點劃線）、既有折痕（淡暖褐細線），支援正方形與 A4 比例展開圖，並附繁體中文 `zh-TW` TTS 語音自動導讀。
-- **雙手友善大按鈕**：全域按鈕 `≥ 48px`、教學步驟控制鈕 `≥ 52px` 整合於教學卡底部，方便雙手拿色紙操作。
-- **安心作品櫃**：本地端 `localStorage` 記錄完成星星與紀念照片，不會上傳至任何伺服器；全程無計時器、無倒數、無扣分。
+- **暖陽和紙淺色視覺（Warm Washi Craft）**：純淺色和紙纖維畫布（`#FAF4E8`）、厚磅紙卡頂亮邊與折角細節，僅以暖陶橘標記當前或上次選擇的作品卡。
+- **自研輕量 3D 摺紙引擎與 v2 連續性強化**：純 Canvas 2D + Rodrigues 軸角旋轉剛體幾何，零龐大 WebGL 相依；涵蓋紙飛機共用 `bodyFold → wingFold` 管線、鎖定機翼後視角與有色翼端小翼、忍者飛鏢兩段式內摺轉向十字拼合、索諾貝與變形飛鏢環層級修正、鋼琴前掀琴鍵、立體白天鵝與彈跳青蛙等 3D 造型收尾。
+- **獨立背景音樂（`音樂`）與台灣腔女聲導讀（`人聲`）雙開關**：頂部導覽列內建兩個 `≥ 48px` 獨立開關並記憶於 `localStorage`；`server.js` 支援 `.ogg`/`.m4a`/`.mp3` HTTP `206 Partial Content` Range 串流，人聲播放時背景音樂自動降低音量（ducking `0.32 → 0.10`），分頁切背景自動暫停。
+- **清晰步驟動畫與導引淡出**：每切換步驟平滑預覽折痕與箭頭，並於動畫末尾（`t ∈ [0.85, 1.0]`）自動淡出歸零（亦支援 `?hideGuides=1` 純淨截圖模式）；搭配「展開 ──●── 摺好」拉桿可來回拖動觀察。
+- **展開折痕圖（CP）與自動化驗證**：所有 50 款作品皆通過 `verifyCreasePatterns.test.ts`（偶數度數、Kawasaki、Maekawa、單調性）與 `craneGeometry.test.ts`（連續性、非退化面、360° 拓樸深度排序、G5 構圖比例、v2 C1–C6 回歸測試）。
+- **雙手友善大按鈕與安心作品櫃**：全域按鈕 `≥ 48px`、教學步驟控制鈕 `≥ 52px`；本地端 `localStorage` 記錄完成星星與紀念照片，不會上傳至任何伺服器；全程無計時器、無倒數、無扣分。
 
 ---
 
@@ -51,13 +42,13 @@ npm install
 # 啟動開發伺服器
 npm run dev
 
-# 執行幾何與資料完整性測試
+# 執行幾何、展開折痕圖與語音／BGM 單元測試
 bun test
 
 # 型別檢查與正式建置
 npm run build
 
-# 啟動零相依靜態伺服器（預設埠號 8080）
+# 啟動零相依靜態伺服器（支援音訊 Range 串流，預設埠號 8080）
 npm start
 ```
 
@@ -68,19 +59,20 @@ npm start
 ```text
 .
 ├── index.html                  # 網頁入口與 PWA / 圖示設定
-├── server.js                   # 零相依 Node ESM 靜態伺服器（Cloud Run 使用）
+├── server.js                   # 零相依 Node ESM 靜態伺服器（含音訊 HTTP 206 Range 串流）
 ├── public/
+│   ├── audio/                  # 循環背景音樂（origami_bgm_loop.{ogg,m4a,mp3}）
 │   ├── icons/                  # 雙面和紙小狐狸圖示（SVG / PNG / ICO）
 │   ├── textures/               # 和紙纖維無縫貼圖
 │   └── manifest.webmanifest    # PWA 清單
 └── src/
     ├── App.tsx                 # 頁面路由與 localStorage 狀態管理
-    ├── components/             # PaperStage、OrigamiThumb、TopBar、BottomNav、ModalDialog
-    ├── data/                   # origamiCatalog.ts（13 款作品與步驟）、craneLessons.ts
-    ├── engine/                 # math3d、paperRenderer、各作品 3D 幾何引擎（含 airplaneModelsGeometry.ts）與單元測試
+    ├── components/             # AudioControls、PaperStage、OrigamiThumb、TopBar、BottomNav、ModalDialog
+    ├── data/                   # origamiCatalog.ts（50 款作品）、models/、craneLessons.ts
+    ├── engine/                 # math3d、paperRenderer、origamiFoldEngine、origamiSpecialBuilders、各模型 3D 幾何與單元測試
     ├── screens/                # HomeScreen、TutorialPlayer、FoldClassroomScreen、GalleryScreen
     ├── styles/theme.css        # 暖陽和紙 Design Tokens 與元件樣式
-    └── utils/speech.ts         # zh-TW 語音合成導讀工具
+    └── utils/                  # bgm.ts（BGM 播放與 ducking）、speech.ts（台灣腔女聲 zh-TW TTS）與單元測試
 ```
 
 ---

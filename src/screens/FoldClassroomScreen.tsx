@@ -10,12 +10,17 @@ import { CameraState, computeFitCamera } from '../engine/math3d';
 import { speakZhTW, stopSpeech } from '../utils/speech';
 import { PaperStage } from '../components/PaperStage';
 import { TopBar } from '../components/TopBar';
+import { AudioControls } from '../components/AudioControls';
 import { BottomNav, NavTab } from '../components/BottomNav';
 
 interface FoldClassroomScreenProps {
   paperHex: string;
   onChangeColor: (hex: string) => void;
   totalStars: number;
+  bgmMuted: boolean;
+  voiceMuted: boolean;
+  onToggleBgm: () => void;
+  onToggleVoice: () => void;
   onNavigateTab: (tab: NavTab) => void;
 }
 
@@ -28,6 +33,10 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
   paperHex,
   onChangeColor,
   totalStars,
+  bgmMuted,
+  voiceMuted,
+  onToggleBgm,
+  onToggleVoice,
   onNavigateTab,
 }) => {
   const [symbolId, setSymbolId] = useState<SymbolDemoId>('valley');
@@ -68,7 +77,17 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
 
   return (
     <div className="app-shell">
-      <TopBar title="折法小教室" />
+      <TopBar
+        title="折法小教室"
+        rightExtra={
+          <AudioControls
+            bgmMuted={bgmMuted}
+            voiceMuted={voiceMuted}
+            onToggleBgm={onToggleBgm}
+            onToggleVoice={onToggleVoice}
+          />
+        }
+      />
 
       <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden w-full max-w-[1040px] mx-auto px-[15px] sm:px-6 pb-2 flex flex-col justify-evenly lg:grid lg:grid-cols-[minmax(0,48fr)_minmax(0,52fr)] lg:gap-7 lg:items-center gap-2">
         <section className="flex flex-col items-center gap-1.5 shrink-0">

@@ -6,6 +6,7 @@ import {
   OrigamiModelId,
 } from '../data/origamiCatalog';
 import { TopBar } from '../components/TopBar';
+import { AudioControls } from '../components/AudioControls';
 import { BottomNav, NavTab } from '../components/BottomNav';
 
 export interface GalleryPhoto {
@@ -23,6 +24,11 @@ interface GalleryScreenProps {
   onAddPhoto: (photo: GalleryPhoto) => void;
   onDeletePhoto: (id: string) => void;
   totalStars: number;
+  defaultModelId?: OrigamiModelId;
+  bgmMuted: boolean;
+  voiceMuted: boolean;
+  onToggleBgm: () => void;
+  onToggleVoice: () => void;
   onStartModel: (modelId: OrigamiModelId) => void;
   onNavigateTab: (tab: NavTab) => void;
 }
@@ -63,12 +69,31 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   onAddPhoto,
   onDeletePhoto,
   totalStars,
+  defaultModelId = 'fox',
+  bgmMuted,
+  voiceMuted,
+  onToggleBgm,
+  onToggleVoice,
   onStartModel,
   onNavigateTab,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [selectedModel, setSelectedModel] = useState<OrigamiModelId>('fox');
+  const [selectedModel, setSelectedModel] = useState<OrigamiModelId>(defaultModelId);
+  const [showOnlyEarned, setShowOnlyEarned] = useState(false);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+
+  const badgeModels = showOnlyEarned
+    ? ORIGAMI_MODEL_ORDER.filter(
+        (id) => watchedModels.includes(id) || photographedModels.includes(id)
+      )
+    : ORIGAMI_MODEL_ORDER;
+
+  const groupedIds = {
+    easy: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'easy'),
+    medium: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'medium'),
+    hard: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'hard'),
+    modular: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'modular'),
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -97,13 +122,23 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
 
   return (
     <div className="app-shell">
-      <TopBar title="我的作品櫃" />
+      <TopBar
+        title="我的作品櫃"
+        rightExtra={
+          <AudioControls
+            bgmMuted={bgmMuted}
+            voiceMuted={voiceMuted}
+            onToggleBgm={onToggleBgm}
+            onToggleVoice={onToggleVoice}
+          />
+        }
+      />
 
       <main className="flex-1 min-h-0 home-scroll-safe w-full max-w-[780px] mx-auto px-[15px] sm:px-6 pt-3 pb-3 flex flex-col gap-3">
         {/* Stars summary banner */}
         <section className="washi-hero-card p-3.5 sm:p-4 flex flex-col gap-2.5">
           <span className="washi-tape" aria-hidden="true" />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-11 h-11 rounded-[14px] bg-[#FCECE2] border border-[#DD9A74] flex items-center justify-center shrink-0">
                 <Star className="w-6 h-6 fill-[#E8A838] text-[#B54A24]" />
@@ -117,57 +152,109 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                 </div>
               </div>
             </div>
+            <div className="inline-flex gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowOnlyEarned(false)}
+                className={`washi-chip !min-h-[40px] whitespace-nowrap ${
+                  !showOnlyEarned ? 'is-active' : ''
+                }`}
+              >
+                全部 ({ORIGAMI_MODEL_ORDER.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOnlyEarned(true)}
+                className={`washi-chip !min-h-[40px] whitespace-nowrap ${
+                  showOnlyEarned ? 'is-active' : ''
+                }`}
+              >
+                已收集
+              </button>
+            </div>
           </div>
 
           <div
             className="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 chips-scroll"
             aria-label="作品收集狀態"
           >
-            {ORIGAMI_MODEL_ORDER.map((id) => {
-              const watched = watchedModels.includes(id);
-              const photographed = photographedModels.includes(id);
-              const earnedCount = (watched ? 1 : 0) + (photographed ? 1 : 0);
-              const starText = earnedCount === 2 ? '★★' : earnedCount === 1 ? '★☆' : '☆☆';
-              const statusLabel = `${ORIGAMI_MODELS[id].name}：${watched ? '已看完教學' : '未看完教學'}、${photographed ? '已拍照收藏' : '未拍照收藏'}`;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-label={statusLabel}
-                  onClick={() => onStartModel(id)}
-                  className={`px-3 min-h-[48px] shrink-0 rounded-full text-xs font-extrabold border transition-colors whitespace-nowrap ${
-                    earnedCount === 2
-                      ? 'bg-[#FFFDF7] border-[#E8A838] text-[#7C3F21]'
-                      : earnedCount === 1
-                      ? 'bg-[#FFF8EC] border-[#DFB775] text-[#7C4E1B]'
-                      : 'bg-[#FAF4E8] border-[#E7D8C0] text-[#7C5E4B]'
-                  }`}
-                >
-                  {starText} {ORIGAMI_MODELS[id].shortName}
-                </button>
-              );
-            })}
+            {badgeModels.length === 0 ? (
+              <div className="text-xs font-bold text-[#7C5E4B] py-2">
+                還沒有獲得星星的作品，先挑一件開始摺摺看吧 ✨
+              </div>
+            ) : (
+              badgeModels.map((id) => {
+                const watched = watchedModels.includes(id);
+                const photographed = photographedModels.includes(id);
+                const earnedCount = (watched ? 1 : 0) + (photographed ? 1 : 0);
+                const starText = earnedCount === 2 ? '★★' : earnedCount === 1 ? '★☆' : '☆☆';
+                const statusLabel = `${ORIGAMI_MODELS[id].name}：${watched ? '已看完教學' : '未看完教學'}、${photographed ? '已拍照收藏' : '未拍照收藏'}`;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={statusLabel}
+                    onClick={() => onStartModel(id)}
+                    className={`px-3 min-h-[48px] shrink-0 rounded-full text-xs font-extrabold border transition-colors whitespace-nowrap ${
+                      earnedCount === 2
+                        ? 'bg-[#FFFDF7] border-[#E8A838] text-[#7C3F21]'
+                        : earnedCount === 1
+                        ? 'bg-[#FFF8EC] border-[#DFB775] text-[#7C4E1B]'
+                        : 'bg-[#FAF4E8] border-[#E7D8C0] text-[#7C5E4B]'
+                    }`}
+                  >
+                    {starText} {ORIGAMI_MODELS[id].shortName}
+                  </button>
+                );
+              })
+            )}
           </div>
         </section>
 
         {/* Photo Upload Action */}
         <section className="washi-card p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-black text-[#7C5E4B] shrink-0">作品標籤：</span>
-            <div className="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 chips-scroll min-w-0 flex-1">
-              {ORIGAMI_MODEL_ORDER.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setSelectedModel(id)}
-                  className={`washi-chip !min-h-[48px] shrink-0 ${
-                    selectedModel === id ? 'is-active' : 'is-done'
-                  }`}
-                >
-                  {ORIGAMI_MODELS[id].shortName}
-                </button>
-              ))}
-            </div>
+            <label
+              htmlFor="gallery-model-select"
+              className="text-xs font-black text-[#7C5E4B] shrink-0"
+            >
+              作品標籤：
+            </label>
+            <select
+              id="gallery-model-select"
+              value={selectedModel}
+              onChange={(e) => setSelectedModel(e.target.value as OrigamiModelId)}
+              className="flex-1 min-w-0 min-h-[48px] px-3 rounded-[12px] bg-[#FFF8EC] border-[1.5px] border-[#DFCBB0] text-[13px] font-black text-[#3B281E] focus:outline-none focus:border-[#E06D43]"
+            >
+              <optgroup label={`簡單（${groupedIds.easy.length}）`}>
+                {groupedIds.easy.map((id) => (
+                  <option key={id} value={id}>
+                    {ORIGAMI_MODELS[id].name}（{ORIGAMI_MODELS[id].totalSteps} 步）
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={`進階（${groupedIds.medium.length}）`}>
+                {groupedIds.medium.map((id) => (
+                  <option key={id} value={id}>
+                    {ORIGAMI_MODELS[id].name}（{ORIGAMI_MODELS[id].totalSteps} 步）
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={`挑戰（${groupedIds.hard.length}）`}>
+                {groupedIds.hard.map((id) => (
+                  <option key={id} value={id}>
+                    {ORIGAMI_MODELS[id].name}（{ORIGAMI_MODELS[id].totalSteps} 步）
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={`多張組合（${groupedIds.modular.length}）`}>
+                {groupedIds.modular.map((id) => (
+                  <option key={id} value={id}>
+                    {ORIGAMI_MODELS[id].name}（{ORIGAMI_MODELS[id].sheetCount} 張・{ORIGAMI_MODELS[id].totalSteps} 步）
+                  </option>
+                ))}
+              </optgroup>
+            </select>
           </div>
 
           <input

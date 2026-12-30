@@ -124,7 +124,7 @@ export function buildCupScene(
       ],
       dragGuide: { from: L, to: BR },
       sortByLayer: true,
-      defaultCamera: { yaw: 0.18, pitch: 0.26, zoom: 1.0 },
+      defaultCamera: { yaw: -0.18, pitch: 0.26, zoom: 1.0 },
     };
   }
 
@@ -147,7 +147,10 @@ export function buildCupScene(
         // Back top single layer: starts colored behind (-Z), flips white behind when folded down
         { id: 'cp3-flap-b', verts: [BRb, BLb, backTip], frontIsColored: true, group: 'flap-b', layer: 0.4, active: true },
       ],
-      creases: [{ from: [-CUP_W * d - 0.04, rimY, 0.06], to: [CUP_W * d + 0.04, rimY, 0.06], kind: 'valley' }],
+      creases: [
+        { from: [-CUP_W * d - 0.04, rimY, 0.06], to: [CUP_W * d + 0.04, rimY, 0.06], kind: 'valley' },
+        { from: [-CUP_W * d - 0.04, rimY, -0.06], to: [CUP_W * d + 0.04, rimY, -0.06], kind: 'mountain' },
+      ],
       targets: [{ verts: [[BL[0], rimY, 0.055], [BR[0], rimY, 0.055], [0, y0 + CUP_A * d, 0.055]], label: '前緣' }],
       arrows: [
         {
@@ -158,7 +161,7 @@ export function buildCupScene(
       ],
       dragGuide: { from: [0, y0 + d, 0], to: [0, y0 + CUP_A * d, 0] },
       sortByLayer: true,
-      defaultCamera: { yaw: -0.24, pitch: 0.28, zoom: 1.04 },
+      defaultCamera: { yaw: -0.18, pitch: 0.26, zoom: 1.04 },
     };
   }
 
@@ -345,7 +348,7 @@ export function buildHeartScene(
       faces: [
         { id: 'ht2-top', verts: [[-0.5 * d, 0.5 * d, 0], [0.5 * d, 0.5 * d, 0], [0, 0, 0.02]], frontIsColored: true, doubleSidedColor: 'colored', group: 'base', layer: 1.2 },
         { id: 'ht2-mid', verts: [[-d, 0, 0], [-0.75 * d, -0.25 * d, 0], [0.75 * d, -0.25 * d, 0], [d, 0, 0], [0.5 * d, 0.5 * d, 0], [-0.5 * d, 0.5 * d, 0]], frontIsColored: false, group: 'base', layer: 0 },
-        { id: 'ht2-bot', verts: [[-0.75 * d, -0.25 * d, 0], [0.75 * d, -0.25 * d, 0], Bot], frontIsColored: false, group: 'flap', layer: 2.2, active: true },
+        { id: 'ht2-bot', verts: [Bot, [0.75 * d, -0.25 * d, 0], [-0.75 * d, -0.25 * d, 0]], frontIsColored: false, group: 'flap', layer: 2.2, active: true },
       ],
       creases: [{ from: [-0.82 * d, -0.25 * d, 0.04], to: [0.82 * d, -0.25 * d, 0.04], kind: 'valley' }],
       targets: [{ verts: [[-0.75 * d, -0.25 * d, 0.035], [0.75 * d, -0.25 * d, 0.035], [0, 0.5 * d, 0.035]], label: '上邊' }],
@@ -400,13 +403,13 @@ export function buildHeartScene(
         // Exact stationary center from Step 2 (top corners white, inner colored triangle)
         { id: 'ht3-c-l', verts: [O, TC, HL], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-l', layer: 0.4 },
         { id: 'ht3-c-r', verts: [O, HR, TC], frontIsColored: true, doubleSidedColor: 'colored', group: 'heart-r', layer: 0.4 },
-        { id: 'ht3-tl-w', verts: [HL, TL, TC], frontIsColored: false, group: 'core-w', layer: 0 },
-        { id: 'ht3-tr-w', verts: [HR, TC, TR], frontIsColored: false, group: 'core-w', layer: 0 },
+        { id: 'ht3-tl-w', verts: [HL, TC, TL], frontIsColored: false, group: 'core-w', layer: 0 },
+        { id: 'ht3-tr-w', verts: [HR, TR, TC], frontIsColored: false, group: 'core-w', layer: 0 },
         // Rigidly rotating wings (inner triangle colored, outer tip flips from white to colored!)
         { id: 'ht3-wl-a', verts: [O, BLrot, HL], frontIsColored: true, doubleSidedColor: 'colored', group: 'wing-l', layer: 2.0, active: activeLobes },
-        { id: 'ht3-wl-b', verts: [BLrot, SLrot, HL], frontIsColored: false, group: 'wing-l', layer: 2.2, active: activeLobes },
+        { id: 'ht3-wl-b', verts: [BLrot, HL, SLrot], frontIsColored: false, group: 'wing-l', layer: 2.2, active: activeLobes },
         { id: 'ht3-wr-a', verts: [O, HR, BRrot], frontIsColored: true, doubleSidedColor: 'colored', group: 'wing-r', layer: 2.0, active: activeLobes },
-        { id: 'ht3-wr-b', verts: [BRrot, HR, SRrot], frontIsColored: false, group: 'wing-r', layer: 2.4, active: activeLobes },
+        { id: 'ht3-wr-b', verts: [BRrot, SRrot, HR], frontIsColored: false, group: 'wing-r', layer: 2.4, active: activeLobes },
       ];
     }
 
@@ -597,8 +600,8 @@ export function buildBoatScene(
     return {
       faces: [
         { id: 'bt2-tri', verts: [[-w, brimY, 0], [w, brimY, 0], [0, hh, 0]], frontIsColored: true, doubleSidedColor: 'colored', group: 'roof', layer: 1 },
-        { id: 'bt2-brim-f', verts: [[-w, brimY, 0.02], [w, brimY, 0.02], fR, fL], frontIsColored: true, group: 'brim-f', layer: 2.2, active: true },
-        { id: 'bt2-brim-b', verts: [[w, brimY, -0.02], [-w, brimY, -0.02], bL, bR], frontIsColored: true, group: 'brim-b', layer: 0.3, active: true },
+        { id: 'bt2-brim-f', verts: [fL, fR, [w, brimY, 0.02], [-w, brimY, 0.02]], frontIsColored: true, group: 'brim-f', layer: 2.2, active: true },
+        { id: 'bt2-brim-b', verts: [bR, bL, [-w, brimY, -0.02], [w, brimY, -0.02]], frontIsColored: true, group: 'brim-b', layer: 0.3, active: true },
       ],
       creases: [{ from: [-w * 1.05, brimY, 0.04], to: [w * 1.05, brimY, 0.04], kind: 'valley' }],
       targets: [],
@@ -651,40 +654,54 @@ export function buildBoatScene(
     };
   }
 
-  // Step 4: Open hat bottom smoothly from exact Step 3 hat into diamond [-0.72..0.72, -0.72..0.72]!
+  // Step 4: Open hat bottom smoothly from exact Step 3 orange crown + white brim into diamond [-0.72..0.72, -0.72..0.72]!
   if (s === 4) {
+    const slopeInX = hh - brimTopY; // 0.46
     const WL = lerp3([-w, brimY, 0], [-0.72, 0, 0], e);
     const WR = lerp3([w, brimY, 0], [0.72, 0, 0], e);
-    const Tpt: Vec3 = [0, lerp(hh, 0.72, e), 0];
-    const Bpt: Vec3 = [0, lerp(brimY, -0.72, e), 0];
-    const frontZ = Math.sin(e * Math.PI) * 0.38 + (1 - e) * 0.05;
-    const Fpt: Vec3 = [0, lerp(brimY, 0, e), frontZ];
-    const BackPt: Vec3 = [0, lerp(brimY, 0, e), -frontZ];
+    const crownTop: Vec3 = [0, lerp(hh, 0.72, e), 0];
+    const botTip: Vec3 = [0, lerp(brimY, -0.72, e), 0];
+    const frontZ = Math.sin(e * Math.PI) * 0.36 + (1 - e) * 0.025;
+    const brimMidL = lerp3([-slopeInX, brimTopY, 0.025], [-0.72, 0, 0], e);
+    const brimMidR = lerp3([slopeInX, brimTopY, 0.025], [0.72, 0, 0], e);
+    const Fpt: Vec3 = [0, lerp(brimTopY, 0, e), frontZ];
+    const BackPt: Vec3 = [0, lerp(brimTopY, 0, e), -frontZ];
+
+    const s4Faces: PaperFace[] = [
+      // Upper orange crown
+      { id: 'bt4-fl', verts: [brimMidL, Fpt, crownTop], frontIsColored: true, doubleSidedColor: 'colored', group: 'diamond', layer: 2, active: true },
+      { id: 'bt4-fr', verts: [Fpt, brimMidR, crownTop], frontIsColored: true, doubleSidedColor: 'colored', group: 'diamond', layer: 2, active: true },
+      // Lower white brim / diamond
+      { id: 'bt4-bl', verts: [WL, botTip, Fpt], frontIsColored: false, doubleSidedColor: 'white', group: 'diamond', layer: 1.8, active: true },
+      { id: 'bt4-br', verts: [Fpt, botTip, WR], frontIsColored: false, doubleSidedColor: 'white', group: 'diamond', layer: 1.8, active: true },
+      // Back walls
+      { id: 'bt4-bk1', verts: [WL, crownTop, BackPt], frontIsColored: true, doubleSidedColor: 'colored', group: 'back', layer: 0.6 },
+      { id: 'bt4-bk2', verts: [crownTop, WR, BackPt], frontIsColored: true, doubleSidedColor: 'colored', group: 'back', layer: 0.6 },
+    ];
+    if (e < 0.96) {
+      s4Faces.push(
+        { id: 'bt4-bl2', verts: [WL, Fpt, brimMidL], frontIsColored: false, doubleSidedColor: 'white', group: 'diamond', layer: 1.85, active: true },
+        { id: 'bt4-br2', verts: [Fpt, WR, brimMidR], frontIsColored: false, doubleSidedColor: 'white', group: 'diamond', layer: 1.85, active: true }
+      );
+    }
 
     return {
-      faces: [
-        { id: 'bt4-fl', verts: [WL, Fpt, Tpt], frontIsColored: true, doubleSidedColor: 'colored', group: 'diamond', layer: 2, active: true },
-        { id: 'bt4-fr', verts: [Fpt, WR, Tpt], frontIsColored: true, doubleSidedColor: 'colored', group: 'diamond', layer: 2, active: true },
-        { id: 'bt4-bl', verts: [WL, Bpt, Fpt], frontIsColored: false, doubleSidedColor: 'white', group: 'diamond', layer: 1.8 },
-        { id: 'bt4-br', verts: [Fpt, Bpt, WR], frontIsColored: false, doubleSidedColor: 'white', group: 'diamond', layer: 1.8 },
-        { id: 'bt4-bk1', verts: [WL, Tpt, BackPt], frontIsColored: true, doubleSidedColor: 'colored', group: 'back', layer: 0.6 },
-        { id: 'bt4-bk2', verts: [Tpt, WR, BackPt], frontIsColored: true, doubleSidedColor: 'colored', group: 'back', layer: 0.6 },
-      ],
+      faces: s4Faces,
       creases: [{ from: [0, lerp(brimY, -0.68, e), 0.04], to: [0, lerp(hh, 0.68, e), 0.04], kind: 'valley' }],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-0.22, brimY, 0.2], [-0.46, -0.05, 0.32], [-0.7, 0, 0.08]),
-          arrowCurve: sampleQuadBezier([-0.24, brimY + 0.02, 0.24], [-0.48, -0.02, 0.36], [-0.68, 0, 0.1]),
+          path: sampleQuadBezier([-w * 0.92, brimY, 0.14], [-0.46, -0.06, 0.34], [-0.14, 0, 0.24]),
+          arrowCurve: sampleQuadBezier([-w * 0.9, brimY + 0.04, 0.18], [-0.48, -0.02, 0.38], [-0.16, 0.04, 0.26]),
           kind: 'pull',
         },
         {
-          path: sampleQuadBezier([0.22, brimY, 0.2], [0.46, -0.05, 0.32], [0.7, 0, 0.08]),
-          arrowCurve: sampleQuadBezier([0.24, brimY + 0.02, 0.24], [0.48, -0.02, 0.36], [0.68, 0, 0.1]),
+          path: sampleQuadBezier([w * 0.92, brimY, 0.14], [0.46, -0.06, 0.34], [0.14, 0, 0.24]),
+          arrowCurve: sampleQuadBezier([w * 0.9, brimY + 0.04, 0.18], [0.48, -0.02, 0.38], [0.16, 0.04, 0.26]),
           kind: 'pull',
         },
       ],
-      dragGuide: { from: [-0.22, brimY, 0], to: [-0.7, 0, 0] },
+      dragGuide: { from: [-w, brimY, 0], to: [0, 0, 0] },
       defaultCamera: { yaw: -0.26, pitch: 0.32, zoom: 1.05 },
     };
   }
@@ -716,23 +733,24 @@ export function buildBoatScene(
     };
   }
 
-  // Step 6 (D3=A): Pull LEFT & RIGHT tips outward cleanly -> WHITE boat hull + COLORED center sail!
+  // Step 6 (D3=A): Pull LEFT & RIGHT tips outward cleanly -> WHITE boat hull enclosing sail at t=0 -> COLORED center sail!
   const pull = e;
   const rock = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.09 : 0;
   const bowX = lerp(0.72, 1.04, pull);
+  const gunY = lerp(0.50, -0.04, pull);
   const deckY = lerp(-0.22, -0.04, pull);
-  const bowY = deckY + 0.12 * pull;
+  const bowY = lerp(-0.22, 0.08, pull);
   const keelY = lerp(-0.224, -0.44, pull);
-  const hullZ = lerp(0.06, 0.28, pull);
-  const sailH = lerp(0.50, 0.76, pull);
-  const sailW = lerp(0.64, 0.42, pull);
-  const sailZ = lerp(0.03, 0.14, pull);
+  const hullZ = lerp(0.08, 0.28, pull);
+  const sailH = lerp(0.42, 0.76, pull);
+  const sailW = lerp(0.54, 0.42, pull);
+  const sailZ = lerp(0.015, 0.14, pull);
   const rockPt = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, -0.2, 0], [0, 0, 1], rock);
 
   const bowL: Vec3 = [-bowX, bowY, 0];
   const bowR: Vec3 = [bowX, bowY, 0];
-  const gunF: Vec3 = [0, deckY, hullZ];
-  const gunB: Vec3 = [0, deckY, -hullZ];
+  const gunF: Vec3 = [0, gunY, hullZ];
+  const gunB: Vec3 = [0, gunY, -hullZ];
   const kF: Vec3 = [0, keelY, hullZ * 0.72];
   const kB: Vec3 = [0, keelY, -hullZ * 0.72];
   const sL: Vec3 = [-sailW, deckY, 0];
@@ -742,7 +760,7 @@ export function buildBoatScene(
   const sTop: Vec3 = [0, sailH, 0];
 
   const sailboatFaces: PaperFace[] = [
-    // Hull outer walls (D3=A: white, matching folded-up Step 3/6 outer brim!)
+    // Hull outer walls (D3=A: white, encloses hidden orange sail at pull=0!)
     { id: 'bt6-hfl', verts: [bowL, kF, gunF], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
     { id: 'bt6-hfr', verts: [kF, bowR, gunF], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
     { id: 'bt6-hbl', verts: [bowL, gunB, kB], frontIsColored: false, doubleSidedColor: 'white', group: 'hull', layer: 0 },
@@ -1097,14 +1115,14 @@ export function buildKabutoScene(
       ],
       dragGuide: { from: [0, yb, 0], to: [0, midY + 0.2, 0] },
       sortByLayer: true,
-      defaultCamera: { yaw: 0.45, pitch: 0.22, zoom: 1.06 },
+      defaultCamera: { yaw: -0.24, pitch: 0.26, zoom: 1.06 },
     };
   }
 
   // Step 7: Watertight 4-sided hollow 3D samurai helmet dome with normal-offset layers!
   const bob = rawT >= 0.99 && opts?.bobPhase ? Math.sin(opts.bobPhase) * 0.035 : 0;
-  const zFront = lerp(0.014, 0.28, e);
-  const zBack = lerp(-0.014, -0.28, e);
+  const zFront = lerp(0.008, 0.28, e);
+  const zBack = lerp(-0.008, -0.28, e);
   const Apex: Vec3 = [0, yt + bob, 0];
   const L: Vec3 = [-hw, midY + bob, 0];
   const R: Vec3 = [hw, midY + bob, 0];
@@ -1172,6 +1190,6 @@ export function buildKabutoScene(
             },
           ],
     dragGuide: { from: [0, midY, 0], to: [0, midY, 0.38] },
-    defaultCamera: { yaw: -0.32, pitch: 0.32, zoom: 1.08 },
+    defaultCamera: { yaw: -0.24, pitch: 0.26, zoom: 1.06 },
   };
 }

@@ -15,6 +15,21 @@ export interface VoiceLike {
 let activeTimer: number | null = null;
 let activeOnEnd: (() => void) | null = null;
 let activeVoiceWaitCleanup: (() => void) | null = null;
+let duckHandler: ((active: boolean) => void) | null = null;
+let duckActive = false;
+
+export function setSpeechDuckHandler(handler: ((active: boolean) => void) | null): void {
+  duckHandler = handler;
+  if (!handler) {
+    duckActive = false;
+  }
+}
+
+function notifyDuck(active: boolean): void {
+  if (duckActive === active) return;
+  duckActive = active;
+  duckHandler?.(active);
+}
 
 function clearSafetyTimer() {
   if (activeTimer !== null && typeof window !== 'undefined') {
@@ -146,6 +161,7 @@ export function stopSpeech(): void {
   } catch {
     // Gracefully ignore restricted Web Speech implementations
   }
+  notifyDuck(false);
   endCb?.();
 }
 
@@ -159,11 +175,13 @@ export function stopSpeech(): void {
 export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
   const clean = normalizeSpeechText(text);
   if (!clean || typeof window === 'undefined') {
+    notifyDuck(false);
     opts.onEnd?.();
     return;
   }
 
   stopSpeech();
+  notifyDuck(true);
   opts.onStart?.();
 
   const fallbackMs = Math.max(3000, clean.length * 360);
@@ -176,6 +194,7 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
       activeOnEnd = null;
     }
     clearSafetyTimer();
+    notifyDuck(false);
     opts.onEnd?.();
   };
 

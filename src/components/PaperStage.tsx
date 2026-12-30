@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CreaseLine2D, PaperFormat } from '../data/origamiCatalog';
 import type { PaperScene } from '../engine/craneGeometry';
 import { CameraState, clamp, projectPoint } from '../engine/math3d';
@@ -57,6 +57,15 @@ export const PaperStage: React.FC<PaperStageProps> = ({
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [stageSize, setStageSize] = useState(300);
   const [pipExpanded, setPipExpanded] = useState(false);
+
+  const hideGuides = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return new URLSearchParams(window.location.search).get('hideGuides') === '1';
+    } catch {
+      return false;
+    }
+  }, []);
 
   useEffect(() => {
     setPipExpanded(false);
@@ -125,8 +134,9 @@ export const PaperStage: React.FC<PaperStageProps> = ({
       size: stageSize,
       viewMode,
       showShadow: true,
+      hideGuides,
     });
-  }, [scene, paperHex, camera, stageSize, viewMode]);
+  }, [scene, paperHex, camera, stageSize, viewMode, hideGuides]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

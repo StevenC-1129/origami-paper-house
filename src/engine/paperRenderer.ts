@@ -17,6 +17,23 @@ export interface RenderOptions {
   size: number;
   viewMode: PaperViewMode;
   showShadow?: boolean;
+  hideGuides?: boolean;
+}
+
+export function getVisibleGuideCount(
+  scene: PaperScene,
+  viewMode: PaperViewMode = 'guide',
+  hideGuides = false
+): number {
+  if (viewMode === 'target' || hideGuides) return 0;
+  const overlayAlpha = scene.arrowOpacity ?? 1;
+  if (overlayAlpha <= 0.02) return 0;
+  const activeCreases = scene.creases.filter(
+    (c) => c.kind === 'valley' || c.kind === 'mountain'
+  ).length;
+  const extra =
+    viewMode === 'guide' ? scene.arrows.length + scene.targets.length : 0;
+  return activeCreases + extra;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -586,14 +603,31 @@ export function renderPaperScene(
     }
   }
 
-  // Overlays for Guide & Full views (hidden in Target preview so learner sees clean finished piece)
-  if (viewMode !== 'target') {
-    for (const c of scene.creases) {
-      if (viewMode === 'full' && c.kind === 'reference') continue;
-      drawCrease(ctx, c, camera, size);
+  // Overlays for Guide & Full views (hidden in Target preview or ?hideGuides=1)
+  if (viewMode !== 'target' && !opts.hideGuides) {
+    const overlayAlpha = scene.arrowOpacity ?? 1;
+
+    // Subtle fold-history reference lines stay visible (except in Full view)
+    if (viewMode !== 'full') {
+      for (const c of scene.creases) {
+        if (c.kind === 'reference') {
+          drawCrease(ctx, c, camera, size);
+        }
+      }
     }
 
-    const overlayAlpha = scene.arrowOpacity ?? 1;
+    // Active construction creases (valley/mountain) fade cleanly to 0 over t ∈ [0.85, 1.0]
+    if (overlayAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = overlayAlpha;
+      for (const c of scene.creases) {
+        if (c.kind === 'valley' || c.kind === 'mountain') {
+          drawCrease(ctx, c, camera, size);
+        }
+      }
+      ctx.restore();
+    }
+
     if (viewMode === 'guide' && overlayAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = overlayAlpha;

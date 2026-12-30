@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { FileText, Image as ImageIcon, Layers, Star } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { FileText, Image as ImageIcon, Layers, Search, Star, X } from 'lucide-react';
 import {
   DIFFICULTY_META,
   DifficultyTier,
@@ -10,24 +10,33 @@ import {
 } from '../data/origamiCatalog';
 import { OrigamiThumb } from '../components/OrigamiThumb';
 import { TopBar } from '../components/TopBar';
+import { AudioControls } from '../components/AudioControls';
 import { BottomNav, NavTab } from '../components/BottomNav';
 
 interface HomeScreenProps {
   totalStars: number;
   watchedModels: OrigamiModelId[];
   photographedModels: OrigamiModelId[];
+  lastSelectedModelId: OrigamiModelId | null;
+  bgmMuted: boolean;
+  voiceMuted: boolean;
+  onToggleBgm: () => void;
+  onToggleVoice: () => void;
   onStartModel: (modelId: OrigamiModelId) => void;
   onNavigateTab: (tab: NavTab) => void;
 }
 
-type FilterId = 'all' | DifficultyTier | 'plane';
+type FilterId = 'all' | DifficultyTier | 'animal' | 'plane' | 'life' | 'nature_vehicle';
 
 const FILTER_OPTIONS: Array<{ id: FilterId; label: string }> = [
   { id: 'all', label: `全部 (${ORIGAMI_MODEL_ORDER.length})` },
   { id: 'easy', label: '簡單' },
   { id: 'medium', label: '進階' },
   { id: 'hard', label: '挑戰' },
+  { id: 'animal', label: '動物' },
   { id: 'plane', label: '紙飛機' },
+  { id: 'life', label: '生活小物' },
+  { id: 'nature_vehicle', label: '花草建築' },
   { id: 'modular', label: '多張組合' },
 ];
 
@@ -35,23 +44,57 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   totalStars,
   watchedModels,
   photographedModels,
+  lastSelectedModelId,
+  bgmMuted,
+  voiceMuted,
+  onToggleBgm,
+  onToggleVoice,
   onStartModel,
   onNavigateTab,
 }) => {
   const [filter, setFilter] = useState<FilterId>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const copy = HOME_COPY;
 
-  const visibleModels = ORIGAMI_MODEL_ORDER.map((id) => ORIGAMI_MODELS[id]).filter(
-    (m) =>
-      filter === 'all' ||
-      (filter === 'plane' ? m.category === 'plane' : m.difficulty === filter)
-  );
+  const visibleModels = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return ORIGAMI_MODEL_ORDER.map((id) => ORIGAMI_MODELS[id]).filter((m) => {
+      const matchFilter =
+        filter === 'all' ||
+        (filter === 'animal'
+          ? m.category === 'animal'
+          : filter === 'plane'
+          ? m.category === 'plane'
+          : filter === 'life'
+          ? m.category === 'life'
+          : filter === 'nature_vehicle'
+          ? m.category === 'nature' || m.category === 'vehicle'
+          : m.difficulty === filter);
+      if (!matchFilter) return false;
+      if (!q) return true;
+      return (
+        m.name.toLowerCase().includes(q) ||
+        m.shortName.toLowerCase().includes(q) ||
+        m.subtitle.toLowerCase().includes(q) ||
+        m.sheetSummary.toLowerCase().includes(q)
+      );
+    });
+  }, [filter, searchQuery]);
 
   return (
     <div className="app-shell">
-      <TopBar />
+      <TopBar
+        rightExtra={
+          <AudioControls
+            bgmMuted={bgmMuted}
+            voiceMuted={voiceMuted}
+            onToggleBgm={onToggleBgm}
+            onToggleVoice={onToggleVoice}
+          />
+        }
+      />
 
-      <main className="flex-1 min-h-0 home-scroll-safe w-full max-w-[720px] lg:max-w-[960px] mx-auto px-[15px] sm:px-6 pt-3 pb-4 flex flex-col gap-[12px]">
+      <main className="flex-1 min-h-0 home-scroll-safe w-full max-w-[720px] lg:max-w-[1040px] mx-auto px-[15px] sm:px-6 pt-3 pb-4 flex flex-col gap-[12px]">
         <div className="flex flex-col gap-[12px] sm:gap-4 w-full">
           {/* 1. Hero Bento Card (#FFF8EC + dashed #DD9A74 + translucent honey washi tape) */}
           <section className="washi-hero-card p-[14px] sm:p-5 flex items-center gap-3 sm:gap-5">
@@ -81,21 +124,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
           </section>
 
-          {/* 2. 主題作品庫 (Filter chips + 13-model grid ordered Easy -> Hard -> Modular) */}
+          {/* 2. 主題作品庫 (Search + Filter chips + 50-model grid ordered Easy -> Hard -> Modular) */}
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <h2 className="text-[11.5px] sm:text-xs font-black tracking-[0.03em] text-[#7C5E4B] m-0">
-                主題作品庫
+                主題作品庫（共 {ORIGAMI_MODEL_ORDER.length} 件）
               </h2>
               <span className="text-[11px] font-extrabold text-[#7C5E4B] tabular-nums">
                 已收集 {totalStars} / {ORIGAMI_MODEL_ORDER.length * 2} ★
               </span>
             </div>
 
+            <div className="relative flex items-center">
+              <Search
+                className="w-4 h-4 text-[#7C5E4B] absolute left-3.5 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="home-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="搜尋作品名稱（例如：小狗、鋼琴、青蛙、紙飛機）"
+                aria-label="搜尋摺紙作品"
+                className="w-full min-h-[48px] pl-10 pr-11 rounded-[14px] bg-[#FFFDF7] border-[1.5px] border-[#E7D8C0] text-[13px] font-bold text-[#3B281E] placeholder:text-[#9B846C] focus:outline-none focus:border-[#E06D43] shadow-[inset_0_1px_2px_rgba(120,82,48,0.06)]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="清除搜尋文字"
+                  className="absolute right-1 w-10 h-10 inline-flex items-center justify-center rounded-xl text-[#7C5E4B] hover:bg-[#FBF0DD]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
             <div
               className="flex flex-nowrap overflow-x-auto gap-1.5 pb-0.5 chips-scroll"
               role="tablist"
-              aria-label="篩選摺紙難度"
+              aria-label="篩選摺紙難度與分類"
             >
               {FILTER_OPTIONS.map((opt) => {
                 const isAct = filter === opt.id;
@@ -116,9 +185,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               })}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-[10px] sm:gap-3">
+            {visibleModels.length === 0 ? (
+              <div className="washi-card p-6 text-center flex flex-col items-center gap-2.5">
+                <div className="font-black text-sm text-[#3B281E]">
+                  找不到符合「{searchQuery}」的作品喔
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilter('all');
+                  }}
+                  className="washi-btn washi-btn-tint !min-h-[48px] text-xs"
+                >
+                  顯示全部 {ORIGAMI_MODEL_ORDER.length} 件作品
+                </button>
+              </div>
+            ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-[10px] sm:gap-3">
               {visibleModels.map((m) => {
-                const isFox = m.id === 'fox';
+                const isSelected = m.id === lastSelectedModelId;
                 const meta = DIFFICULTY_META[m.difficulty];
                 const earnedStars =
                   (watchedModels.includes(m.id) ? 1 : 0) +
@@ -131,9 +217,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <button
                     key={m.id}
                     type="button"
+                    data-model-id={m.id}
+                    aria-current={isSelected ? 'true' : undefined}
                     onClick={() => onStartModel(m.id)}
                     className={`${
-                      isFox
+                      isSelected
                         ? 'washi-card--primary'
                         : 'washi-card washi-card--dogear hover:bg-[#FFF8EC]'
                     } p-3 pr-5 sm:p-3.5 sm:pr-6 text-left flex flex-col justify-between gap-2 min-h-[122px] cursor-pointer active:translate-y-0.5 transition-all`}
@@ -146,7 +234,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       {earnedStars > 0 && (
                         <span
                           className={`inline-flex items-center justify-center gap-0.5 px-1.5 h-6 rounded-full shrink-0 ${
-                            isFox
+                            isSelected
                               ? 'bg-[#FFFDF7] text-[#E8A838]'
                               : 'bg-[#FDF3DC] border border-[#E6C987] text-[#E8A838]'
                           }`}
@@ -163,7 +251,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <span
                           className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight"
                           style={
-                            isFox
+                            isSelected
                               ? {
                                   backgroundColor: 'rgba(255, 248, 236, 0.22)',
                                   color: '#FFFFFF',
@@ -179,17 +267,35 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           {meta.shortLabel}
                         </span>
                         {isA4OrSquare && (
-                          <span className="inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] leading-tight whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-[#FFF8EC]/20 text-white border-[#FFF8EC]/45'
+                                : 'bg-[#FBF0DD] text-[#7C3F21] border-[#DFB775]'
+                            }`}
+                          >
                             A4 / 色紙
                           </span>
                         )}
                         {isRectA4 && (
-                          <span className="inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] leading-tight whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-[#FFF8EC]/20 text-white border-[#FFF8EC]/45'
+                                : 'bg-[#FBF0DD] text-[#7C3F21] border-[#DFB775]'
+                            }`}
+                          >
                             長方形／A4
                           </span>
                         )}
                         {isMulti && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#EBF1F6] text-[#355473] border border-[#B8CDE0] leading-tight">
+                          <span
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight ${
+                              isSelected
+                                ? 'bg-[#FFF8EC]/20 text-white border-[#FFF8EC]/45'
+                                : 'bg-[#EBF1F6] text-[#355473] border-[#B8CDE0]'
+                            }`}
+                          >
                             <Layers className="w-2.5 h-2.5" />
                             {m.sheetCount} 張
                           </span>
@@ -198,7 +304,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                       <div
                         className={`font-black text-[13.5px] sm:text-[14.5px] leading-tight ${
-                          isFox ? 'text-white' : 'text-[#3B281E]'
+                          isSelected ? 'text-white' : 'text-[#3B281E]'
                         }`}
                       >
                         {m.name}
@@ -206,7 +312,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
                       <div
                         className={`text-[11px] font-bold leading-snug tabular-nums ${
-                          isFox ? 'text-white/90' : 'text-[#7C5E4B]'
+                          isSelected ? 'text-white/90' : 'text-[#7C5E4B]'
                         }`}
                       >
                         {isMulti ? `${m.sheetSummary}・` : ''}
@@ -217,6 +323,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* 3. 摺紙小工具 */}

@@ -18,8 +18,19 @@ import {
   buildBoomerangPlaneScene,
   buildDistancePlaneScene,
 } from '../engine/airplaneModelsGeometry';
+import type { CameraState } from '../engine/math3d';
+import {
+  CompiledModel,
+  ModelDef,
+  compileOrigamiModel,
+} from '../engine/origamiFoldEngine';
+import { ANIMAL_MODEL_DEFS } from './models/animalModels';
+import { LIFE_NATURE_MODEL_DEFS } from './models/lifeNatureModels';
+import { PLANE_MODEL_DEFS } from './models/planeModels';
+import { MODULAR_NEW_MODEL_DEFS } from './models/modularNewModels';
 
 export type OrigamiModelId =
+  // 13 legacy audited models
   | 'fox'
   | 'cup'
   | 'heart'
@@ -32,26 +43,108 @@ export type OrigamiModelId =
   | 'crane'
   | 'shuriken'
   | 'sonobe'
-  | 'magicstar';
+  | 'magicstar'
+  // 13 animal & butterfly models
+  | 'puppy'
+  | 'kitty'
+  | 'whale'
+  | 'piggy'
+  | 'koala'
+  | 'penguin'
+  | 'fish'
+  | 'cicada'
+  | 'bunny'
+  | 'owl'
+  | 'swan'
+  | 'butterfly'
+  | 'frog'
+  // 17 life, nature, vehicle & box models
+  | 'tulip'
+  | 'icecream'
+  | 'mushroom'
+  | 'bookmark'
+  | 'envelope'
+  | 'crown'
+  | 'ghost'
+  | 'yacht'
+  | 'fan'
+  | 'house'
+  | 'piano'
+  | 'rocket'
+  | 'tshirt'
+  | 'dress'
+  | 'christmas_tree'
+  | 'fortune_teller'
+  | 'masu_box'
+  // 4 new plane models
+  | 'glider_plane'
+  | 'ring_glider'
+  | 'jet_plane'
+  | 'stealth_plane'
+  // 3 new modular models
+  | 'wreath'
+  | 'pinwheel_mod'
+  | 'spinning_top';
 
 export type DifficultyTier = 'easy' | 'medium' | 'hard' | 'modular';
-export type OrigamiCategory = 'classic' | 'plane' | 'modular';
+export type OrigamiCategory = 'animal' | 'plane' | 'life' | 'nature' | 'vehicle' | 'modular';
 export type PaperFormat = 'square' | 'a4-or-square' | 'rect-a4';
 
 export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
+  // Easy (23)
   'fox',
   'cup',
   'heart',
+  'puppy',
+  'kitty',
+  'tulip',
+  'icecream',
+  'mushroom',
+  'bookmark',
+  'envelope',
+  'crown',
+  'whale',
+  'piggy',
+  'koala',
+  'penguin',
+  'fish',
+  'cicada',
+  'ghost',
+  'yacht',
   'dart_plane',
+  'glider_plane',
+  'ring_glider',
+  'fan',
+  // Medium (16)
   'boat',
   'loop_plane',
   'boomerang_plane',
   'kabuto',
+  'jet_plane',
+  'stealth_plane',
+  'house',
+  'piano',
+  'rocket',
+  'tshirt',
+  'dress',
+  'christmas_tree',
+  'bunny',
+  'owl',
+  'swan',
+  'fortune_teller',
+  // Hard (5)
   'distance_plane',
   'crane',
+  'butterfly',
+  'frog',
+  'masu_box',
+  // Modular (6)
   'shuriken',
   'sonobe',
   'magicstar',
+  'wreath',
+  'pinwheel_mod',
+  'spinning_top',
 ];
 
 export function isOrigamiModelId(value: unknown): value is OrigamiModelId {
@@ -164,6 +257,8 @@ export interface OrigamiModelSpec {
   starsReward: number;
   prepPill: string;
   subtitle: string;
+  thumbHex?: string;
+  thumbCamera?: CameraState;
   stages: UnifiedStage[];
   steps: UnifiedStep[];
 }
@@ -374,7 +469,7 @@ const CUP_DATA = buildStages([
       },
       {
         chipLabel: '折杯口',
-        badge: '谷折',
+        badge: '前後反折',
         actionTitle: '前後頂端小三角往下翻',
         prompt: '頂端有兩層小三角，前面那層往前翻下，後面那層往後翻下卡好。',
         introPill: '目標：前後杯口邊緣反折固定',
@@ -607,7 +702,7 @@ const BOAT_DATA = buildStages([
         prompt: '把帽簷左右突出來的小尖角折向另一面藏好，變成整齊的紙帽。',
         introPill: '目標：收邊扣緊帽簷不彈開',
         mnemonic: '小提醒：四個小角往裡抱，紙帽變得超牢固！',
-        whyCard: '角落反摺互鎖能鎖住前後帽簷，讓下一步撐開時不會鬆脫。',
+        whyCard: '角落反摺互鎖能鎖住前後帽簷，讓下一步撐開時不會鬆脫。（展開折痕圖以初始白面朝上計算，故背面山折會顯示為藍虛線。）',
         lookCue: '看左右兩邊短短的深陶紅山折線。',
         guideCue: '把突出的尖角順著邊線往後摺進去。',
         gentleRetryHint: '輕輕把左右尖角往背後收好喔 ✨',
@@ -633,7 +728,7 @@ const BOAT_DATA = buildStages([
         introPill: '目標：紙帽神奇變身成小菱形',
         mnemonic: '小提醒：拉開底部再壓平，三角形魔法變菱形！',
         whyCard: '這是摺紙經典的 90° 轉向變形，把原本水平摺線轉成對角骨架。',
-        lookCue: '看往左右拉開的蜂蜜黃雙向箭頭。',
+        lookCue: '看從左右兩角往中間靠攏的蜂蜜黃箭頭。',
         guideCue: '慢慢拖動拉桿，觀察帽子怎麼撐開壓平變菱形。',
         gentleRetryHint: '慢慢拉開底部就會變成正方形囉 ✨',
         cpLines: [
@@ -896,7 +991,7 @@ const KABUTO_DATA = buildStages([
         chipLabel: '後片塞入',
         badge: '山折',
         actionTitle: '後方三角形往內反折',
-        prompt: '轉到背面，把剩下的後面那片三角形往帽身內側折進去收齊。',
+        prompt: '從背面把後層下尖角往帽身內側山折塞進去收齊。',
         introPill: '目標：收齊後緣方便站立',
         mnemonic: '小提醒：把後面小尾巴摺進口袋裡收好！',
         whyCard: '把後片收進內部能固定帽子圓環，讓頭盔不容易鬆散打開。',
@@ -1577,13 +1672,13 @@ const SONOBE_DATA = buildStages([
       },
       {
         chipLabel: '摺雙尖翼',
-        badge: '谷折',
+        badge: '山折',
         actionTitle: '把左右尖翅翻起垂直 90°',
-        prompt: '沿著中央正方形的左右兩邊，把兩隻尖尖的插舌往後翻起 90°。',
+        prompt: '先翻到平滑的有色背面，再沿著中央正方形的兩邊，把兩隻尖尖的插舌往後山折翻起 90°。',
         introPill: '目標：一片正方形面＋兩支插舌完成',
         mnemonic: '小提醒：正方形是牆壁，兩隻小翅膀是插頭！',
         whyCard: '90° 立起的兩片插舌，剛好負責扣進旁邊那兩片立方體面的口袋裡。',
-        lookCue: '看正方形兩邊的垂直折線。',
+        lookCue: '先看翻面箭頭，再看兩條深陶紅山折線。',
         guideCue: '把左右兩個三角插舌輕輕折起來成直角。',
         gentleRetryHint: '不用壓死，站直直的比較好插口袋 ✨',
         cpLines: [
@@ -2017,14 +2112,14 @@ const DART_PLANE_DATA = buildStages([
           { x1: 50, y1: 10, x2: 79, y2: 80, kind: 'existing' },
           { x1: 21, y1: 22, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'existing' },
-          { x1: 59, y1: 31.7, x2: 59, y2: 90, kind: 'valley' },
-          { x1: 59, y1: 31.7, x2: 79, y2: 51.7, kind: 'mountain' },
-          { x1: 71.7, y1: 19, x2: 79, y2: 19, kind: 'mountain' },
-          { x1: 71.7, y1: 19, x2: 79, y2: 26.3, kind: 'valley' },
-          { x1: 41, y1: 31.7, x2: 41, y2: 90, kind: 'valley' },
-          { x1: 21, y1: 51.7, x2: 41, y2: 31.7, kind: 'mountain' },
-          { x1: 21, y1: 19, x2: 28.3, y2: 19, kind: 'mountain' },
-          { x1: 21, y1: 26.3, x2: 28.3, y2: 19, kind: 'valley' },
+          { x1: 59, y1: 31.72, x2: 59, y2: 90, kind: 'valley' },
+          { x1: 59, y1: 31.72, x2: 79, y2: 51.72, kind: 'mountain' },
+          { x1: 71.75, y1: 19, x2: 79, y2: 19, kind: 'mountain' },
+          { x1: 71.75, y1: 19, x2: 79, y2: 26.25, kind: 'valley' },
+          { x1: 41, y1: 31.72, x2: 41, y2: 90, kind: 'valley' },
+          { x1: 21, y1: 51.72, x2: 41, y2: 31.72, kind: 'mountain' },
+          { x1: 21, y1: 19, x2: 28.25, y2: 19, kind: 'mountain' },
+          { x1: 21, y1: 26.25, x2: 28.25, y2: 19, kind: 'valley' },
         ],
       },
       {
@@ -2046,14 +2141,14 @@ const DART_PLANE_DATA = buildStages([
           { x1: 50, y1: 10, x2: 79, y2: 80, kind: 'existing' },
           { x1: 21, y1: 22, x2: 50, y2: 10, kind: 'existing' },
           { x1: 50, y1: 10, x2: 79, y2: 22, kind: 'existing' },
-          { x1: 59, y1: 31.7, x2: 59, y2: 90, kind: 'existing' },
-          { x1: 59, y1: 31.7, x2: 79, y2: 51.7, kind: 'existing' },
-          { x1: 71.7, y1: 19, x2: 79, y2: 19, kind: 'existing' },
-          { x1: 71.7, y1: 19, x2: 79, y2: 26.3, kind: 'existing' },
-          { x1: 41, y1: 31.7, x2: 41, y2: 90, kind: 'existing' },
-          { x1: 21, y1: 51.7, x2: 41, y2: 31.7, kind: 'existing' },
-          { x1: 21, y1: 19, x2: 28.3, y2: 19, kind: 'existing' },
-          { x1: 21, y1: 26.3, x2: 28.3, y2: 19, kind: 'existing' },
+          { x1: 59, y1: 31.72, x2: 59, y2: 90, kind: 'existing' },
+          { x1: 59, y1: 31.72, x2: 79, y2: 51.72, kind: 'existing' },
+          { x1: 71.75, y1: 19, x2: 79, y2: 19, kind: 'existing' },
+          { x1: 71.75, y1: 19, x2: 79, y2: 26.25, kind: 'existing' },
+          { x1: 41, y1: 31.72, x2: 41, y2: 90, kind: 'existing' },
+          { x1: 21, y1: 51.72, x2: 41, y2: 31.72, kind: 'existing' },
+          { x1: 21, y1: 19, x2: 28.25, y2: 19, kind: 'existing' },
+          { x1: 21, y1: 26.25, x2: 28.25, y2: 19, kind: 'existing' },
         ],
       },
     ],
@@ -2716,13 +2811,50 @@ const DISTANCE_PLANE_DATA = buildStages([
   },
 ]);
 
+const ALL_NEW_MODEL_DEFS: ModelDef[] = [
+  ...ANIMAL_MODEL_DEFS,
+  ...LIFE_NATURE_MODEL_DEFS,
+  ...PLANE_MODEL_DEFS,
+  ...MODULAR_NEW_MODEL_DEFS,
+];
+
+const COMPILED_MODEL_MAP: Record<string, CompiledModel> = {};
+for (const def of ALL_NEW_MODEL_DEFS) {
+  COMPILED_MODEL_MAP[def.id] = compileOrigamiModel(def);
+}
+
+const COMPILED_SPECS = Object.fromEntries(
+  ALL_NEW_MODEL_DEFS.map((def) => {
+    const compiled = COMPILED_MODEL_MAP[def.id];
+    const spec: OrigamiModelSpec = {
+      id: def.id as OrigamiModelId,
+      name: def.name,
+      shortName: def.shortName,
+      difficulty: def.difficulty,
+      category: def.category,
+      paperFormat: def.paperFormat,
+      sheetCount: def.sheetCount,
+      sheetSummary: def.sheetSummary,
+      totalSteps: compiled.totalSteps,
+      starsReward: def.starsReward ?? (def.difficulty === 'easy' ? 1 : def.difficulty === 'medium' ? 2 : 3),
+      prepPill: def.prepPill,
+      subtitle: def.subtitle,
+      thumbHex: def.thumbHex,
+      thumbCamera: def.thumbCamera,
+      stages: compiled.stages,
+      steps: compiled.steps,
+    };
+    return [def.id, spec];
+  })
+) as Record<Exclude<OrigamiModelId, 'fox' | 'cup' | 'heart' | 'dart_plane' | 'boat' | 'loop_plane' | 'boomerang_plane' | 'kabuto' | 'distance_plane' | 'crane' | 'shuriken' | 'sonobe' | 'magicstar'>, OrigamiModelSpec>;
+
 export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
   fox: {
     id: 'fox',
     name: '和紙小狐狸',
     shortName: '小狐狸',
     difficulty: 'easy',
-    category: 'classic',
+    category: 'animal',
     paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
@@ -2738,7 +2870,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '小紙杯',
     shortName: '小紙杯',
     difficulty: 'easy',
-    category: 'classic',
+    category: 'life',
     paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
@@ -2754,7 +2886,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '立體愛心',
     shortName: '愛心',
     difficulty: 'easy',
-    category: 'classic',
+    category: 'life',
     paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
@@ -2786,7 +2918,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '經典小帆船',
     shortName: '小帆船',
     difficulty: 'medium',
-    category: 'classic',
+    category: 'vehicle',
     paperFormat: 'rect-a4',
     sheetCount: 1,
     sheetSummary: 'A4 / 長方形',
@@ -2834,7 +2966,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '武士頭盔',
     shortName: '武士頭盔',
     difficulty: 'medium',
-    category: 'classic',
+    category: 'life',
     paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
@@ -2866,7 +2998,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     name: '經典千紙鶴',
     shortName: '千紙鶴',
     difficulty: 'hard',
-    category: 'classic',
+    category: 'animal',
     paperFormat: 'square',
     sheetCount: 1,
     sheetSummary: '1 張色紙',
@@ -2925,7 +3057,44 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     stages: MAGICSTAR_DATA.stages,
     steps: MAGICSTAR_DATA.steps,
   },
+  ...COMPILED_SPECS,
 };
+
+export function getStepDiagramT(
+  modelId: OrigamiModelId,
+  stepIdx: number,
+  displayT: number
+): number {
+  if (modelId === 'fox' && stepIdx === 0) {
+    return displayT > 0.45 ? 0.52 : 0.02;
+  }
+  if (modelId === 'boomerang_plane' && stepIdx === 2) {
+    return displayT > 0.52 ? 0.58 : 0.02;
+  }
+  if (modelId === 'loop_plane' && stepIdx === 3) {
+    return displayT > 0.68 ? 0.72 : 0.02;
+  }
+  if (modelId === 'distance_plane' && stepIdx === 3) {
+    return displayT > 0.68 ? 0.72 : 0.02;
+  }
+  if (modelId === 'magicstar' && stepIdx === 4) {
+    return displayT > 0.55 ? 0.6 : 0.02;
+  }
+  if (modelId === 'shuriken' && stepIdx === 6) {
+    return displayT > 0.48 ? 0.54 : 0.02;
+  }
+  if (modelId === 'sonobe' && stepIdx === 3) {
+    return displayT > 0.32 ? 0.36 : 0.02;
+  }
+  if (modelId === 'crane' && (stepIdx === 4 || stepIdx === 5)) {
+    return 0.35;
+  }
+  const compiled = COMPILED_MODEL_MAP[modelId];
+  if (compiled?.twoPhaseSteps.has(stepIdx)) {
+    return displayT > 0.48 ? 0.54 : 0.02;
+  }
+  return 0.02;
+}
 
 export function buildOrigamiScene(
   modelId: OrigamiModelId,
@@ -2934,72 +3103,77 @@ export function buildOrigamiScene(
   opts?: { flapPhase?: number; primaryHex?: string }
 ): PaperScene {
   let scene: PaperScene;
-  switch (modelId) {
-    case 'fox':
-      scene = buildFoxScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
-      break;
-    case 'cup':
-      scene = buildCupScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
-      break;
-    case 'heart':
-      scene = buildHeartScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
-      break;
-    case 'dart_plane':
-      scene = buildDartPlaneScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'loop_plane':
-      scene = buildLoopPlaneScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'boomerang_plane':
-      scene = buildBoomerangPlaneScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'distance_plane':
-      scene = buildDistancePlaneScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'boat':
-      scene = buildBoatScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
-      break;
-    case 'kabuto':
-      scene = buildKabutoScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
-      break;
-    case 'shuriken':
-      scene = buildShurikenScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'sonobe':
-      scene = buildSonobeScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'magicstar':
-      scene = buildMagicStarScene(stepIdx, rawT, {
-        bobPhase: opts?.flapPhase,
-        primaryHex: opts?.primaryHex,
-      });
-      break;
-    case 'crane':
-    default:
-      scene = buildCraneScene(stepIdx, rawT, { flapPhase: opts?.flapPhase });
-      break;
+  const compiled = COMPILED_MODEL_MAP[modelId];
+  if (compiled) {
+    scene = compiled.buildScene(stepIdx, rawT, opts);
+  } else {
+    switch (modelId) {
+      case 'fox':
+        scene = buildFoxScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+        break;
+      case 'cup':
+        scene = buildCupScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+        break;
+      case 'heart':
+        scene = buildHeartScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+        break;
+      case 'dart_plane':
+        scene = buildDartPlaneScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'loop_plane':
+        scene = buildLoopPlaneScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'boomerang_plane':
+        scene = buildBoomerangPlaneScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'distance_plane':
+        scene = buildDistancePlaneScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'boat':
+        scene = buildBoatScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+        break;
+      case 'kabuto':
+        scene = buildKabutoScene(stepIdx, rawT, { bobPhase: opts?.flapPhase });
+        break;
+      case 'shuriken':
+        scene = buildShurikenScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'sonobe':
+        scene = buildSonobeScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'magicstar':
+        scene = buildMagicStarScene(stepIdx, rawT, {
+          bobPhase: opts?.flapPhase,
+          primaryHex: opts?.primaryHex,
+        });
+        break;
+      case 'crane':
+      default:
+        scene = buildCraneScene(stepIdx, rawT, { flapPhase: opts?.flapPhase });
+        break;
+    }
   }
 
   const arrowOpacity =
-    rawT <= 0.72 ? 1 : Math.max(0, 1 - (rawT - 0.72) / 0.25);
+    rawT <= 0.85 ? 1 : Math.max(0, 1 - (rawT - 0.85) / 0.15);
 
   return {
     ...scene,

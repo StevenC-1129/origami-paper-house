@@ -2,9 +2,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import {
   normalizeSpeechText,
   pickTaiwanFemaleVoice,
+  setSpeechDuckHandler,
   speakZhTW,
   stopSpeech,
 } from '../speech';
+import { createOrigamiBgmPlayer } from '../bgm';
 
 const originalWindow = (globalThis as Record<string, unknown>).window;
 const originalUtterance = (globalThis as Record<string, unknown>).SpeechSynthesisUtterance;
@@ -205,3 +207,91 @@ describe('speechZhTW & stopSpeech', () => {
     expect(spoken.length).toBe(1);
   });
 });
+
+describe('BGM player & TTS auto-ducking', () => {
+  test('createOrigamiBgmPlayer persists mute state and tracks base/duck effective volumes', () => {
+    const store = new Map<string, string>();
+    (globalThis as Record<string, unknown>).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+      },
+    };
+
+    const player = createOrigamiBgmPlayer({
+      storageKey: 'test_bgm_muted',
+      baseVolume: 0.32,
+      duckVolume: 0.1,
+    });
+    expect(player.muted).toBe(false);
+    expect(player.effectiveVolume).toBeCloseTo(0.32, 4);
+
+    player.duckForTTS(true);
+    expect(player.ducking).toBe(true);
+    expect(player.effectiveVolume).toBeCloseTo(0.1, 4);
+
+    player.duckForTTS(false);
+    expect(player.ducking).toBe(false);
+    expect(player.effectiveVolume).toBeCloseTo(0.32, 4);
+
+    expect(player.setMuted(true)).toBe(true);
+    expect(store.get('test_bgm_muted')).toBe('1');
+    expect(player.effectiveVolume).toBe(0);
+
+    const playerReloaded = createOrigamiBgmPlayer({ storageKey: 'test_bgm_muted' });
+    expect(playerReloaded.muted).toBe(true);
+    expect(playerReloaded.effectiveVolume).toBe(0);
+  });
+
+  test('setSpeechDuckHandler ducks on speakZhTW start and restores once on end/stop', () => {
+    const events: boolean[] = [];
+    let activeUtterance: { onend: (() => void) | null } | null = null;
+
+    class FakeUtterance {
+      text: string;
+      lang = '';
+      rate = 1;
+      pitch = 1;
+      voice: unknown = null;
+      onend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+
+    (globalThis as Record<string, unknown>).SpeechSynthesisUtterance = FakeUtterance;
+    (globalThis as Record<string, unknown>).window = {
+      setTimeout: () => 999,
+      clearTimeout: () => {},
+      speechSynthesis: {
+        getVoices: () => [{ lang: 'zh-TW', name: 'Meijia' }],
+        speak: (u: FakeUtterance) => {
+          activeUtterance = u;
+        },
+        pause: () => {},
+        cancel: () => {},
+      },
+    };
+
+    setSpeechDuckHandler((active) => events.push(active));
+    speakZhTW('測試壓低音量。');
+    expect(events).toEqual([true]);
+
+    activeUtterance?.onend?.();
+    expect(events).toEqual([true, false]);
+
+    // Calling stopSpeech after already finished must not double-fire false
+    stopSpeech();
+    expect(events).toEqual([true, false]);
+
+    speakZhTW('再次測試。');
+    stopSpeech();
+    expect(events).toEqual([true, false, true, false]);
+
+    setSpeechDuckHandler(null);
+  });
+});
+

@@ -17,6 +17,7 @@ import {
   buildFinalCraneScene,
   computeSquareBaseVertices,
 } from '../craneGeometry';
+import { getVisibleGuideCount } from '../paperRenderer';
 import {
   CameraState,
   Vec3,
@@ -43,26 +44,32 @@ function getBoundingBox(verts: Array<[number, number, number]>) {
   };
 }
 
-describe('Origami Catalog Integrity (13 Models, 99 Steps)', () => {
-  test('contains all 13 ordered models with 99 total steps and complete copy', () => {
-    expect(ORIGAMI_MODEL_ORDER.length).toBe(13);
-    expect(ORIGAMI_MODEL_ORDER).toEqual([
-      'fox',
-      'cup',
-      'heart',
-      'dart_plane',
-      'boat',
-      'loop_plane',
-      'boomerang_plane',
-      'kabuto',
-      'distance_plane',
-      'crane',
-      'shuriken',
-      'sonobe',
-      'magicstar',
-    ]);
+const LEGACY_13_IDS = [
+  'fox',
+  'cup',
+  'heart',
+  'dart_plane',
+  'boat',
+  'loop_plane',
+  'boomerang_plane',
+  'kabuto',
+  'distance_plane',
+  'crane',
+  'shuriken',
+  'sonobe',
+  'magicstar',
+] as const;
 
-    const expectedCounts: Record<string, number> = {
+describe('Origami Catalog Integrity (50 Models)', () => {
+  test('contains all 50 unique models with 13 legacy models preserved (99 legacy steps) and complete copy', () => {
+    expect(ORIGAMI_MODEL_ORDER.length).toBe(50);
+    expect(new Set(ORIGAMI_MODEL_ORDER).size).toBe(50);
+
+    for (const lid of LEGACY_13_IDS) {
+      expect(ORIGAMI_MODEL_ORDER).toContain(lid);
+    }
+
+    const expectedLegacyCounts: Record<string, number> = {
       fox: 4,
       cup: 5,
       heart: 5,
@@ -78,19 +85,23 @@ describe('Origami Catalog Integrity (13 Models, 99 Steps)', () => {
       magicstar: 7,
     };
 
-    const totalSteps = ORIGAMI_MODEL_ORDER.reduce(
+    const legacyTotal = LEGACY_13_IDS.reduce(
       (sum, id) => sum + ORIGAMI_MODELS[id].totalSteps,
       0
     );
-    expect(totalSteps).toBe(99);
+    expect(legacyTotal).toBe(99);
     expect(CRANE_STAGES.length).toBe(6);
     expect(TOTAL_CRANE_STEPS).toBe(20);
     expect(CRANE_STEPS.length).toBe(20);
 
     for (const id of ORIGAMI_MODEL_ORDER) {
       const model = ORIGAMI_MODELS[id];
-      expect(model.totalSteps).toBe(expectedCounts[id]);
-      expect(model.steps.length).toBe(expectedCounts[id]);
+      if (expectedLegacyCounts[id]) {
+        expect(model.totalSteps).toBe(expectedLegacyCounts[id]);
+      } else {
+        expect(model.totalSteps).toBeGreaterThanOrEqual(5);
+      }
+      expect(model.steps.length).toBe(model.totalSteps);
       expect(model.sheetCount).toBeGreaterThanOrEqual(1);
       expect(DIFFICULTY_META[model.difficulty]).toBeDefined();
       expect(model.prepPill.length).toBeGreaterThan(0);
@@ -113,7 +124,7 @@ describe('Origami Catalog Integrity (13 Models, 99 Steps)', () => {
   });
 });
 
-describe('All 13 3D Geometry Engines Verification', () => {
+describe('All 50 3D Geometry Engines Verification', () => {
   test('every step of every model yields finite non-degenerate faces across t in [0..1]', () => {
     const tValues = [0, 0.25, 0.5, 0.75, 1];
     for (const id of ORIGAMI_MODEL_ORDER) {
@@ -140,11 +151,55 @@ describe('All 13 3D Geometry Engines Verification', () => {
     }
   });
 
+  test('all 37 new models have non-trivial live step motion and no missing animations', () => {
+    const legacySet = new Set<string>(LEGACY_13_IDS);
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      if (legacySet.has(id)) continue;
+      const model = ORIGAMI_MODELS[id];
+      for (let s = 0; s < model.totalSteps; s++) {
+        const s0 = buildOrigamiScene(id, s, 0, { primaryHex: '#E06D43' });
+        const sMid = buildOrigamiScene(id, s, 0.5, { primaryHex: '#E06D43' });
+        const s1 = buildOrigamiScene(id, s, 1, { primaryHex: '#E06D43' });
+        const sIdle = buildOrigamiScene(id, s, 1, { primaryHex: '#E06D43', flapPhase: 1.5 });
+        let maxMove = 0;
+        const n = Math.min(s0.faces.length, sMid.faces.length);
+        for (let i = 0; i < n; i++) {
+          const m = Math.min(s0.faces[i].verts.length, sMid.faces[i].verts.length);
+          for (let j = 0; j < m; j++) {
+            maxMove = Math.max(maxMove, dist(s0.faces[i].verts[j], sMid.faces[i].verts[j]));
+          }
+        }
+        const n2 = Math.min(s0.faces.length, s1.faces.length);
+        for (let i = 0; i < n2; i++) {
+          const m = Math.min(s0.faces[i].verts.length, s1.faces[i].verts.length);
+          for (let j = 0; j < m; j++) {
+            maxMove = Math.max(maxMove, dist(s0.faces[i].verts[j], s1.faces[i].verts[j]));
+          }
+        }
+        const n3 = Math.min(s1.faces.length, sIdle.faces.length);
+        for (let i = 0; i < n3; i++) {
+          const m = Math.min(s1.faces[i].verts.length, sIdle.faces[i].verts.length);
+          for (let j = 0; j < m; j++) {
+            maxMove = Math.max(maxMove, dist(s1.faces[i].verts[j], sIdle.faces[i].verts[j]));
+          }
+        }
+        expect(maxMove, `${id} S${s + 1} appeared static (maxMove=${maxMove})`).toBeGreaterThan(0.015);
+      }
+    }
+  });
+
   test('modular models render multiple distinct customHex colors during assembly', () => {
-    const modularChecks: Array<{ id: 'shuriken' | 'sonobe' | 'magicstar'; step: number; minColors: number }> = [
+    const modularChecks: Array<{
+      id: 'shuriken' | 'sonobe' | 'magicstar' | 'wreath' | 'pinwheel_mod' | 'spinning_top';
+      step: number;
+      minColors: number;
+    }> = [
       { id: 'shuriken', step: 5, minColors: 2 },
       { id: 'sonobe', step: 7, minColors: 3 },
       { id: 'magicstar', step: 6, minColors: 2 },
+      { id: 'wreath', step: 5, minColors: 3 },
+      { id: 'pinwheel_mod', step: 5, minColors: 3 },
+      { id: 'spinning_top', step: 6, minColors: 3 },
     ];
     for (const chk of modularChecks) {
       const scene = buildOrigamiScene(chk.id, chk.step, 0.5, { primaryHex: '#E06D43' });
@@ -215,9 +270,17 @@ describe('All 13 3D Geometry Engines Verification', () => {
     }
   });
 
-  test('all 4 completed paper airplanes have wide 3D wingspan and depth', () => {
-    const planeIds = ['dart_plane', 'loop_plane', 'boomerang_plane', 'distance_plane'] as const;
-    for (const id of planeIds) {
+  test('all 8 completed paper airplanes have wide 3D wingspan/hoop and G3 wing/keel parity', () => {
+    const wingedPlaneIds = [
+      'dart_plane',
+      'loop_plane',
+      'boomerang_plane',
+      'distance_plane',
+      'glider_plane',
+      'jet_plane',
+      'stealth_plane',
+    ] as const;
+    for (const id of wingedPlaneIds) {
       const model = ORIGAMI_MODELS[id];
       const scene = buildOrigamiScene(id, model.totalSteps - 1, 1);
       const verts = scene.faces.flatMap((f) => f.verts);
@@ -225,7 +288,18 @@ describe('All 13 3D Geometry Engines Verification', () => {
       const zs = verts.map((v) => v[2]);
       expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.7);
       expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(0.15);
+      expect(scene.faces.find((f) => f.id === 'pl-wing-l')?.frontIsColored).toBe(true);
+      expect(scene.faces.find((f) => f.id === 'pl-wing-r')?.frontIsColored).toBe(true);
+      expect(scene.faces.find((f) => f.id === 'pl-keel-l')?.doubleSidedColor).toBe('white');
+      expect(scene.faces.find((f) => f.id === 'pl-keel-r')?.doubleSidedColor).toBe('white');
     }
+
+    const ringScene = buildOrigamiScene('ring_glider', ORIGAMI_MODELS.ring_glider.totalSteps - 1, 1);
+    const ringVerts = ringScene.faces.flatMap((f) => f.verts);
+    const rx = ringVerts.map((v) => v[0]);
+    const rz = ringVerts.map((v) => v[2]);
+    expect(Math.max(...rx) - Math.min(...rx)).toBeGreaterThan(0.45);
+    expect(Math.max(...rz) - Math.min(...rz)).toBeGreaterThan(0.35);
   });
 });
 
@@ -1096,3 +1170,144 @@ describe('Spec Fix Regression Checks (Kabuto S5, Crane S12, Sonobe S8, Magicstar
     }
   });
 });
+
+describe('v2 Continuity & Quality Regression Checks (C1-C6)', () => {
+  test('C6: getVisibleGuideCount is strictly 0 at t=1 and when hideGuides=true across all 50 models and all steps', () => {
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const m = ORIGAMI_MODELS[id];
+      for (let s = 0; s < m.totalSteps; s++) {
+        const endScene = buildOrigamiScene(id, s, 1, { primaryHex: '#E06D43' });
+        expect(getVisibleGuideCount(endScene, 'guide', false), `${id} S${s} t=1`).toBe(0);
+        const midScene = buildOrigamiScene(id, s, 0.5, { primaryHex: '#E06D43' });
+        expect(getVisibleGuideCount(midScene, 'guide', true), `${id} S${s} hideGuides`).toBe(0);
+      }
+    }
+  });
+
+  test('C1/C2: 4 legacy planes have twin wing-root valley creases, vertical-up white wings at t=0, locked post-wing yaw, and colored winglets', () => {
+    const planeSpecs = [
+      { id: 'dart_plane' as const, bodyStep: 3, wingStep: 4, postSteps: [4, 5], yaw: -0.46 },
+      { id: 'loop_plane' as const, bodyStep: 4, wingStep: 5, postSteps: [5, 6], yaw: -0.46 },
+      { id: 'boomerang_plane' as const, bodyStep: 3, wingStep: 4, postSteps: [4, 5, 6], yaw: -0.48 },
+      { id: 'distance_plane' as const, bodyStep: 4, wingStep: 5, postSteps: [5, 6, 7], yaw: -0.46 },
+    ];
+
+    for (const sp of planeSpecs) {
+      const bodyEnd = buildOrigamiScene(sp.id, sp.bodyStep, 1);
+      const wingStart = buildOrigamiScene(sp.id, sp.wingStep, 0);
+
+      // Twin parallel wing-root valley creases (not a single x=0 spine line)
+      const valleys = wingStart.creases.filter((c) => c.kind === 'valley');
+      expect(valleys.length).toBe(2);
+      expect(Math.abs(valleys[0].from[0] - valleys[1].from[0])).toBeGreaterThan(0.03);
+      expect(Math.abs(valleys[0].from[0])).toBeGreaterThan(0.01);
+
+      // Vertical-up wings at wingFold(t=0) have outer tip well above keel (+Z world -> +Y after tiltAirplanePoint)
+      const wingL = wingStart.faces.find((f) => f.id === 'pl-wing-l')!;
+      const wingR = wingStart.faces.find((f) => f.id === 'pl-wing-r')!;
+      expect(Math.max(...wingL.verts.map((v) => v[1]))).toBeGreaterThan(0.6);
+      expect(Math.max(...wingR.verts.map((v) => v[1]))).toBeGreaterThan(0.6);
+
+      // Outer bodyFold faces stay white
+      const hfL = bodyEnd.faces.find((f) => f.id === 'hf-l')!;
+      expect(hfL.doubleSidedColor).toBe('white');
+
+      // Locked post-wing camera yaw across all post-wing steps
+      expect(bodyEnd.defaultCamera.yaw).toBeCloseTo(sp.yaw, 3);
+      for (const ps of sp.postSteps) {
+        const sc = buildOrigamiScene(sp.id, ps, 0);
+        expect(sc.defaultCamera.yaw).toBeCloseTo(sp.yaw, 3);
+      }
+    }
+
+    // Boomerang winglets are colored on top/inward side
+    const bm6 = buildOrigamiScene('boomerang_plane', 6, 1);
+    expect(bm6.faces.find((f) => f.id === 'pl-wlet-l')?.frontIsColored).toBe(true);
+    expect(bm6.faces.find((f) => f.id === 'pl-wlet-r')?.frontIsColored).toBe(true);
+  });
+
+  test('C3/C4/C5: heart, boat, shuriken, sonobe, and magicstar continuity invariants hold', () => {
+    // Heart ht2-bot normal +Z at t=0 and -Z at t=1 (white->colored flip)
+    const ht2Start = buildOrigamiScene('heart', 2, 0).faces.find((f) => f.id === 'ht2-bot')!;
+    const ht2End = buildOrigamiScene('heart', 2, 1).faces.find((f) => f.id === 'ht2-bot')!;
+    expect(faceNormal(ht2Start.verts)[2]).toBeGreaterThan(0);
+    expect(faceNormal(ht2End.verts)[2]).toBeLessThan(0);
+
+    // Boat bt2-brim-f normal +Z at t=0 and -Z at t=1 (colored->white flip)
+    const bt2Start = buildOrigamiScene('boat', 2, 0).faces.find((f) => f.id === 'bt2-brim-f')!;
+    const bt2End = buildOrigamiScene('boat', 2, 1).faces.find((f) => f.id === 'bt2-brim-f')!;
+    expect(faceNormal(bt2Start.verts)[2]).toBeGreaterThan(0);
+    expect(faceNormal(bt2End.verts)[2]).toBeLessThan(0);
+
+    // Boat S6(t=0) white hull encloses hidden orange sail (gunY > sailH)
+    const bt6Start = buildOrigamiScene('boat', 6, 0);
+    const hullF = bt6Start.faces.find((f) => f.id === 'bt6-hfl')!;
+    const sailF = bt6Start.faces.find((f) => f.id === 'bt6-sail-fl')!;
+    const maxGunY = Math.max(...hullF.verts.map((v) => v[1]));
+    const maxSailY = Math.max(...sailF.verts.map((v) => v[1]));
+    expect(maxGunY).toBeGreaterThan(maxSailY);
+
+    // Shuriken S3/S4 arm base is a clean 3-vert triangle (no bowtie/unclipped overhang)
+    const shk3 = buildOrigamiScene('shuriken', 3, 1);
+    expect(shk3.faces.find((f) => f.id === 'sh-a-tbase')?.verts.length).toBe(3);
+    expect(shk3.faces.find((f) => f.id === 'sh-a-bbase')?.verts.length).toBe(3);
+
+    // Sonobe S2 hexagon base + colored->white flaps; S4 mountain creases in Phase B
+    const sn1 = buildOrigamiScene('sonobe', 1, 0);
+    expect(sn1.faces.find((f) => f.id === 'sn1-base')?.verts.length).toBe(6);
+    expect(sn1.faces.find((f) => f.id === 'sn1-tl')?.frontIsColored).toBe(true);
+    const sn3PhaseB = buildOrigamiScene('sonobe', 3, 0.7);
+    expect(sn3PhaseB.creases.some((c) => c.kind === 'mountain')).toBe(true);
+    expect(ORIGAMI_MODELS.sonobe.steps[3].badge).toBe('山折');
+    expect(ORIGAMI_MODELS.cup.steps[3].badge).toBe('前後反折');
+
+    // Magicstar S3(t=1) places ms2-wall-f-bot strictly in front of ms2-rev-f
+    const ms2End = buildOrigamiScene('magicstar', 2, 1);
+    const wallFBot = ms2End.faces.find((f) => f.id === 'ms2-wall-f-bot')!;
+    const revF = ms2End.faces.find((f) => f.id === 'ms2-rev-f')!;
+    expect(wallFBot.layer).toBeGreaterThan(revF.layer);
+    const avgZWall = wallFBot.verts.reduce((s, v) => s + v[2], 0) / wallFBot.verts.length;
+    const avgZRev = revF.verts.reduce((s, v) => s + v[2], 0) / revF.verts.length;
+    expect(avgZWall).toBeGreaterThan(avgZRev);
+  });
+
+  test('shuriken S6->S7 cross match, piano forward keys, swan 3D sculpt, and frog 3D splayed legs', () => {
+    // Shuriken S6(t=1) has 4 cardinal blade tips matching S7(t=0) bbox within 0.05
+    const shk6End = buildOrigamiScene('shuriken', 5, 1);
+    const shk7Start = buildOrigamiScene('shuriken', 6, 0);
+    const shk6Box = getBoundingBox(shk6End.faces.flatMap((f) => f.verts));
+    const shk7Box = getBoundingBox(shk7Start.faces.flatMap((f) => f.verts));
+    expect(shk6Box.maxY).toBeGreaterThan(0.7);
+    expect(shk6Box.minY).toBeLessThan(-0.7);
+    expect(shk6Box.maxX).toBeGreaterThan(0.7);
+    expect(shk6Box.minX).toBeLessThan(-0.7);
+    expect(Math.abs(shk6Box.minX - shk7Box.minX)).toBeLessThan(0.05);
+    expect(Math.abs(shk6Box.maxX - shk7Box.maxX)).toBeLessThan(0.05);
+    expect(Math.abs(shk6Box.minY - shk7Box.minY)).toBeLessThan(0.05);
+    expect(Math.abs(shk6Box.maxY - shk7Box.maxY)).toBeLessThan(0.05);
+
+    // Piano S7(t=1) white keyboard extends forward (+Z) relative to cabinet back center Z
+    const pnEnd = buildOrigamiScene('piano', 6, 1);
+    const pnBack = pnEnd.faces.find((f) => f.id === 'pn-back')!;
+    const pnKeys = pnEnd.faces.find((f) => f.id === 'pn-keys')!;
+    const backAvgZ = pnBack.verts.reduce((s, v) => s + v[2], 0) / pnBack.verts.length;
+    const keysMaxZ = Math.max(...pnKeys.verts.map((v) => v[2]));
+    expect(keysMaxZ - backAvgZ).toBeGreaterThan(0.15);
+
+    // Swan S8(t=1) has recognizable wide, tall, 3D flared silhouette
+    const swVerts = buildOrigamiScene('swan', 7, 1).faces.flatMap((f) => f.verts);
+    const swBox = getBoundingBox(swVerts);
+    const swZs = swVerts.map((v) => v[2]);
+    expect(swBox.maxX - swBox.minX).toBeGreaterThan(0.9);
+    expect(swBox.maxY - swBox.minY).toBeGreaterThan(0.65);
+    expect(Math.max(...swZs) - Math.min(...swZs)).toBeGreaterThan(0.25);
+
+    // Frog S9(t=1) has wide splayed leg span and 3D Z depth
+    const fgVerts = buildOrigamiScene('frog', 8, 1).faces.flatMap((f) => f.verts);
+    const fgBox = getBoundingBox(fgVerts);
+    const fgZs = fgVerts.map((v) => v[2]);
+    expect(fgBox.maxX - fgBox.minX).toBeGreaterThan(1.0);
+    expect(Math.max(...fgZs) - Math.min(...fgZs)).toBeGreaterThan(0.18);
+  });
+});
+

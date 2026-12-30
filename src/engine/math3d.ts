@@ -205,7 +205,7 @@ export function computeFitCamera(
   const zoomFromPip =
     maxTopRightRatio > 1 ? (ringRadius * 0.84) / maxTopRightRatio : zoomFromFaces;
   const rawZoom = Math.min(zoomFromFaces, zoomFromAll, zoomFromPip);
-  const minZoom = opts?.minZoom ?? Math.max(0.72, Math.min(0.86, baseCam.zoom * 0.92, zoomFromAll));
+  const minZoom = opts?.minZoom ?? Math.max(0.58, Math.min(0.86, baseCam.zoom * 0.92, zoomFromAll));
   const maxZoom = opts?.maxZoom ?? Math.min(1.52, baseCam.zoom * 1.5);
   const finalZoom = clamp(rawZoom, minZoom, maxZoom);
 

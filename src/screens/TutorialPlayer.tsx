@@ -8,17 +8,20 @@ import {
   List,
   Pause,
   Play,
+  Search,
   Star,
   Undo2,
   Volume2,
-  VolumeX,
+  X,
 } from 'lucide-react';
 import {
   DIFFICULTY_META,
+  DifficultyTier,
   ORIGAMI_MODELS,
   ORIGAMI_MODEL_ORDER,
   OrigamiModelId,
   buildOrigamiScene,
+  getStepDiagramT,
 } from '../data/origamiCatalog';
 import { CameraState, computeFitCamera } from '../engine/math3d';
 import { speakZhTW, stopSpeech } from '../utils/speech';
@@ -26,11 +29,16 @@ import { PaperStage } from '../components/PaperStage';
 import { OrigamiThumb } from '../components/OrigamiThumb';
 import { ModalDialog } from '../components/ModalDialog';
 import { TopBar } from '../components/TopBar';
+import { AudioControls } from '../components/AudioControls';
 
 interface TutorialPlayerProps {
   modelId: OrigamiModelId;
   initialStepIndex?: number;
   paperHex: string;
+  bgmMuted: boolean;
+  voiceMuted: boolean;
+  onToggleBgm: () => void;
+  onToggleVoice: () => void;
   onBackHome: () => void;
   onSwitchModel: (modelId: OrigamiModelId) => void;
   onCompleteModel: (modelId: OrigamiModelId) => void;
@@ -40,18 +48,30 @@ interface TutorialPlayerProps {
 function computeFittedStepCamera(
   modelId: OrigamiModelId,
   stepIdx: number,
-  paperHex: string
+  paperHex: string,
+  prevZoom?: number
 ): CameraState {
   const samples = [0, 0.25, 0.5, 0.75, 1].map((t) =>
     buildOrigamiScene(modelId, stepIdx, t, { primaryHex: paperHex })
   );
-  return computeFitCamera(samples, samples[0].defaultCamera);
+  const fit = computeFitCamera(samples, samples[0].defaultCamera);
+  if (prevZoom !== undefined && prevZoom > 0 && fit.zoom > prevZoom * 1.12) {
+    return {
+      ...fit,
+      zoom: Number((prevZoom * 1.12).toFixed(3)),
+    };
+  }
+  return fit;
 }
 
 export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   modelId,
   initialStepIndex = 0,
   paperHex,
+  bgmMuted,
+  voiceMuted,
+  onToggleBgm,
+  onToggleVoice,
   onBackHome,
   onSwitchModel,
   onCompleteModel,
@@ -66,9 +86,10 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   const [segmentDone, setSegmentDone] = useState(false);
   const [gentleHint, setGentleHint] = useState<string | null>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogDiff, setCatalogDiff] = useState<'all' | DifficultyTier>('all');
   const [blingKey, setBlingKey] = useState(0);
   const [flapPhase, setFlapPhase] = useState(0);
-  const [ttsMuted, setTtsMuted] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [showCp, setShowCp] = useState(false);
@@ -82,6 +103,9 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
     computeFittedStepCamera(modelId, stepIdx, paperHex)
   );
 
+  const prevStepRef = useRef<{ modelId: OrigamiModelId; stepIdx: number; zoom: number } | null>(
+    null
+  );
   const animRafRef = useRef<number | null>(null);
   const autoDelayRef = useRef<number | null>(null);
   const flapRafRef = useRef<number | null>(null);
@@ -136,6 +160,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   useEffect(() => {
     const startIdx = Math.max(0, Math.min(ORIGAMI_MODELS[modelId].totalSteps - 1, initialStepIndex));
     setStepIdx(startIdx);
+    prevStepRef.current = null;
     awardedRef.current = false;
     visitedStepsRef.current = new Set([startIdx]);
     setShowWhy(false);
@@ -146,7 +171,14 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   useEffect(() => {
     visitedStepsRef.current.add(stepIdx);
     cancelAnim();
-    setCamera(computeFittedStepCamera(modelId, stepIdx, paperHex));
+    const prev = prevStepRef.current;
+    const prevZoom =
+      prev && prev.modelId === modelId && stepIdx === prev.stepIdx + 1
+        ? prev.zoom
+        : undefined;
+    const nextCam = computeFittedStepCamera(modelId, stepIdx, paperHex, prevZoom);
+    prevStepRef.current = { modelId, stepIdx, zoom: nextCam.zoom };
+    setCamera(nextCam);
     setProgressT(0);
     setSegmentDone(false);
     setGentleHint(null);
@@ -162,14 +194,14 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
 
   // Auto-speak whenever step changes (unless muted)
   useEffect(() => {
-    if (!ttsMuted) {
+    if (!voiceMuted) {
       speakZhTW(`${step.actionTitle}。${step.prompt}`, {
         onStart: () => setIsSpeaking(true),
         onEnd: () => setIsSpeaking(false),
       });
     }
     return () => stopSpeech();
-  }, [ttsMuted, stepIdx, modelId, step.actionTitle, step.prompt]);
+  }, [voiceMuted, stepIdx, modelId, step.actionTitle, step.prompt]);
 
   // Award watched star (+1) strictly once every step 0..totalSteps-1 has been visited
   useEffect(() => {
@@ -234,7 +266,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
     const startFrom = progressT >= 0.99 ? 0 : progressT;
     if (startFrom === 0) {
       setProgressT(0);
-      if (!ttsMuted) {
+      if (!voiceMuted) {
         speakZhTW(`${step.actionTitle}。${step.prompt}`, {
           onStart: () => setIsSpeaking(true),
           onEnd: () => setIsSpeaking(false),
@@ -275,22 +307,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
 
   const displayT = segmentDone ? 1 : progressT;
   const watchedAllSteps = visitedStepsRef.current.size >= spec.totalSteps;
-  let diagramT = 0.02;
-  if (modelId === 'fox' && stepIdx === 0) {
-    diagramT = displayT > 0.45 ? 0.52 : 0.02;
-  } else if (modelId === 'boomerang_plane' && stepIdx === 2) {
-    diagramT = displayT > 0.52 ? 0.58 : 0.02;
-  } else if (modelId === 'loop_plane' && stepIdx === 3) {
-    diagramT = displayT > 0.68 ? 0.72 : 0.02;
-  } else if (modelId === 'distance_plane' && stepIdx === 3) {
-    diagramT = displayT > 0.68 ? 0.72 : 0.02;
-  } else if (modelId === 'magicstar' && stepIdx === 4) {
-    diagramT = displayT > 0.55 ? 0.6 : 0.02;
-  } else if (modelId === 'shuriken' && stepIdx === 6) {
-    diagramT = displayT > 0.48 ? 0.54 : 0.02;
-  } else if (modelId === 'crane' && (stepIdx === 4 || stepIdx === 5)) {
-    diagramT = 0.35;
-  }
+  const diagramT = getStepDiagramT(modelId, stepIdx, displayT);
   const activeScene = buildOrigamiScene(modelId, stepIdx, displayT, {
     flapPhase,
     primaryHex: paperHex,
@@ -327,25 +344,19 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
         }
         rightExtra={
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                if (!ttsMuted) stopSpeech();
-                setTtsMuted((m) => !m);
-              }}
-              aria-label={ttsMuted ? '開啟語音導讀' : '關閉語音導讀'}
-              className={`washi-btn !min-h-[48px] !min-w-[48px] !px-0 ${
-                ttsMuted ? '' : 'washi-btn-soft-active'
-              }`}
-            >
-              {ttsMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
+            <AudioControls
+              bgmMuted={bgmMuted}
+              voiceMuted={voiceMuted}
+              onToggleBgm={onToggleBgm}
+              onToggleVoice={onToggleVoice}
+              compactOnMobile
+            />
             <button
               type="button"
               id="header-action"
               onClick={() => setCatalogOpen(true)}
               aria-label="開啟目錄"
-              className="washi-btn !min-h-[48px] !min-w-[48px] !px-0 sm:!px-2.5 text-xs"
+              className="washi-btn !min-h-[48px] !min-w-[48px] !px-0 sm:!px-2.5 text-xs shrink-0"
             >
               <List className="w-4 h-4" />
               <span className="hidden sm:inline">目錄</span>
@@ -671,11 +682,15 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                           : '展開折痕圖（整張紙還原攤平）'}
                       </div>
                       <div>藍虛線＝谷折・紅雙點劃線＝山折・細褐＝既有折痕</div>
-                      {modelId === 'shuriken' && (
+                      {modelId === 'shuriken' ? (
                         <div className="text-[#A6421F] mt-0.5">
                           ※ 此為零件 A；零件 B 的折痕為左右鏡像對稱。
                         </div>
-                      )}
+                      ) : spec.sheetCount > 1 ? (
+                        <div className="text-[#A6421F] mt-0.5">
+                          ※ 此為單張零件的展開折痕圖，共需摺出 {spec.sheetCount} 張零件組合。
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 )}
@@ -739,72 +754,14 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
         </div>
       </main>
 
-      {/* Catalog Modal — all 13 models + current model stages */}
+      {/* Catalog Modal — current model stages first + searchable 50-model switcher */}
       <ModalDialog
         open={catalogOpen}
-        title="選擇作品或跳至指定步驟"
+        title="段落導覽與切換作品"
         onClose={() => setCatalogOpen(false)}
       >
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-2">
-            {ORIGAMI_MODEL_ORDER.map((id) => {
-              const m = ORIGAMI_MODELS[id];
-              const meta = DIFFICULTY_META[m.difficulty];
-              const active = modelId === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    onSwitchModel(id);
-                    setCatalogOpen(false);
-                  }}
-                  className={`p-2 min-h-[48px] rounded-[14px] border text-left cursor-pointer flex items-center gap-2 transition-colors ${
-                    active
-                      ? 'bg-[#FCECE2] border-[#E06D43]'
-                      : 'bg-[#FFFDF7] border-[#E7D8C0] hover:bg-[#FFF8EC]'
-                  }`}
-                >
-                  <OrigamiThumb
-                    modelId={id}
-                    className="w-10 h-10 rounded-[10px] shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-black text-xs text-[#3B281E] truncate">
-                      {m.name}
-                    </div>
-                    <div className="flex items-center gap-1 mt-0.5 flex-wrap">
-                      <span
-                        className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border"
-                        style={{
-                          backgroundColor: meta.badgeBg,
-                          color: meta.badgeText,
-                          borderColor: meta.badgeBorder,
-                        }}
-                      >
-                        {meta.shortLabel}
-                      </span>
-                      {m.paperFormat === 'a4-or-square' && (
-                        <span className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] whitespace-nowrap">
-                          A4/色紙
-                        </span>
-                      )}
-                      {m.paperFormat === 'rect-a4' && (
-                        <span className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold bg-[#FBF0DD] text-[#7C3F21] border border-[#DFB775] whitespace-nowrap">
-                          長方形/A4
-                        </span>
-                      )}
-                      <span className="text-[10px] font-bold text-[#7C5E4B] tabular-nums">
-                        {m.sheetCount}張・{m.totalSteps}步
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pt-2 border-t border-dashed border-[#E7D8C0] flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <div className="text-xs font-black text-[#7C5E4B]">
               {spec.name}・段落導覽
             </div>
@@ -849,6 +806,118 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                 </button>
               );
             })}
+          </div>
+
+          <div className="pt-2 border-t border-dashed border-[#E7D8C0] flex flex-col gap-2">
+            <div className="text-xs font-black text-[#7C5E4B]">
+              切換其他作品（共 {ORIGAMI_MODEL_ORDER.length} 件）
+            </div>
+
+            <div className="relative flex items-center">
+              <Search
+                className="w-4 h-4 text-[#7C5E4B] absolute left-3 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={catalogQuery}
+                onChange={(e) => setCatalogQuery(e.target.value)}
+                placeholder="搜尋作品..."
+                aria-label="搜尋切換作品"
+                className="w-full min-h-[48px] pl-9 pr-10 rounded-[12px] bg-[#FFFDF7] border border-[#E7D8C0] text-xs font-bold text-[#3B281E] focus:outline-none focus:border-[#E06D43]"
+              />
+              {catalogQuery && (
+                <button
+                  type="button"
+                  onClick={() => setCatalogQuery('')}
+                  aria-label="清除搜尋"
+                  className="absolute right-1 w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#7C5E4B]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-nowrap overflow-x-auto gap-1.5 chips-scroll pb-0.5">
+              {(
+                [
+                  ['all', '全部'],
+                  ['easy', '簡單'],
+                  ['medium', '進階'],
+                  ['hard', '挑戰'],
+                  ['modular', '組合'],
+                ] as const
+              ).map(([fid, label]) => (
+                <button
+                  key={fid}
+                  type="button"
+                  onClick={() => setCatalogDiff(fid)}
+                  className={`washi-chip !min-h-[44px] shrink-0 whitespace-nowrap ${
+                    catalogDiff === fid ? 'is-active' : ''
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-0.5">
+              {ORIGAMI_MODEL_ORDER.filter((id) => {
+                const m = ORIGAMI_MODELS[id];
+                if (catalogDiff !== 'all' && m.difficulty !== catalogDiff) return false;
+                const q = catalogQuery.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  m.name.toLowerCase().includes(q) ||
+                  m.shortName.toLowerCase().includes(q) ||
+                  m.subtitle.toLowerCase().includes(q)
+                );
+              }).map((id) => {
+                const m = ORIGAMI_MODELS[id];
+                const meta = DIFFICULTY_META[m.difficulty];
+                const active = modelId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      onSwitchModel(id);
+                      setCatalogOpen(false);
+                    }}
+                    className={`p-2 min-h-[48px] rounded-[14px] border text-left cursor-pointer flex items-center gap-2 transition-colors ${
+                      active
+                        ? 'bg-[#FCECE2] border-[#E06D43]'
+                        : 'bg-[#FFFDF7] border-[#E7D8C0] hover:bg-[#FFF8EC]'
+                    }`}
+                  >
+                    <OrigamiThumb
+                      modelId={id}
+                      className="w-10 h-10 rounded-[10px] shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-black text-xs text-[#3B281E] truncate">
+                        {m.name}
+                      </div>
+                      <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                        <span
+                          className="px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border"
+                          style={{
+                            backgroundColor: meta.badgeBg,
+                            color: meta.badgeText,
+                            borderColor: meta.badgeBorder,
+                          }}
+                        >
+                          {meta.shortLabel}
+                        </span>
+                        <span className="text-[10px] font-bold text-[#7C5E4B] tabular-nums">
+                          {m.sheetCount > 1 ? `${m.sheetCount}張・` : ''}{m.totalSteps}步
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <button

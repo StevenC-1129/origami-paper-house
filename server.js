@@ -22,14 +22,18 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
 };
 
 const port = Number(process.env.PORT) || 8080;
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
 
-function sendFile(res, filePath, isHashedAsset) {
+function sendFile(req, res, filePath, isHashedAsset) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const isAudio = ext === '.ogg' || ext === '.m4a' || ext === '.mp3';
   const cacheControl = isHashedAsset
     ? 'public, max-age=31536000, immutable'
     : 'no-cache';
@@ -41,12 +45,86 @@ function sendFile(res, filePath, isHashedAsset) {
       return;
     }
 
-    res.writeHead(200, {
+    const totalSize = stats.size;
+    const baseHeaders = {
       'Content-Type': contentType,
-      'Content-Length': stats.size,
       'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
+      ...(isAudio ? { 'Accept-Ranges': 'bytes' } : {}),
+    };
+
+    const rangeHeader = isAudio ? req.headers.range : undefined;
+    if (rangeHeader && typeof rangeHeader === 'string') {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+      if (!match) {
+        res.writeHead(416, {
+          ...baseHeaders,
+          'Content-Range': `bytes */${totalSize}`,
+        });
+        res.end();
+        return;
+      }
+      const startStr = match[1];
+      const endStr = match[2];
+      let start = startStr ? Number.parseInt(startStr, 10) : NaN;
+      let end = endStr ? Number.parseInt(endStr, 10) : NaN;
+
+      if (Number.isNaN(start) && !Number.isNaN(end)) {
+        // Suffix range bytes=-N
+        const suffix = end;
+        if (suffix <= 0 || totalSize === 0) {
+          res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${totalSize}` });
+          res.end();
+          return;
+        }
+        start = Math.max(0, totalSize - suffix);
+        end = totalSize - 1;
+      } else {
+        if (Number.isNaN(start)) start = 0;
+        if (Number.isNaN(end) || end >= totalSize) end = totalSize - 1;
+      }
+
+      if (start < 0 || start >= totalSize || start > end) {
+        res.writeHead(416, {
+          ...baseHeaders,
+          'Content-Range': `bytes */${totalSize}`,
+        });
+        res.end();
+        return;
+      }
+
+      const chunkSize = end - start + 1;
+      res.writeHead(206, {
+        ...baseHeaders,
+        'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+        'Content-Length': chunkSize,
+      });
+
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+
+      const stream = fs.createReadStream(filePath, { start, end });
+      stream.on('error', () => {
+        if (!res.headersSent) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        }
+        res.end('Internal Server Error');
+      });
+      stream.pipe(res);
+      return;
+    }
+
+    res.writeHead(200, {
+      ...baseHeaders,
+      'Content-Length': totalSize,
     });
+
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
 
     const stream = fs.createReadStream(filePath);
     stream.on('error', () => {
@@ -89,13 +167,13 @@ const server = http.createServer((req, res) => {
   fs.stat(candidate, (err, stats) => {
     if (!err && stats.isFile()) {
       const isHashed = reqUrl.pathname.startsWith('/assets/');
-      sendFile(res, candidate, isHashed);
+      sendFile(req, res, candidate, isHashed);
       return;
     }
 
     // SPA fallback for extension-less routes
     if (!path.extname(decodedPath)) {
-      sendFile(res, INDEX_FILE, false);
+      sendFile(req, res, INDEX_FILE, false);
       return;
     }
 

@@ -590,8 +590,12 @@ dialog.washi-dialog::backdrop {
 .chips-scroll {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #dfcaa6 transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.chips-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 .home-scroll-safe {
