@@ -147,14 +147,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="搜尋作品名稱（例如：小狗、鋼琴、青蛙、紙飛機）"
                 aria-label="搜尋摺紙作品"
-                className="w-full min-h-[48px] pl-10 pr-11 rounded-[14px] bg-[#FFFDF7] border-[1.5px] border-[#E7D8C0] text-[13px] font-bold text-[#3B281E] placeholder:text-[#9B846C] focus:outline-none focus:border-[#E06D43] shadow-[inset_0_1px_2px_rgba(120,82,48,0.06)]"
+                className="w-full min-h-[48px] pl-10 pr-12 rounded-[14px] bg-[#FFFDF7] border-[1.5px] border-[#E7D8C0] text-[13px] font-bold text-[#3B281E] placeholder:text-[#9B846C] focus:outline-none focus:border-[#E06D43] shadow-[inset_0_1px_2px_rgba(120,82,48,0.06)]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="清除搜尋文字"
-                  className="absolute right-1 w-10 h-10 inline-flex items-center justify-center rounded-xl text-[#7C5E4B] hover:bg-[#FBF0DD]"
+                  className="absolute right-0 w-12 h-12 min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-xl text-[#7C5E4B] hover:bg-[#FBF0DD]"
                 >
                   <X className="w-4 h-4" />
                 </button>

@@ -41,8 +41,6 @@ public enum OrigamiPaperHouseTheme {
     // MARK: - Typography & Pills
     public static let ink = Color(hex: 0x3B281E)
     public static let inkMuted = Color(hex: 0x7C5E4B)
-    public static let agePillBg = Color(hex: 0xF4E6CE)
-    public static let agePillInk = Color(hex: 0x7C3F21)
     public static let prepPillBg = Color(hex: 0xFBE6D8)
     public static let prepPillInk = Color(hex: 0xA6421F)
     public static let tipInk = Color(hex: 0x7C4E1B)

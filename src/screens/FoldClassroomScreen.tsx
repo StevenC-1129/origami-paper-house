@@ -102,19 +102,19 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-extrabold text-[#7C5E4B]">
             <span className="inline-flex items-center gap-1.5">
               <svg width="20" height="8" viewBox="0 0 20 8" aria-hidden="true">
-                <line x1="0" y1="4" x2="20" y2="4" stroke="#3B6EA5" strokeWidth="2.4" strokeDasharray="5 3.5" strokeLinecap="round" />
+                <line x1="0" y1="4" x2="20" y2="4" stroke="#4F759B" strokeWidth="2.4" strokeDasharray="6 5" strokeLinecap="round" />
               </svg>
-              谷折（藍虛線）
+              谷折（霧藍虛線）
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true">
-                <line x1="0" y1="4" x2="22" y2="4" stroke="#C44324" strokeWidth="2.4" strokeDasharray="6 2.5 1.5 2 1.5 2.5" strokeLinecap="round" />
+              <svg width="24" height="8" viewBox="0 0 24 8" aria-hidden="true">
+                <line x1="0" y1="4" x2="24" y2="4" stroke="#C4532E" strokeWidth="2.4" strokeDasharray="8 4 2 4" strokeLinecap="round" />
               </svg>
-              山折（雙點劃）
+              山折（點劃線）
             </span>
             <span className="inline-flex items-center gap-1.5">
               <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true">
-                <line x1="0" y1="4" x2="18" y2="4" stroke="#9B846C" strokeWidth="1.6" strokeLinecap="round" />
+                <line x1="0" y1="4" x2="18" y2="4" stroke="#B9A692" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
               既有折痕
             </span>

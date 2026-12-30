@@ -267,7 +267,7 @@ export const PaperStage: React.FC<PaperStageProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
           aria-label={pipExpanded ? '縮小 2D 步驟圖' : '放大 2D 步驟圖'}
           aria-expanded={pipExpanded}
-          className={`absolute top-0 right-0 z-20 w-[62px] h-[64px] sm:w-[78px] sm:h-[80px] rounded-[12px] bg-[#FFFDF9]/95 border border-[#DFC9AB] shadow-[0_4px_12px_rgba(102,68,38,0.16)] flex flex-col items-center justify-center p-1 cursor-pointer transition-transform duration-200 origin-top-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3B6EA5] ${
+          className={`absolute top-0 right-0 z-20 w-[62px] h-[64px] sm:w-[78px] sm:h-[80px] rounded-[12px] bg-[#FFFDF9]/95 border border-[#DFC9AB] shadow-[0_4px_12px_rgba(102,68,38,0.16)] flex flex-col items-center justify-center p-1 cursor-pointer transition-transform duration-200 origin-top-right focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4F759B] ${
             pipExpanded ? 'scale-[1.7]' : 'scale-100 hover:scale-105'
           }`}
         >

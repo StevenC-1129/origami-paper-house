@@ -41,8 +41,6 @@ class OrigamiPaperHouseTheme {
   // Typography & Pills
   static const Color ink = Color(0xFF3B281E);
   static const Color inkMuted = Color(0xFF7C5E4B);
-  static const Color agePillBg = Color(0xFFF4E6CE);
-  static const Color agePillInk = Color(0xFF7C3F21);
   static const Color prepPillBg = Color(0xFFFBE6D8);
   static const Color prepPillInk = Color(0xFFA6421F);
   static const Color tipInk = Color(0xFF7C4E1B);

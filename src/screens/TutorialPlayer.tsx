@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
   ChevronLeft,
@@ -93,6 +93,15 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
   const [showCp, setShowCp] = useState(false);
+
+  const hideGuides = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return new URLSearchParams(window.location.search).get('hideGuides') === '1';
+    } catch {
+      return false;
+    }
+  }, []);
 
   const step = spec.steps[Math.min(stepIdx, spec.totalSteps - 1)];
   const stage = spec.stages[step.stageIndex];
@@ -413,23 +422,30 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               const hasMountain = activeScene.creases.some((c) => c.kind === 'mountain');
               const hasRef = activeScene.creases.some((c) => c.kind === 'reference');
               if (!hasValley && !hasMountain) return null;
+              const legendOpacity = hideGuides ? 0 : (activeScene.arrowOpacity ?? 1);
               return (
                 <div
                   id="stage-crease-legend"
+                  aria-hidden={hideGuides || legendOpacity <= 0.02}
+                  style={{
+                    opacity: legendOpacity,
+                    transition: 'opacity 120ms linear',
+                    pointerEvents: 'none',
+                  }}
                   className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 px-2.5 py-0.5 rounded-full bg-[#FFFDF7]/95 border border-[#E7D8C0] text-[10.5px] sm:text-[11px] font-extrabold text-[#5E4535] shadow-[0_2px_6px_rgba(108,70,36,0.08)] shrink-0"
                 >
                   {hasValley && (
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                      <svg width="16" height="8" viewBox="0 0 16 8" aria-hidden="true">
-                        <line x1="0" y1="4" x2="16" y2="4" stroke="#3B6EA5" strokeWidth="2.3" strokeDasharray="4.5 3" strokeLinecap="round" />
+                      <svg width="20" height="8" viewBox="0 0 20 8" aria-hidden="true">
+                        <line x1="0" y1="4" x2="20" y2="4" stroke="#4F759B" strokeWidth="2.3" strokeDasharray="6 5" strokeLinecap="round" />
                       </svg>
                       谷折
                     </span>
                   )}
                   {hasMountain && (
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                      <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true">
-                        <line x1="0" y1="4" x2="18" y2="4" stroke="#C44324" strokeWidth="2.3" strokeDasharray="5.5 2 1.2 1.8 1.2 2" strokeLinecap="round" />
+                      <svg width="24" height="8" viewBox="0 0 24 8" aria-hidden="true">
+                        <line x1="0" y1="4" x2="24" y2="4" stroke="#C4532E" strokeWidth="2.3" strokeDasharray="8 4 2 4" strokeLinecap="round" />
                       </svg>
                       山折
                     </span>
@@ -437,7 +453,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                   {hasRef && (
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <svg width="14" height="8" viewBox="0 0 14 8" aria-hidden="true">
-                        <line x1="0" y1="4" x2="14" y2="4" stroke="#9B846C" strokeWidth="1.5" strokeLinecap="round" />
+                        <line x1="0" y1="4" x2="14" y2="4" stroke="#B9A692" strokeWidth="1.5" strokeLinecap="round" />
                       </svg>
                       參考線
                     </span>
@@ -470,15 +486,15 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
             </div>
 
             {gentleHint ? (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#FBE6D8] border border-[#DD9A74] text-[#A6421F] text-xs font-extrabold max-w-full shrink-0">
-                <span className="truncate">{gentleHint}</span>
+              <div className="min-h-[48px] pl-3 pr-0 py-0 rounded-[24px] bg-[#FBE6D8] border border-[#DD9A74] text-[#A6421F] text-xs font-extrabold max-w-full flex items-center gap-2 shrink-0">
+                <span className="flex-1 min-w-0 leading-tight truncate">{gentleHint}</span>
                 <button
                   type="button"
                   onClick={() => {
                     setGentleHint(null);
                     setProgressT(0);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFDF7] border border-[#DD9A74] text-[#C4532E] shrink-0 min-h-[32px]"
+                  className="inline-flex items-center justify-center gap-1 min-h-[48px] min-w-[48px] px-3 rounded-full bg-[#FFFDF7] border border-[#DD9A74] text-[#C4532E] shrink-0"
                 >
                   <Undo2 className="w-3 h-3" />
                   重試
@@ -681,7 +697,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                           ? '展開折痕圖（整張紙還原攤平・A4/色紙）'
                           : '展開折痕圖（整張紙還原攤平）'}
                       </div>
-                      <div>藍虛線＝谷折・紅雙點劃線＝山折・細褐＝既有折痕</div>
+                      <div>藍虛線＝谷折・深陶紅點劃線＝山折・細褐＝既有折痕</div>
                       {modelId === 'shuriken' ? (
                         <div className="text-[#A6421F] mt-0.5">
                           ※ 此為零件 A；零件 B 的折痕為左右鏡像對稱。
@@ -824,14 +840,14 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                 onChange={(e) => setCatalogQuery(e.target.value)}
                 placeholder="搜尋作品..."
                 aria-label="搜尋切換作品"
-                className="w-full min-h-[48px] pl-9 pr-10 rounded-[12px] bg-[#FFFDF7] border border-[#E7D8C0] text-xs font-bold text-[#3B281E] focus:outline-none focus:border-[#E06D43]"
+                className="w-full min-h-[48px] pl-9 pr-12 rounded-[12px] bg-[#FFFDF7] border border-[#E7D8C0] text-xs font-bold text-[#3B281E] focus:outline-none focus:border-[#E06D43]"
               />
               {catalogQuery && (
                 <button
                   type="button"
                   onClick={() => setCatalogQuery('')}
                   aria-label="清除搜尋"
-                  className="absolute right-1 w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#7C5E4B]"
+                  className="absolute right-0 w-12 h-12 min-w-[48px] min-h-[48px] inline-flex items-center justify-center rounded-lg text-[#7C5E4B]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -852,7 +868,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                   key={fid}
                   type="button"
                   onClick={() => setCatalogDiff(fid)}
-                  className={`washi-chip !min-h-[44px] shrink-0 whitespace-nowrap ${
+                  className={`washi-chip shrink-0 whitespace-nowrap ${
                     catalogDiff === fid ? 'is-active' : ''
                   }`}
                 >

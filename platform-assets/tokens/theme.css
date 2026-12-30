@@ -43,8 +43,8 @@
   /* Typography & Pills */
   --ink: #3B281E;
   --ink-muted: #7C5E4B;
-  --age-pill-bg: #F4E6CE;
-  --age-pill-ink: #7C3F21;
+  --warm-sand-bg: #F4E6CE;
+  --warm-sand-ink: #7C3F21;
   --prep-pill-bg: #FBE6D8;
   --prep-pill-ink: #A6421F;
   --tip-ink: #7C4E1B;
@@ -231,20 +231,6 @@ body,
   font-weight: 800;
 }
 
-.washi-age-pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 5px 12px;
-  border: 1px solid #E5D1B1;
-  border-radius: var(--radius-pill);
-  background: var(--age-pill-bg);
-  color: var(--age-pill-ink);
-  font-size: 12px;
-  font-weight: 800;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-}
-
 .washi-tip-bar {
   padding: 10px 14px;
   border-radius: 12px;
@@ -263,7 +249,7 @@ body,
   margin: 0 12px 8px;
   padding: 6px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   background-color: var(--bottom-nav-bg);
   background-image: var(--washi-card-texture);

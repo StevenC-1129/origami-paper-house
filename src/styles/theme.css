@@ -47,8 +47,8 @@
   /* Typography & Pills */
   --ink: #3B281E;
   --ink-muted: #7C5E4B;
-  --age-pill-bg: #F4E6CE;
-  --age-pill-ink: #7C3F21;
+  --warm-sand-bg: #F4E6CE;
+  --warm-sand-ink: #7C3F21;
   --prep-pill-bg: #FBE6D8;
   --prep-pill-ink: #A6421F;
   --tip-ink: #7C4E1B;
@@ -60,9 +60,9 @@
   --bottom-nav-inactive: #7C5E4B;
 
   /* Origami Semantics */
-  --origami-crease-valley: #3B6EA5;
-  --origami-crease-mountain: #C44324;
-  --origami-crease-existing: #9B846C;
+  --origami-crease-valley: #4F759B;
+  --origami-crease-mountain: #C4532E;
+  --origami-crease-existing: #B9A692;
   --origami-paper-front: #E06D43;
   --origami-paper-back: #FFF8EC;
   --origami-arrow-guide: #F2B84B;
@@ -453,7 +453,7 @@
 .washi-progress-wrap {
   width: 100%;
   height: 5px;
-  background-color: var(--age-pill-bg);
+  background-color: var(--warm-sand-bg);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -471,7 +471,7 @@ input[type='range'].washi-slider {
   appearance: none;
   width: 100%;
   height: 12px;
-  background-color: var(--age-pill-bg);
+  background-color: var(--warm-sand-bg);
   border: 1.5px solid #e2cda9;
   border-radius: 999px;
   outline: none;
@@ -510,7 +510,7 @@ input[type='range'].washi-slider::-moz-range-thumb {
 
 .crease-mountain {
   stroke: var(--origami-crease-mountain);
-  stroke-dasharray: 8 3 2 2.5 2 3;
+  stroke-dasharray: 8 4 2 4;
   stroke-linecap: round;
   fill: none;
 }
@@ -631,4 +631,12 @@ dialog.washi-dialog::backdrop {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Hide native browser search clear button so the custom 48x48 accessible button is unique */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }

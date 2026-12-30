@@ -61,8 +61,6 @@ object OrigamiPaperHouseTokens {
     // Typography & Pills
     val Ink = Color(0xFF3B281E)
     val InkMuted = Color(0xFF7C5E4B)
-    val AgePillBg = Color(0xFFF4E6CE)
-    val AgePillInk = Color(0xFF7C3F21)
     val PrepPillBg = Color(0xFFFBE6D8)
     val PrepPillInk = Color(0xFFA6421F)
     val TipInk = Color(0xFF7C4E1B)

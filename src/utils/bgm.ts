@@ -55,6 +55,7 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
   let isPlaying = false;
   let isDucking = false;
   let isMuted = false;
+  let htmlAudioAutoPaused = false;
 
   const hasWindow = typeof window !== 'undefined';
   const hasDocument = typeof document !== 'undefined';
@@ -144,6 +145,7 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
       htmlAudio.preload = 'auto';
     }
     htmlAudio.volume = targetVol();
+    htmlAudioAutoPaused = false;
     return htmlAudio
       .play()
       .then(() => {
@@ -186,6 +188,7 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
 
   function pause(): void {
     isPlaying = false;
+    htmlAudioAutoPaused = false;
     if (ctx && gainNode) {
       rampGain(0.0001, 0.35);
       const old = source;
@@ -217,6 +220,9 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
 
   function setMuted(muted: boolean): boolean {
     isMuted = Boolean(muted);
+    if (isMuted) {
+      htmlAudioAutoPaused = false;
+    }
     if (hasWindow) {
       try {
         window.localStorage.setItem(storageKey, isMuted ? '1' : '0');
@@ -279,10 +285,35 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
 
   if (hasDocument) {
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && ctx && ctx.state === 'running') {
-        ctx.suspend().catch(() => {});
-      } else if (!document.hidden && isPlaying && !isMuted && ctx && ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
+      if (document.hidden) {
+        if (ctx && ctx.state === 'running') {
+          ctx.suspend().catch(() => {});
+        }
+        if (htmlAudio && !htmlAudio.paused) {
+          htmlAudioAutoPaused = true;
+          try {
+            htmlAudio.pause();
+          } catch {
+            // Ignore
+          }
+        }
+      } else {
+        if (isPlaying && !isMuted && ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        if (
+          htmlAudioAutoPaused &&
+          isPlaying &&
+          !isMuted &&
+          htmlAudio &&
+          !source
+        ) {
+          htmlAudioAutoPaused = false;
+          htmlAudio.volume = targetVol();
+          htmlAudio.play().catch(() => {});
+        } else {
+          htmlAudioAutoPaused = false;
+        }
       }
     });
   }

@@ -156,7 +156,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowOnlyEarned(false)}
-                className={`washi-chip !min-h-[40px] whitespace-nowrap ${
+                className={`washi-chip whitespace-nowrap ${
                   !showOnlyEarned ? 'is-active' : ''
                 }`}
               >
@@ -165,7 +165,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setShowOnlyEarned(true)}
-                className={`washi-chip !min-h-[40px] whitespace-nowrap ${
+                className={`washi-chip whitespace-nowrap ${
                   showOnlyEarned ? 'is-active' : ''
                 }`}
               >

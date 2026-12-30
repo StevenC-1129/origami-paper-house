@@ -160,8 +160,8 @@ function drawCrease(
   ctx.save();
   ctx.lineCap = 'round';
   if (c.kind === 'valley') {
-    // 谷折（向內折）：霧藍 #3B6EA5 虛線 (7 5)
-    ctx.setLineDash([7, 5]);
+    // 谷折（向內折）：霧藍 #4F759B 虛線 (6 5)
+    ctx.setLineDash([6, 5]);
     ctx.strokeStyle = '#FFFDF7';
     ctx.lineWidth = 5.2;
     ctx.beginPath();
@@ -169,15 +169,15 @@ function drawCrease(
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
-    ctx.strokeStyle = '#3B6EA5';
+    ctx.strokeStyle = '#4F759B';
     ctx.lineWidth = 3.0;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
   } else if (c.kind === 'mountain') {
-    // 山折（向外折）：Yoshizawa-Randlett 雙點劃線 (9 4 2 3 2 4) 深陶紅 #C44324
-    ctx.setLineDash([9, 4, 2, 3, 2, 4]);
+    // 山折（向外折）：點劃線 (8 4 2 4) 深陶紅 #C4532E
+    ctx.setLineDash([8, 4, 2, 4]);
     ctx.strokeStyle = '#FFFDF7';
     ctx.lineWidth = 5.2;
     ctx.beginPath();
@@ -185,15 +185,15 @@ function drawCrease(
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
 
-    ctx.strokeStyle = '#C44324';
+    ctx.strokeStyle = '#C4532E';
     ctx.lineWidth = 3.0;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p2.x, p2.y);
     ctx.stroke();
   } else {
-    // 既有折痕：淡暖褐 #9B846C 細實線
-    ctx.strokeStyle = 'rgba(155, 132, 108, 0.78)';
+    // 既有折痕：淡暖褐 #B9A692 細實線
+    ctx.strokeStyle = 'rgba(185, 166, 146, 0.85)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
@@ -209,7 +209,7 @@ function drawFoldBadge(
   kind: 'valley' | 'mountain',
   label: string
 ): void {
-  const fill = kind === 'valley' ? '#3B6EA5' : '#C44324';
+  const fill = kind === 'valley' ? '#4F759B' : '#C4532E';
   const bw = 20;
   const bh = 18;
   const r = 6;
@@ -641,17 +641,17 @@ export function renderPaperScene(
         ctx.moveTo(pts[0].x, pts[0].y);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(59, 110, 165, 0.14)';
+        ctx.fillStyle = 'rgba(79, 117, 155, 0.14)';
         ctx.fill();
         ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = '#3B6EA5';
+        ctx.strokeStyle = '#4F759B';
         ctx.lineWidth = 2.3;
         ctx.lineJoin = 'round';
         ctx.stroke();
         ctx.restore();
       }
 
-      // Slim non-occluding vector trajectory arc + gold curved arrow (#E8A838)
+      // Slim non-occluding vector trajectory arc + honey-gold curved arrow (#F2B84B)
       for (const ar of scene.arrows) {
         const pathPts = ar.path.map((v) => projectPoint(v, camera, size));
         if (pathPts.length >= 2) {
@@ -684,7 +684,7 @@ export function renderPaperScene(
 
             ctx.beginPath();
             ctx.arc(endPt.x, endPt.y, 4.4, 0, Math.PI * 2);
-            ctx.strokeStyle = '#3B6EA5';
+            ctx.strokeStyle = '#4F759B';
             ctx.lineWidth = 1.8;
             ctx.stroke();
           }
@@ -695,7 +695,7 @@ export function renderPaperScene(
         drawCurvedArrow(
           ctx,
           curvePts,
-          '#E8A838',
+          '#F2B84B',
           2.6,
           ar.kind === 'flip'
         );
@@ -869,7 +869,7 @@ export function renderStepDiagram2D(
     ctx.save();
     ctx.lineCap = 'round';
     if (c.kind === 'valley') {
-      ctx.setLineDash([4.5, 3.2]);
+      ctx.setLineDash([4.2, 3.5]);
       ctx.strokeStyle = '#FFFDF7';
       ctx.lineWidth = 3.0;
       ctx.beginPath();
@@ -877,14 +877,14 @@ export function renderStepDiagram2D(
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
-      ctx.strokeStyle = '#3B6EA5';
+      ctx.strokeStyle = '#4F759B';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
     } else if (c.kind === 'mountain') {
-      ctx.setLineDash([5.5, 2.5, 1.3, 2, 1.3, 2.5]);
+      ctx.setLineDash([5.6, 2.8, 1.4, 2.8]);
       ctx.strokeStyle = '#FFFDF7';
       ctx.lineWidth = 3.0;
       ctx.beginPath();
@@ -892,14 +892,14 @@ export function renderStepDiagram2D(
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
 
-      ctx.strokeStyle = '#C44324';
+      ctx.strokeStyle = '#C4532E';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
       ctx.lineTo(p2.x, p2.y);
       ctx.stroke();
     } else {
-      ctx.strokeStyle = 'rgba(155, 132, 108, 0.65)';
+      ctx.strokeStyle = 'rgba(185, 166, 146, 0.78)';
       ctx.lineWidth = 0.9;
       ctx.beginPath();
       ctx.moveTo(p1.x, p1.y);
@@ -933,7 +933,7 @@ export function renderStepDiagram2D(
     ctx.stroke();
 
     trace();
-    ctx.strokeStyle = '#E8A838';
+    ctx.strokeStyle = '#F2B84B';
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
@@ -953,7 +953,7 @@ export function renderStepDiagram2D(
       ctx.strokeStyle = '#3B281E';
       ctx.lineWidth = 1.0;
       ctx.stroke();
-      ctx.fillStyle = '#E8A838';
+      ctx.fillStyle = '#F2B84B';
       ctx.fill();
       ctx.restore();
     };

@@ -46,8 +46,6 @@
     "tertiary": "#4F759B",
     "ink": "#3B281E",
     "inkMuted": "#7C5E4B",
-    "agePillBg": "#F4E6CE",
-    "agePillInk": "#7C3F21",
     "prepPillBg": "#FBE6D8",
     "prepPillInk": "#A6421F",
     "tipInk": "#7C4E1B",
@@ -149,49 +147,6 @@
   "bottomNavTabs": [
     "作品庫",
     "折法教室",
-    "慢摺模式",
     "作品櫃"
-  ],
-  "removedCubeFeatures": [
-    "計時模式",
-    "轉亂公式",
-    "謎題模式",
-    "CFOP 進階速解"
-  ],
-  "dualAgeCopy": {
-    "kindergarten": {
-      "badge": "🌱 大班",
-      "label": "大班 5–6 歲",
-      "heroPaper": "紙材：1 張色紙・有色面朝下",
-      "heroTitle": "今天摺一隻小狐狸！",
-      "heroSub": "🔊 會念出每一步，雙手安心拿紙",
-      "heroCta": "開始摺（4 步）›",
-      "easyCard": {
-        "title": "輕鬆摺 3–6 步",
-        "desc": "小狐狸・紙杯・愛心"
-      },
-      "hardCard": {
-        "title": "挑戰 7–15 步",
-        "desc": "青蛙・帆船・小星星"
-      },
-      "tipBar": "小提醒：邊角對齊再壓平 ✨"
-    },
-    "grade4": {
-      "badge": "🚀 小四",
-      "label": "小四 9–10 歲",
-      "heroPaper": "15×15 cm 正方形色紙（推薦雙面色紙）",
-      "heroTitle": "挑一件作品，看清折痕慢慢摺",
-      "heroSub": "可切換「展開折痕圖」觀察對稱軸",
-      "heroCta": "開始挑戰（9 步）›",
-      "easyCard": {
-        "title": "輕鬆摺 3–6 步",
-        "desc": "暖身小品・快折熱身"
-      },
-      "hardCard": {
-        "title": "挑戰 7–15 步",
-        "desc": "跳跳蛙・紙鶴・對稱探究"
-      },
-      "tipBar": "💡 小四進階：觀察谷折與山折的幾何對稱"
-    }
-  }
+  ]
 }
