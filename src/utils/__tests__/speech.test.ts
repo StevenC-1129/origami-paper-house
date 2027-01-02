@@ -124,7 +124,7 @@ describe('speechZhTW & stopSpeech', () => {
 
     expect(startCount).toBe(1);
     expect(endCount).toBe(0);
-    expect(calls).toContain('speak:0.96:1.06:Meijia');
+    expect(calls).toContain('speak:0.94:1:Meijia');
 
     calls.length = 0;
     stopSpeech();
@@ -294,7 +294,7 @@ describe('BGM player & TTS auto-ducking', () => {
     setSpeechDuckHandler(null);
   });
 
-  test('uses balanced default volumes (0.22 / 0.055), sets utterance.volume=1, and prevents pumping on rapid speakZhTW', () => {
+  test('uses balanced gentle default volumes (0.45 / 0.24), sets utterance.volume=0.58, and prevents pumping on rapid speakZhTW', () => {
     const events: boolean[] = [];
     const volumes: number[] = [];
 
@@ -328,19 +328,19 @@ describe('BGM player & TTS auto-ducking', () => {
     };
 
     const player = createOrigamiBgmPlayer({ storageKey: 'test_balanced_defaults' });
-    expect(player.volume).toBeCloseTo(0.22, 4);
-    expect(player.effectiveVolume).toBeCloseTo(0.22, 4);
+    expect(player.volume).toBeCloseTo(0.45, 4);
+    expect(player.effectiveVolume).toBeCloseTo(0.45, 4);
     player.duckForTTS(true);
-    expect(player.effectiveVolume).toBeCloseTo(0.055, 4);
+    expect(player.effectiveVolume).toBeCloseTo(0.24, 4);
     player.duckForTTS(false);
-    expect(player.effectiveVolume).toBeCloseTo(0.22, 4);
+    expect(player.effectiveVolume).toBeCloseTo(0.45, 4);
 
     setSpeechDuckHandler((active) => events.push(active));
     speakZhTW('第一步。');
     speakZhTW('第二步。');
     speakZhTW('第三步。');
     expect(events).toEqual([true]);
-    expect(volumes).toEqual([1, 1, 1]);
+    expect(volumes).toEqual([0.58, 0.58, 0.58]);
     stopSpeech();
     expect(events).toEqual([true, false]);
     setSpeechDuckHandler(null);
@@ -413,19 +413,19 @@ describe('BGM player & TTS auto-ducking', () => {
       await player.play();
       expect(fakeAudioInst).not.toBeNull();
       expect(fakeAudioInst!.paused).toBe(false);
-      expect(fakeAudioInst!.volume).toBeCloseTo(0.22, 4);
+      expect(fakeAudioInst!.volume).toBeCloseTo(0.45, 4);
 
       // Duck attack is immediate; release holds 260ms on htmlAudio
       player.duckForTTS(true);
-      expect(fakeAudioInst!.volume).toBeCloseTo(0.055, 4);
+      expect(fakeAudioInst!.volume).toBeCloseTo(0.24, 4);
       player.duckForTTS(false);
       expect(player.ducking).toBe(false);
-      expect(fakeAudioInst!.volume).toBeCloseTo(0.055, 4);
+      expect(fakeAudioInst!.volume).toBeCloseTo(0.24, 4);
       expect(timers.size).toBe(1);
       const pending = [...timers.values()][0];
       expect(pending.ms).toBe(260);
       pending.fn();
-      expect(fakeAudioInst!.volume).toBeCloseTo(0.22, 4);
+      expect(fakeAudioInst!.volume).toBeCloseTo(0.45, 4);
 
       // Hide -> pause; Show -> resume
       fakeHidden = true;
@@ -460,6 +460,60 @@ describe('BGM player & TTS auto-ducking', () => {
       if (origAudio === undefined) delete (globalThis as Record<string, unknown>).Audio;
       else (globalThis as Record<string, unknown>).Audio = origAudio;
     }
+  });
+
+  test('normalizes origami heteronyms for natural Taiwanese Mandarin pronunciation', () => {
+    expect(normalizeSpeechText('上下對摺成長方形')).toBe('上下對摺成一個長方形');
+    expect(normalizeSpeechText('底邊往上對摺成長方形車身')).toBe('底邊往上對摺成一個長方形車身');
+    expect(normalizeSpeechText('兩張色紙各自對摺成長條')).toBe('兩張色紙各自對摺成細長條');
+    expect(normalizeSpeechText('壓平成長菱形')).toBe('壓平成一個長菱形');
+    expect(normalizeSpeechText('變成橫長方形')).toBe('變成橫向的長方形');
+    expect(normalizeSpeechText('快幫自己扇扇涼風吧')).toBe('快幫自己搧搧涼風吧');
+  });
+
+  test('ranks Chinese-labeled enhanced Meijia and Taiwan Siri above compact Meijia and rejects Eloquence voices', () => {
+    expect(
+      pickTaiwanFemaleVoice([
+        { lang: 'zh-TW', name: '美佳' },
+        { lang: 'zh-TW', name: '美佳（進階）' },
+      ])?.name
+    ).toBe('美佳（進階）');
+
+    expect(
+      pickTaiwanFemaleVoice([
+        { lang: 'zh-TW', name: '美佳' },
+        { lang: 'zh-TW', name: '美佳（優化）' },
+      ])?.name
+    ).toBe('美佳（優化）');
+
+    expect(
+      pickTaiwanFemaleVoice([
+        { lang: 'zh-TW', name: 'Meijia' },
+        { lang: 'zh-TW', name: 'Siri Voice 1 (Chinese (Taiwan))' },
+      ])?.name
+    ).toBe('Siri Voice 1 (Chinese (Taiwan))');
+
+    expect(
+      pickTaiwanFemaleVoice([
+        { lang: 'zh-TW', name: 'Meijia' },
+        { lang: 'zh-TW', name: 'Siri (Female) - Chinese (Taiwan)' },
+      ])?.name
+    ).toBe('Siri (Female) - Chinese (Taiwan)');
+
+    expect(
+      pickTaiwanFemaleVoice([{ lang: 'zh-TW', name: 'Mei-Jia (Female)' }])?.name
+    ).toBe('Mei-Jia (Female)');
+
+    expect(
+      pickTaiwanFemaleVoice([
+        { lang: 'zh-TW', name: 'Sandy (Chinese (Taiwan))' },
+        { lang: 'zh-TW', name: 'Shelley (Chinese (Taiwan))' },
+        { lang: 'zh-TW', name: 'Flo (Chinese (Taiwan))' },
+        { lang: 'zh-TW', name: 'Grandma (Chinese (Taiwan))' },
+        { lang: 'zh-TW', name: 'Siri Voice 2 (Chinese (Taiwan))' },
+        { lang: 'zh-CN', name: 'Lili' },
+      ])
+    ).toBeNull();
   });
 });
 

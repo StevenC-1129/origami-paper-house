@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RotateCw } from 'lucide-react';
 import {
-  ORIGAMI_MODEL_ORDER,
   OrigamiModelId,
   PLAN_A_WASHI_COLORS,
-  isOrigamiModelId,
 } from './data/origamiCatalog';
+import {
+  ACTIVE_EDITION,
+  ACTIVE_MODEL_ORDER,
+  isActiveModelId,
+} from './data/catalogEdition';
 import { origamiBgm } from './utils/bgm';
 import { setSpeechDuckHandler, stopSpeech } from './utils/speech';
 import { NavTab } from './components/BottomNav';
@@ -18,10 +21,11 @@ type RouteState =
   | { kind: 'tab'; tab: NavTab }
   | { kind: 'player'; modelId: OrigamiModelId; stepIdx: number };
 
+const EDITION_SUFFIX = ACTIVE_EDITION === 'archive' ? '_archive' : '';
 const STORAGE_COLOR_KEY = 'washi_origami_color_v1';
-const STORAGE_WATCHED_KEY = 'washi_origami_watched_v2';
-const STORAGE_PHOTOS_KEY = 'washi_origami_photos_v1';
-const STORAGE_LAST_MODEL_KEY = 'washi_origami_last_model_v1';
+const STORAGE_WATCHED_KEY = `washi_origami_watched_v2${EDITION_SUFFIX}`;
+const STORAGE_PHOTOS_KEY = `washi_origami_photos_v1${EDITION_SUFFIX}`;
+const STORAGE_LAST_MODEL_KEY = `washi_origami_last_model_v1${EDITION_SUFFIX}`;
 const STORAGE_VOICE_MUTED_KEY = 'washi_origami_voice_muted_v1';
 
 function loadVoiceMuted(): boolean {
@@ -35,7 +39,7 @@ function loadVoiceMuted(): boolean {
 function loadLastModel(): OrigamiModelId | null {
   try {
     const val = window.localStorage.getItem(STORAGE_LAST_MODEL_KEY);
-    if (val && isOrigamiModelId(val)) return val;
+    if (val && isActiveModelId(val)) return val;
   } catch {
     // Ignore storage access errors
   }
@@ -58,7 +62,7 @@ function loadWatched(): OrigamiModelId[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isOrigamiModelId);
+    return parsed.filter(isActiveModelId);
   } catch {
     return [];
   }
@@ -75,7 +79,7 @@ function loadPhotos(): GalleryPhoto[] {
         (p): p is GalleryPhoto =>
           Boolean(p) &&
           typeof p.id === 'string' &&
-          isOrigamiModelId(p.modelId) &&
+          isActiveModelId(p.modelId) &&
           typeof p.title === 'string' &&
           typeof p.dataUrl === 'string' &&
           p.dataUrl.startsWith('data:image/') &&
@@ -97,6 +101,12 @@ export const App: React.FC = () => {
   );
   const [bgmMuted, setBgmMuted] = useState<boolean>(() => origamiBgm.muted);
   const [voiceMuted, setVoiceMuted] = useState<boolean>(loadVoiceMuted);
+
+  useEffect(() => {
+    if (ACTIVE_EDITION === 'archive') {
+      document.title = '摺摺小紙屋・封存展示館 — 自創・改編・延伸作品';
+    }
+  }, []);
 
   useEffect(() => {
     setSpeechDuckHandler((active) => origamiBgm.duckForTTS(active));
@@ -171,7 +181,7 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const photographedModels: OrigamiModelId[] = ORIGAMI_MODEL_ORDER.filter((id) =>
+  const photographedModels: OrigamiModelId[] = ACTIVE_MODEL_ORDER.filter((id) =>
     photos.some((p) => p.modelId === id)
   );
   const totalStars = watchedModels.length + photographedModels.length;
@@ -228,7 +238,7 @@ export const App: React.FC = () => {
           onAddPhoto={handleAddPhoto}
           onDeletePhoto={handleDeletePhoto}
           totalStars={totalStars}
-          defaultModelId={lastSelectedModelId ?? 'fox'}
+          defaultModelId={lastSelectedModelId ?? ACTIVE_MODEL_ORDER[0]}
           bgmMuted={bgmMuted}
           voiceMuted={voiceMuted}
           onToggleBgm={handleToggleBgm}

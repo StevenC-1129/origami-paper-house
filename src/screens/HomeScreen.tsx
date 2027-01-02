@@ -1,13 +1,25 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Layers, Search, Star, X } from 'lucide-react';
 import {
   DIFFICULTY_META,
   DifficultyTier,
   HOME_COPY,
   ORIGAMI_MODELS,
-  ORIGAMI_MODEL_ORDER,
   OrigamiModelId,
 } from '../data/origamiCatalog';
+import {
+  ACTIVE_EDITION,
+  ACTIVE_MODEL_ORDER,
+  ARCHIVE_META,
+  ARCHIVE_REASON_COUNTS,
+  ARCHIVE_REASON_META,
+  ArchiveReason,
+} from '../data/catalogEdition';
+import {
+  formatDailyRecommendLabel,
+  getDailyRecommendedModelId,
+  getLocalDateKey,
+} from '../utils/dailyRecommendation';
 import { OrigamiThumb } from '../components/OrigamiThumb';
 import { TopBar } from '../components/TopBar';
 import { AudioControls } from '../components/AudioControls';
@@ -26,10 +38,24 @@ interface HomeScreenProps {
   onNavigateTab: (tab: NavTab) => void;
 }
 
-type FilterId = 'all' | DifficultyTier | 'animal' | 'plane' | 'life' | 'nature_vehicle';
+type FilterId =
+  | 'all'
+  | ArchiveReason
+  | DifficultyTier
+  | 'animal'
+  | 'plane'
+  | 'life'
+  | 'nature_vehicle';
 
 const FILTER_OPTIONS: Array<{ id: FilterId; label: string }> = [
-  { id: 'all', label: `全部 (${ORIGAMI_MODEL_ORDER.length})` },
+  { id: 'all', label: `全部 (${ACTIVE_MODEL_ORDER.length})` },
+  ...(ACTIVE_EDITION === 'archive'
+    ? ([
+        { id: 'custom', label: `自創 (${ARCHIVE_REASON_COUNTS.custom})` },
+        { id: 'adapted', label: `改編 (${ARCHIVE_REASON_COUNTS.adapted})` },
+        { id: 'redundant', label: `重複延伸 (${ARCHIVE_REASON_COUNTS.redundant})` },
+      ] as Array<{ id: FilterId; label: string }>)
+    : []),
   { id: 'easy', label: '簡單' },
   { id: 'medium', label: '進階' },
   { id: 'hard', label: '挑戰' },
@@ -54,15 +80,62 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const [filter, setFilter] = useState<FilterId>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [todayKey, setTodayKey] = useState<string>(() => getLocalDateKey());
   const copy = HOME_COPY;
-  const lastModel = lastSelectedModelId ? ORIGAMI_MODELS[lastSelectedModelId] : null;
+
+  useEffect(() => {
+    const syncToday = () => {
+      const nextKey = getLocalDateKey();
+      setTodayKey((prev) => (prev === nextKey ? prev : nextKey));
+    };
+
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      1
+    );
+    const delayMs = Math.max(1000, nextMidnight.getTime() - now.getTime());
+    const timerId = window.setTimeout(syncToday, delayMs);
+
+    const onVisibility = () => {
+      if (!document.hidden) {
+        syncToday();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [todayKey]);
+
+  const { dailyModel, dailyLabel } = useMemo(() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    const localDate = new Date(y, (m || 1) - 1, d || 1);
+    const modelId = getDailyRecommendedModelId(ACTIVE_MODEL_ORDER, localDate);
+    return {
+      dailyModel: ORIGAMI_MODELS[modelId],
+      dailyLabel: formatDailyRecommendLabel(localDate),
+    };
+  }, [todayKey]);
+
+  const dailyCtaText = `開始摺（${
+    dailyModel.sheetCount > 1 ? `${dailyModel.sheetCount} 張・` : ''
+  }${dailyModel.totalSteps} 步）›`;
 
   const visibleModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return ORIGAMI_MODEL_ORDER.map((id) => ORIGAMI_MODELS[id]).filter((m) => {
+    return ACTIVE_MODEL_ORDER.map((id) => ORIGAMI_MODELS[id]).filter((m) => {
+      const archiveInfo = ARCHIVE_META[m.id];
       const matchFilter =
         filter === 'all' ||
-        (filter === 'animal'
+        (filter === 'custom' || filter === 'adapted' || filter === 'redundant'
+          ? archiveInfo?.reason === filter
+          : filter === 'animal'
           ? m.category === 'animal'
           : filter === 'plane'
           ? m.category === 'plane'
@@ -73,11 +146,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           : m.difficulty === filter);
       if (!matchFilter) return false;
       if (!q) return true;
+      const reasonLabel =
+        ACTIVE_EDITION === 'archive' && archiveInfo
+          ? ARCHIVE_REASON_META[archiveInfo.reason].label
+          : '';
+      const archiveNote =
+        ACTIVE_EDITION === 'archive' && archiveInfo ? archiveInfo.note : '';
       return (
         m.name.toLowerCase().includes(q) ||
         m.shortName.toLowerCase().includes(q) ||
         m.subtitle.toLowerCase().includes(q) ||
-        m.sheetSummary.toLowerCase().includes(q)
+        m.sheetSummary.toLowerCase().includes(q) ||
+        reasonLabel.toLowerCase().includes(q) ||
+        archiveNote.toLowerCase().includes(q)
       );
     });
   }, [filter, searchQuery]);
@@ -85,6 +166,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   return (
     <div className="app-shell">
       <TopBar
+        title={ACTIVE_EDITION === 'archive' ? '摺摺小紙屋・封存展示館' : '摺摺小紙屋'}
         rightExtra={
           <AudioControls
             bgmMuted={bgmMuted}
@@ -97,39 +179,45 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       <main className="flex-1 min-h-0 home-scroll-safe w-full max-w-[720px] lg:max-w-[1040px] mx-auto px-[15px] sm:px-6 pt-3 pb-4 flex flex-col gap-[12px]">
         <div className="flex flex-col gap-[12px] sm:gap-4 w-full">
+          {ACTIVE_EDITION === 'archive' && (
+            <aside
+              aria-label="封存展示館說明"
+              className="rounded-[16px] bg-[#FFF8EC] border border-[#E7D8C0] px-3.5 py-2.5 text-[12px] sm:text-[12.5px] font-bold text-[#7C5E4B] leading-relaxed shadow-[0_2px_8px_rgba(120,82,48,0.06)]"
+            >
+              📦 <strong className="font-black text-[#3B281E]">獨立封存展示館</strong>
+              — 收錄由主站移出的自創（{ARCHIVE_REASON_COUNTS.custom} 件）、改編（
+              {ARCHIVE_REASON_COUNTS.adapted} 件）與重複延伸（
+              {ARCHIVE_REASON_COUNTS.redundant} 件）作品，共 {ACTIVE_MODEL_ORDER.length}{' '}
+              件皆保留完整 3D 互動摺紙教學。
+            </aside>
+          )}
+
           {/* 1. Hero Bento Card (#FFF8EC + dashed #DD9A74 + translucent honey washi tape) */}
           <section className="washi-hero-card p-[14px] sm:p-5 flex items-center gap-3 sm:gap-5">
             <span className="washi-tape" aria-hidden="true" />
-            {lastModel ? (
-              <OrigamiThumb
-                modelId={lastModel.id}
-                className="w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-[20px] shrink-0 object-contain shadow-[0_4px_10px_rgba(120,82,48,0.12)]"
-              />
-            ) : (
-              <img
-                src="/icons/hero_fox_step.svg"
-                alt="和紙小狐狸步驟插圖"
-                width={100}
-                height={100}
-                className="w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-[20px] shrink-0 object-contain shadow-[0_4px_10px_rgba(120,82,48,0.12)]"
-              />
-            )}
+            <OrigamiThumb
+              modelId={dailyModel.id}
+              className="w-[84px] h-[84px] sm:w-[112px] sm:h-[112px] rounded-[20px] shrink-0 object-contain shadow-[0_4px_10px_rgba(120,82,48,0.12)]"
+            />
             <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 sm:gap-2">
-              <span className="washi-prep-pill">
-                {lastModel ? lastModel.prepPill : copy.heroPaper}
+              <span className="text-[11px] font-black text-[#C4532E] leading-none">
+                {dailyLabel}
+              </span>
+              <span className="washi-prep-pill max-w-full whitespace-normal break-words leading-tight !rounded-[10px] sm:!rounded-full py-1">
+                {dailyModel.prepPill}
               </span>
               <h1 className="hero-title font-black text-[#3B281E] m-0">
-                {lastModel ? `繼續摺：${lastModel.name}` : copy.heroTitle}
+                今天來摺{dailyModel.name}！
               </h1>
               <p className="text-[11.5px] sm:text-[13px] font-bold text-[#7C5E4B] leading-snug m-0">
-                {lastModel ? lastModel.subtitle : copy.heroSub}
+                {dailyModel.subtitle}
               </p>
               <button
                 type="button"
-                onClick={() => onStartModel(lastModel ? lastModel.id : 'fox')}
+                onClick={() => onStartModel(dailyModel.id)}
                 className="washi-cta w-full sm:w-auto sm:min-w-[200px] text-[13.5px] sm:text-[15px] mt-0.5"
               >
-                {lastModel ? `繼續摺（${lastModel.totalSteps} 步）›` : copy.heroCta}
+                {dailyCtaText}
               </button>
             </div>
           </section>
@@ -138,10 +226,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <section className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <h2 className="text-[11.5px] sm:text-xs font-black tracking-[0.03em] text-[#7C5E4B] m-0">
-                主題作品庫（共 {ORIGAMI_MODEL_ORDER.length} 件）
+                {ACTIVE_EDITION === 'archive'
+                  ? `封存作品展示庫（共 ${ACTIVE_MODEL_ORDER.length} 件）`
+                  : `主題作品庫（共 ${ACTIVE_MODEL_ORDER.length} 件）`}
               </h2>
               <span className="text-[11px] font-extrabold text-[#7C5E4B] tabular-nums">
-                已收集 {totalStars} / {ORIGAMI_MODEL_ORDER.length * 2} ★
+                已收集 {totalStars} / {ACTIVE_MODEL_ORDER.length * 2} ★
               </span>
             </div>
 
@@ -155,7 +245,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="搜尋作品名稱（例如：小狗、鋼琴、青蛙、紙飛機）"
+                placeholder={
+                  ACTIVE_EDITION === 'archive'
+                    ? '搜尋封存作品（例如：小狗、草莓、蝴蝶、花圈）'
+                    : '搜尋作品名稱（例如：小狐狸、鋼琴、青蛙、紙飛機）'
+                }
                 aria-label="搜尋摺紙作品"
                 className="w-full min-h-[48px] pl-10 pr-12 rounded-[14px] bg-[#FFFDF7] border-[1.5px] border-[#E7D8C0] text-[13px] font-bold text-[#3B281E] placeholder:text-[#9B846C] focus:outline-none focus:border-[#E06D43] shadow-[inset_0_1px_2px_rgba(120,82,48,0.06)]"
               />
@@ -208,7 +302,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   }}
                   className="washi-btn washi-btn-tint !min-h-[48px] text-xs"
                 >
-                  顯示全部 {ORIGAMI_MODEL_ORDER.length} 件作品
+                  顯示全部 {ACTIVE_MODEL_ORDER.length} 件作品
                 </button>
               </div>
             ) : (
@@ -222,6 +316,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 const isMulti = m.sheetCount > 1;
                 const isA4OrSquare = m.paperFormat === 'a4-or-square';
                 const isRectA4 = m.paperFormat === 'rect-a4';
+                const archiveInfo =
+                  ACTIVE_EDITION === 'archive' ? ARCHIVE_META[m.id] : undefined;
+                const archiveReasonMeta = archiveInfo
+                  ? ARCHIVE_REASON_META[archiveInfo.reason]
+                  : undefined;
 
                 return (
                   <button
@@ -276,6 +375,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         >
                           {meta.shortLabel}
                         </span>
+                        {archiveReasonMeta && (
+                          <span
+                            className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold leading-tight whitespace-nowrap ${
+                              isSelected
+                                ? 'bg-[#FFF8EC]/20 text-white border border-[#FFF8EC]/45'
+                                : archiveReasonMeta.badgeClass
+                            }`}
+                          >
+                            {archiveReasonMeta.label}
+                          </span>
+                        )}
                         {(isA4OrSquare || isRectA4) && (
                           <span
                             className={`inline-flex items-center px-1.5 py-[1px] rounded-full text-[10px] font-extrabold border leading-tight whitespace-nowrap ${
@@ -317,6 +427,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         {isMulti ? `${m.sheetSummary}・` : ''}
                         {m.totalSteps} 步
                       </div>
+                      {archiveInfo && (
+                        <div
+                          className={`text-[10.5px] font-bold leading-snug truncate ${
+                            isSelected ? 'text-white/85' : 'text-[#8C6D56]'
+                          }`}
+                          title={archiveInfo.note}
+                        >
+                          {archiveInfo.note}
+                        </div>
+                      )}
                     </div>
                   </button>
                 );

@@ -28,6 +28,10 @@ import { ANIMAL_MODEL_DEFS } from './models/animalModels';
 import { LIFE_NATURE_MODEL_DEFS } from './models/lifeNatureModels';
 import { PLANE_MODEL_DEFS } from './models/planeModels';
 import { MODULAR_NEW_MODEL_DEFS } from './models/modularNewModels';
+import { WAVE4A_MODEL_DEFS } from './models/wave4ClassicInteractiveModels';
+import { WAVE4B_MODEL_DEFS } from './models/wave4FloraGlobalModels';
+import { WAVE4C_MODEL_DEFS } from './models/wave4ChallengeModels';
+import { WAVE5A_MODEL_DEFS } from './models/wave5Models';
 
 export type OrigamiModelId =
   // 13 legacy audited models
@@ -90,14 +94,20 @@ export type OrigamiModelId =
   | 'wreath'
   | 'pinwheel_mod'
   | 'spinning_top'
-  | 'clover_ring';
+  | 'clover_ring'
+  // 3 verified full-UV Wave 4 models + 2 Wave 5A models (7 candidates in Wave 5B)
+  | 'sanbo_box'
+  | 'kusudama_flower'
+  | 'fireworks'
+  | 'star_box'
+  | 'sonobe_star';
 
 export type DifficultyTier = 'easy' | 'medium' | 'hard' | 'modular';
 export type OrigamiCategory = 'animal' | 'plane' | 'life' | 'nature' | 'vehicle' | 'modular';
 export type PaperFormat = 'square' | 'a4-or-square' | 'rect-a4';
 
 export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
-  // Easy (26)
+  // Easy (27)
   'fox',
   'cup',
   'heart',
@@ -124,7 +134,7 @@ export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'glider_plane',
   'ring_glider',
   'fan',
-  // Medium (17)
+  // Medium (20)
   'boat',
   'loop_plane',
   'boomerang_plane',
@@ -142,6 +152,8 @@ export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'owl',
   'swan',
   'fortune_teller',
+  'sanbo_box',
+  'star_box',
   // Hard (6)
   'distance_plane',
   'crane',
@@ -149,7 +161,7 @@ export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'frog',
   'masu_box',
   'lantern',
-  // Modular (7)
+  // Modular (10)
   'shuriken',
   'sonobe',
   'magicstar',
@@ -157,6 +169,9 @@ export const ORIGAMI_MODEL_ORDER: OrigamiModelId[] = [
   'pinwheel_mod',
   'spinning_top',
   'clover_ring',
+  'kusudama_flower',
+  'sonobe_star',
+  'fireworks',
 ];
 
 export function isOrigamiModelId(value: unknown): value is OrigamiModelId {
@@ -650,13 +665,13 @@ const BOAT_DATA = buildStages([
     title: '經典小帆船（7 步完成）',
     shortTitle: '小帆船',
     summary: '先做出小帽子造型，再撐開變形拉出一艘立體小帆船！',
-    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     steps: [
       {
         chipLabel: '上下對摺',
         badge: '谷折',
         actionTitle: '上邊往下對摺成一半',
-        prompt: '把色紙平放，上邊往下對齊下邊壓平，變成雙層長方形。',
+        prompt: '把 A4 紙平放（正反面皆可），上邊往下對齊下邊壓平，變成雙層長方形。',
         introPill: '目標：開口朝下對齊壓平',
         mnemonic: '小提醒：打開的那一邊要朝向自己喔！',
         whyCard: '把開口留在底部，後面翻起船緣時才會有兩片獨立的帽簷可以摺。',
@@ -714,7 +729,7 @@ const BOAT_DATA = buildStages([
         prompt: '把帽簷左右突出來的小尖角折向另一面藏好，變成整齊的紙帽。',
         introPill: '目標：收邊扣緊帽簷不彈開',
         mnemonic: '小提醒：四個小角往裡抱，紙帽變得超牢固！',
-        whyCard: '角落反摺互鎖能鎖住前後帽簷，讓下一步撐開時不會鬆脫。（展開折痕圖以初始白面朝上計算，故背面山折會顯示為藍虛線。）',
+        whyCard: '角落反摺互鎖能鎖住前後帽簷，讓下一步撐開時不會鬆脫。（展開折痕圖以初始朝上面計算，故背面山折會顯示為藍虛線。）',
         lookCue: '看左右兩邊短短的深陶紅山折線。',
         guideCue: '把突出的尖角順著邊線往後摺進去。',
         gentleRetryHint: '輕輕把左右尖角往背後收好喔 ✨',
@@ -806,13 +821,13 @@ const BOAT_DATA = buildStages([
         chipLabel: '拉開帆船',
         badge: '完成',
         actionTitle: '拉開左右兩尖變成小帆船',
-        prompt: '抓緊上方左右兩片小尖角，輕輕往兩側拉開，白色船身展開、中間的有色船帆就挺立起來囉！',
+        prompt: '抓緊上方左右兩片小尖角，輕輕往兩側拉開，船身展開、中間的三角船帆就挺立起來囉！',
         introPill: '目標：經典立體小帆船出航囉！',
         mnemonic: '小提醒：整理一下船底，就能穩穩停在桌上乘風破浪 ✨',
         whyCard: '往兩側拉開時外層展開成船體，被夾在中央的三角形自然挺立成為船帆。',
         lookCue: '看左右兩側向外拉開的蜂蜜黃箭頭。',
         guideCue: '拉動進度拉桿或轉動畫面，看看搖晃的小帆船！',
-        gentleRetryHint: '往兩邊輕輕一拉，有色船帆就會出現 ✨',
+        gentleRetryHint: '往兩邊輕輕一拉，三角船帆就會出現 ✨',
         cpLines: [
           { x1: 21, y1: 50, x2: 79, y2: 50, kind: 'existing' },
           { x1: 21, y1: 79, x2: 50, y2: 50, kind: 'existing' },
@@ -2029,13 +2044,13 @@ const DART_PLANE_DATA = buildStages([
     title: '經典飛鏢紙飛機（6 步完成）',
     shortTitle: '經典飛鏢機',
     summary: '最快上手的經典款！尖銳雙折機頭穿透空氣，用 A4 紙摺最好飛。',
-    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下（直放）',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可（直放）',
     steps: [
       {
         chipLabel: '中線壓痕',
         badge: '預摺',
         actionTitle: '左右對折壓出中線後打開',
-        prompt: '把紙張直放（有色面朝下），左右長邊對齊壓出正中間折痕，再輕輕展開。',
+        prompt: '把 A4 紙直放（正反面皆可），左右長邊對齊壓出正中間折痕，再輕輕展開。',
         introPill: '目標：標出紙飛機正中央對稱中線',
         mnemonic: '小提醒：中線壓直壓清楚，飛機才會飛直線！',
         whyCard: '左右翼面積完全對稱，空氣阻力平衡就不會偏左或偏右。',
@@ -2176,13 +2191,13 @@ const LOOP_PLANE_DATA = buildStages([
     title: '垂直 360° 筋斗特技機（7 步完成）',
     shortTitle: '垂直筋斗機',
     summary: '寬機翼配重平頭加上翹尾舵，擲出就能劃出帥氣垂直 360° 大圓圈！',
-    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     steps: [
       {
         chipLabel: '中線壓痕',
         badge: '預摺',
         actionTitle: '左右對折壓出中心直線後打開',
-        prompt: '紙張直放、有色面朝下，左右對齊折出垂直中線再展開。',
+        prompt: 'A4 紙直放（正反面皆可），左右對齊折出垂直中線再展開。',
         introPill: '目標：標出垂直對稱中線',
         mnemonic: '小提醒：中心線筆直，翻筋斗才不會歪掉喔！',
         whyCard: '對稱軸決定垂直翻轉時是否能沿著同一個鉛直平面繞圈。',
@@ -2381,13 +2396,13 @@ const BOOMERANG_PLANE_DATA = buildStages([
     title: '水平 360° 迴旋飛鏢機（7 步完成）',
     shortTitle: '水平迴旋機',
     summary: '配重雙折機頭＋垂直翼端小翼，斜角輕擲就能水平繞 360° 飛回來！',
-    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     steps: [
       {
         chipLabel: '中線壓痕',
         badge: '預摺',
         actionTitle: '左右對折壓出中線後展開',
-        prompt: '紙張直放、有色面朝下，左右長邊對齊壓出垂直中線再輕輕展開。',
+        prompt: 'A4 紙直放（正反面皆可），左右長邊對齊壓出垂直中線再輕輕展開。',
         introPill: '目標：標出垂直中心對稱線',
         mnemonic: '小提醒：中線壓平，後面左右小翼才能精準對稱！',
         whyCard: '基準中線讓後續雙折配重機頭居中不偏斜。',
@@ -2592,13 +2607,13 @@ const DISTANCE_PLANE_DATA = buildStages([
     title: '冠軍超遠滑翔機（8 步完成）',
     shortTitle: '超遠滑翔機',
     summary: '採用 Condor 中村鎖配重平頭機鼻、低龍骨修長機翼與 12° 上反角，滑翔又平又遠。',
-    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    holdPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     steps: [
       {
         chipLabel: '中線壓痕',
         badge: '預摺',
         actionTitle: '左右對折壓出中心直線後打開',
-        prompt: '紙張直放、有色面朝下，左右長邊對齊壓出垂直中線，再輕輕展開。',
+        prompt: 'A4 紙直放（正反面皆可），左右長邊對齊壓出垂直中線，再輕輕展開。',
         introPill: '目標：標出滑翔機正中央對稱軸',
         mnemonic: '小提醒：中線筆直，滑翔才會一直飛直線！',
         whyCard: '對稱中線確保左右翼升力完全一致，減少長距離滑翔時的偏航。',
@@ -2828,6 +2843,10 @@ const ALL_NEW_MODEL_DEFS: ModelDef[] = [
   ...LIFE_NATURE_MODEL_DEFS,
   ...PLANE_MODEL_DEFS,
   ...MODULAR_NEW_MODEL_DEFS,
+  ...WAVE4A_MODEL_DEFS,
+  ...WAVE4B_MODEL_DEFS,
+  ...WAVE4C_MODEL_DEFS,
+  ...WAVE5A_MODEL_DEFS,
 ];
 
 const COMPILED_MODEL_MAP: Record<string, CompiledModel> = {};
@@ -2920,7 +2939,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     sheetSummary: '1張 A4 紙',
     totalSteps: DART_PLANE_DATA.steps.length,
     starsReward: 1,
-    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     subtitle: '雙折銳利機鼻，筆直好飛最經典',
     stages: DART_PLANE_DATA.stages,
     steps: DART_PLANE_DATA.steps,
@@ -2936,7 +2955,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     sheetSummary: '1張 A4 紙',
     totalSteps: BOAT_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     subtitle: '7 步折出能乘風站立的小船',
     stages: BOAT_DATA.stages,
     steps: BOAT_DATA.steps,
@@ -2952,7 +2971,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     sheetSummary: '1張 A4 紙',
     totalSteps: LOOP_PLANE_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     subtitle: '平頭配重＋上翹尾舵，垂直翻筋斗！',
     stages: LOOP_PLANE_DATA.stages,
     steps: LOOP_PLANE_DATA.steps,
@@ -2968,7 +2987,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     sheetSummary: '1張 A4 紙',
     totalSteps: BOOMERANG_PLANE_DATA.steps.length,
     starsReward: 2,
-    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     subtitle: '垂直翼端小翼，水平 360° 繞圈回來！',
     stages: BOOMERANG_PLANE_DATA.stages,
     steps: BOOMERANG_PLANE_DATA.steps,
@@ -3000,7 +3019,7 @@ export const ORIGAMI_MODELS: Record<OrigamiModelId, OrigamiModelSpec> = {
     sheetSummary: '1張 A4 紙',
     totalSteps: DISTANCE_PLANE_DATA.steps.length,
     starsReward: 3,
-    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・有色面朝下',
+    prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
     subtitle: 'Condor 中村鎖機鼻＋12° 上反角超遠滑翔',
     stages: DISTANCE_PLANE_DATA.stages,
     steps: DISTANCE_PLANE_DATA.steps,

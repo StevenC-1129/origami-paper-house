@@ -4,9 +4,10 @@ import {
   makeCuteFace,
 } from '../../engine/origamiFoldEngine';
 import {
-  makeJumpingFrogOp,
+  makeButterflySculptOp,
+  makeCenteredHalfFoldOp,
+  makeDoubleWaterbombFrogOp,
   makeSwanSculptOp,
-  makeWaterbombCollapseOp,
 } from '../../engine/origamiSpecialBuilders';
 import type { SceneDecoration } from '../../engine/craneGeometry';
 
@@ -236,7 +237,7 @@ const whaleDef: ModelDef = {
           idleMotion: 'sway',
           decorations: ({ e, bob }): SceneDecoration[] =>
             e > 0.2
-              ? [{ kind: 'dot', center: [-0.28, -0.02 + bob * 0.03, 0.08], radius: 0.055 * Math.min(1, e * 1.4), fill: '#3B281E', layer: 8 }]
+              ? [{ kind: 'dot', center: [-0.34, 0.22 + bob * 0.03, 0.08], radius: 0.055 * Math.min(1, e * 1.4), fill: '#3B281E', layer: 8 }]
               : [],
         }),
       ],
@@ -550,7 +551,7 @@ const cicadaDef: ModelDef = {
             { p1: [0, -0.28], p2: [0.26, -0.78], movePt: [0, -1.04], kind: 'valley', layers: { tag: 'wing-r' } },
           ],
         }),
-        sCopy('4 頭蓋', '谷折', '第一層上頂角往下折出頭', '把最上層的中間尖角往下折一段，露出白色小領口。', '往下折形成可愛蟬頭紋路', '留出對稱弧度壓平', '雙層不同高度的摺疊，讓小蟬背部出現逼真的昆蟲節理。', {
+        sCopy('4 頭蓋', '谷折', '上頂角往下折出可愛蟬頭', '把最上方中間尖角往下折一小段，折出可愛圓潤的蟬頭。', '往下折形成可愛蟬頭紋路', '留出對稱弧度壓平', '雙層不同高度的摺疊，讓小蟬背部出現逼真的昆蟲節理。', {
           type: 'fold',
           p1: [-0.55, -0.20],
           p2: [0.55, -0.20],
@@ -567,7 +568,7 @@ const cicadaDef: ModelDef = {
         sCopy('6 完成', '完成', '夏日小蟬知了知了完成囉！', '加上兩顆圓圓小複眼，可以停在書桌邊陪你讀書喔。', '青苔綠或琥珀棕超逼真', '把翅膀輕輕撥起來更立體', '你認識了昆蟲對稱展翅折法，接下來試試更棒的蝴蝶吧！', {
           type: 'pose3d',
           idleMotion: 'bob',
-          decorations: makeCuteFace({ eyeX: 0.24, eyeY: -0.06, eyeR: 0.048, mouth: 'none' }),
+          decorations: makeCuteFace({ eyeX: 0.19, eyeY: -0.34, eyeR: 0.044, mouth: 'none' }),
         }),
       ],
     },
@@ -640,7 +641,7 @@ const bunnyDef: ModelDef = {
         sCopy('7 完成', '完成', '長耳小白兔蹦蹦跳完成啦！', '畫上黑亮眼睛和粉紅小圓鼻，幫牠拍張照吧。', '兔耳朵一高一低也很俏皮', '粉色與奶油白都是人氣色', '試著把其中一隻耳朵稍微折彎，就變成超萌的垂耳兔囉！', {
           type: 'pose3d',
           idleMotion: 'hop',
-          decorations: makeCuteFace({ eyeX: 0.18, eyeY: 0.48, eyeR: 0.048, noseY: 0.3, noseSize: 0.052, noseFill: '#E06D43', mouth: 'dot' }),
+          decorations: makeCuteFace({ eyeX: 0.18, eyeY: 0.56, eyeR: 0.048, noseY: 0.44, noseSize: 0.052, noseFill: '#E06D43', mouth: 'dot' }),
         }),
       ],
     },
@@ -738,6 +739,7 @@ const swanDef: ModelDef = {
   coloredUp: false,
   diamond: true,
   thumbHex: '#4F759B',
+  thumbCamera: { yaw: -0.82, pitch: 0.52, zoom: 1.02 },
   stages: [
     {
       id: 'swan-main',
@@ -786,6 +788,7 @@ const swanDef: ModelDef = {
           p2: [0.4, 1.02],
           movePt: [0, 1.32],
           kind: 'valley',
+          assignTag: 'beak',
         }),
         sCopy('7 合身', '谷折', '整隻天鵝左右對摺合起來', '順著正中央垂直線把身體對半合攏，準備立在湖面上。', '對折後變成俐落側面剪影', '輕輕捏穩背脊線', '合起後把翅膀微微拉鬆，天鵝就能優雅滑行囉。', {
           type: 'fold',
@@ -793,6 +796,7 @@ const swanDef: ModelDef = {
           p2: [0, 1.3],
           movePt: [-0.3, 0],
           kind: 'valley',
+          assignTag: 'left-half',
         }),
         sCopy('8 完成', '完成', '優雅白天鵝滑行在水面上！', '微微旋轉側面欣賞天鵝長頸與挺拔羽翼，真漂亮。', '白色或淺藍和紙都超氣質', '像在平靜湖面上散步一樣', '你可以幫牠摺一片藍色紙船或小湖泊放在一起展示！', makeSwanSculptOp()),
       ],
@@ -865,99 +869,142 @@ const butterflyDef: ModelDef = {
           side: 'right',
           kind: 'valley',
         }),
-        sCopy('8 展翅', '完成', '翩翩立體蝴蝶振翅飛舞啦！', '雙翅微微立體張開，在暖陽和紙空中優雅拍動翅膀。', '櫻花粉或蜂蜜黃都超美', '每一隻花色都可以不同', '完成了！挑戰成功，你的立體蝴蝶就像停在花朵上一樣真。', {
-          type: 'pose3d',
-          rotXDeg: 28,
-          rotYDeg: -14,
-          idleMotion: 'flap',
-          sortByLayer: false,
-        }),
+        sCopy('8 展翅', '完成', '翩翩立體蝴蝶振翅飛舞啦！', '雙翅微微立體張開，在暖陽和紙空中優雅拍動翅膀。', '櫻花粉或蜂蜜黃都超美', '每一隻花色都可以不同', '完成了！挑戰成功，你的立體蝴蝶就像停在花朵上一樣真。', makeButterflySculptOp()),
       ],
     },
   ],
 };
 
-// 13. 彈跳小青蛙 (frog, hard, rect-a4, 9 steps)
+// 13. 彈跳小青蛙 (frog, hard, square 15x15 cm, 14 steps — Neil Lin double-waterbomb + pocket lock)
 const frogDef: ModelDef = {
   id: 'frog',
   name: '彈跳小青蛙',
   shortName: '小青蛙',
   difficulty: 'hard',
   category: 'animal',
-  paperFormat: 'rect-a4',
+  paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張 A4 紙',
-  prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・白色面朝上',
-  subtitle: '經典水彈基底＋Z 字彈簧後腿，真的會跳！',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
+  subtitle: '雙水彈菱形基底＋四隻外展蛙腳＋尾袋鎖扣與 Z 字彈簧！',
   coloredUp: false,
   diamond: false,
   thumbHex: '#669472',
+  thumbCamera: { yaw: -0.24, pitch: 0.34, zoom: 1.32 },
   stages: [
     {
-      id: 'frog-head',
-      title: '階段 1：水彈三角蛙頭',
-      shortTitle: '水彈頭',
-      summary: '在長方形上半正方形壓出折痕並收成三角形',
-      holdPill: '使用 A4 紙（21×29.7 cm）彈跳手感最佳',
+      id: 'frog-wb',
+      title: '階段 1：雙水彈菱形基底',
+      shortTitle: '雙水彈',
+      summary: '先對摺成長條，再壓出上下兩組米字線收成彩色大菱形',
+      holdPill: '使用 15×15 cm 色紙壓實折痕，收起來又平又漂亮',
       steps: [
-        sCopy('1 預折X', '預折', '上半部正方形壓出 X 交叉折痕', '把左上角往右斜邊折、右上角往左斜邊折，各壓好打開。', '只折上半部形成正方形 X', '下半部先平放不動喔', 'A4 比例剛好上半部當蛙頭與前腳，下半部做彈簧後腿！', {
+        sCopy('1 對摺長條', '谷折', '左右對摺成長條形', '把左邊往右邊對齊壓平，變成長長彩色矩形並移到畫面中央。', '兩面都露出可愛彩色', '對準邊角壓得整齊', '對摺後兩層厚度能讓小青蛙更有彈性、跳得更穩喔！', makeCenteredHalfFoldOp()),
+        sCopy('2 上下橫折', '預折', '上下兩段壓出橫中線', '分別把上方和下方各對摺到中央線，壓好再輕輕打開。', '幫上下兩個方塊找中線', '壓清楚摺痕等會好收', '這兩條橫線等一下會變成水彈收合時的關鍵彎折軸！', {
           type: 'sequence',
-          first: { type: 'fold', p1: [-0.696, -0.432], p2: [0.696, 0.96], movePt: [-0.696, 0.96], kind: 'valley', unfold: true },
-          second: { type: 'fold', p1: [0.696, -0.432], p2: [-0.696, 0.96], movePt: [0.696, 0.96], kind: 'valley', unfold: true },
+          first: { type: 'fold', p1: [-0.6, 0.5], p2: [0.6, 0.5], movePt: [0, 0.9], kind: 'mountain', unfold: true },
+          second: { type: 'fold', p1: [-0.6, -0.5], p2: [0.6, -0.5], movePt: [0, -0.9], kind: 'mountain', unfold: true },
         }),
-        sCopy('2 橫折', '預折', '把頂邊往下壓在交叉中心線上', '從交叉點中央橫向壓折一次再打開，幫助水彈收合。', '三條線交會於同一個點', '壓出清楚水平參考折痕', '有這條橫線後，等一下就能輕鬆把兩側往內收進去。', {
-          type: 'fold',
-          p1: [-0.72, 0.264],
-          p2: [0.72, 0.264],
-          movePt: [0, 0.96],
-          kind: 'mountain',
-          unfold: true,
+        sCopy('3 上方X折', '預折', '上半正方形壓出 X 摺痕', '將右上角與左上角各往斜對角壓折再打開，做出交叉 X 線。', '只折上半正方形區域', '兩條斜線交會正中央', '折痕越清楚，待會往內推成三角形時就會又平又漂亮。', {
+          type: 'sequence',
+          first: { type: 'fold', p1: [-0.5, 0], p2: [0.5, 1], movePt: [-0.4, 0.9], kind: 'valley', unfold: true },
+          second: { type: 'fold', p1: [0.5, 0], p2: [-0.5, 1], movePt: [0.4, 0.9], kind: 'valley', unfold: true },
         }),
-        sCopy('3 水彈', '立體折', '兩側往內壓收成三角形蛙頭', '將左右中點同時往中間推入，上方順勢往下壓平成雙層三角形。', '慢慢把兩邊往中心推', '會自動折成平整三角形', '這就是大名鼎鼎的水彈基本型，是許多立體摺紙的超強起點！', makeWaterbombCollapseOp()),
+        sCopy('4 下方X折', '預折', '下半正方形也壓出 X 摺痕', '將右下角與左下角各往斜對角壓折再打開，完成上下兩組 X。', '上下兩邊對稱一起準備', '中心交會點都在正中間', '上下各一個水彈結構，就是這隻青蛙能一次長出四隻腳的秘密！', {
+          type: 'sequence',
+          first: { type: 'fold', p1: [-0.5, -1], p2: [0.5, 0], movePt: [0.4, -0.9], kind: 'valley', unfold: true },
+          second: { type: 'fold', p1: [0.5, -1], p2: [-0.5, 0], movePt: [-0.4, -0.9], kind: 'valley', unfold: true },
+        }),
+        sCopy('5 雙水彈', '立體折', '兩側往內推進收成菱形', '把上下兩組中線左右往內輕推，順勢壓平成對稱彩色大菱形。', '慢慢把左右中點往裡推', '上下各自收成三角形', '合起來剛好就是一顆超經典的雙水彈菱形基底囉！', makeDoubleWaterbombFrogOp()),
       ],
     },
     {
-      id: 'frog-body',
-      title: '階段 2：前後腿與彈簧摺',
-      shortTitle: '青蛙腿',
-      summary: '摺出前腳、窄身軀與 Z 字彈簧後腿',
-      holdPill: '後腿 Z 字折越緊跳得越高',
+      id: 'frog-legs',
+      title: '階段 2：四隻蛙腳外展',
+      shortTitle: '四隻蛙腳',
+      summary: '先將四個前層尖角往上下收齊，再往左右斜外翻展開',
+      holdPill: '左右對稱折好，落地時四隻小腳站得最穩',
       steps: [
-        sCopy('4 前腳', '谷折', '上層三角兩底角斜向上摺', '把三角形最上面左右兩角往斜上方折出，變成可愛前腳。', '兩隻小手往前伸出來', '對稱斜折看起來更有活力', '前腳斜斜撐地，能讓青蛙落地時站得又穩又帥。', {
+        sCopy('6 折出四腳', '谷折', '四個角分別往上下尖端折', '只抓最上層左右四個角，各往上方與下方頂點靠齊壓平。', '上下兩對小腳先收齊', '每隻腳邊緣對齊中線', '這四片靈活的小三角就是青蛙有力的兩隻前手和兩隻後腳！', {
           type: 'multi',
           folds: [
-            { p1: [-0.348, -0.432], p2: [-0.348, -0.084], movePt: [-0.696, -0.432], kind: 'valley', layers: { tag: 'wb-front' } },
-            { p1: [0.348, -0.432], p2: [0.348, -0.084], movePt: [0.696, -0.432], kind: 'valley', layers: { tag: 'wb-front' } },
+            { p1: [0, 0], p2: [-0.25, 0.25], movePt: [-0.4, 0.05], kind: 'valley', layers: { tag: 'top-front' }, assignTag: 'leg-fl' },
+            { p1: [0, 0], p2: [0.25, 0.25], movePt: [0.4, 0.05], kind: 'valley', layers: { tag: 'top-front' }, assignTag: 'leg-fr' },
+            { p1: [0, 0], p2: [-0.25, -0.25], movePt: [-0.4, -0.05], kind: 'valley', layers: { tag: 'bot-front' }, assignTag: 'leg-bl' },
+            { p1: [0, 0], p2: [0.25, -0.25], movePt: [0.4, -0.05], kind: 'valley', layers: { tag: 'bot-front' }, assignTag: 'leg-br' },
           ],
         }),
-        sCopy('5 窄身', '谷折', '下半部左右兩邊向內對折收窄', '將下方長方形身體的左右兩側往正中央折靠齊。', '青蛙腰身變瘦長囉', '兩邊碰在一起不用重疊', '把身體收窄能集中彈性，讓後腿變成強力彈簧！', {
+        sCopy('7 四腳外翻', '谷折', '四隻小腳往左右兩側翻開', '把剛剛收起來的四個尖角再往外斜折，讓腳尖明顯伸出來。', '四隻腳張開更有活力', '左右對稱站得更穩固', '斜斜張開的四肢能讓小青蛙落地時穩穩抓住桌面喔。', {
           type: 'multi',
           folds: [
-            { p1: [-0.348, -1.0], p2: [-0.348, 0.3], movePt: [-0.696, -0.96], kind: 'valley' },
-            { p1: [0.348, -1.0], p2: [0.348, 0.3], movePt: [0.696, -0.96], kind: 'valley' },
+            { p1: [0, 0], p2: [-0.235, 0.441], movePt: [-0.02, 0.45], kind: 'valley', layers: { tag: 'leg-fl' } },
+            { p1: [0, 0], p2: [0.235, 0.441], movePt: [0.02, 0.45], kind: 'valley', layers: { tag: 'leg-fr' } },
+            { p1: [0, 0], p2: [-0.215, -0.451], movePt: [-0.02, -0.45], kind: 'valley', layers: { tag: 'leg-bl' } },
+            { p1: [0, 0], p2: [0.215, -0.451], movePt: [0.02, -0.45], kind: 'valley', layers: { tag: 'leg-br' } },
           ],
         }),
-        sCopy('6 上摺', '谷折', '下半部整片往上折貼齊頭底', '把最下方直邊往上對折到三角形底部橫線附近，壓緊。', '先往上折出第一道彈簧', '紙變厚了用指甲多壓兩下', '厚實的摺疊層次正是紙青蛙蓄力跳躍的能量來源！', {
+      ],
+    },
+    {
+      id: 'frog-lock',
+      title: '階段 3：收腰鎖扣、翻面與彈簧完成',
+      shortTitle: '彈簧完成',
+      summary: '在腹側收窄後腰並鎖住尾袋，翻到光滑盾背再摺出 Z 字彈簧',
+      holdPill: '尾端 Z 字折越緊實，輕按放開跳得越高',
+      steps: [
+        sCopy('8 收窄後腰', '谷折', '在腹側把兩側往後腰收窄', '避開四隻小腳，將菱形左右外角從尾尖斜斜往內折，保留寬寬的前額盾背。', '前頭寬厚、後腰收窄', '左右對稱讓後腿更突出', '從尾端收窄兩側，翻到正面就能看到光滑寬潤的青蛙背和四隻伸出的腳！', {
+          type: 'multi',
+          folds: [
+            { p1: [0, -0.5], p2: [-0.2929, 0.2071], movePt: [-0.45, 0], kind: 'valley', layers: { tags: ['diamond-back', 'wb-mid'] } },
+            { p1: [0, -0.5], p2: [0.2929, 0.2071], movePt: [0.45, 0], kind: 'valley', layers: { tags: ['diamond-back', 'wb-mid'] } },
+          ],
+        }),
+        sCopy('9 尾袋鎖扣', '谷折', '下方尾尖往上折扣住兩側', '只把底層身體最下方的尾尖往上折起，壓住剛剛收進來的腰邊。', '像小口袋一樣穩穩扣住', '記得避開外展的後腳', '這個經典鎖扣能穩穩固定後腰，讓小青蛙跳躍時結構更扎實。', {
           type: 'fold',
-          p1: [-0.5, -0.696],
-          p2: [0.5, -0.696],
-          movePt: [0, -0.96],
+          p1: [-0.4, -0.36],
+          p2: [0.4, -0.36],
+          movePt: [0, -0.46],
           kind: 'valley',
-          assignTag: 'legs',
         }),
-        sCopy('7 彈簧', '山折', '再往下反折一半做出 Z 字彈簧', '把剛才折上來的厚邊再往下折一半，形成立體 Z 字型彈簧。', '側面看起來像閃電 Z 字', '輕壓這裡青蛙就會彈出去', '雙重反向折痕就像一把紙做的迷你跳板！', {
-          type: 'fold',
-          p1: [-0.5, -0.564],
-          p2: [0.5, -0.564],
-          movePt: [0, -0.432],
-          kind: 'mountain',
-          layers: { tag: 'legs' },
-        }),
-        sCopy('8 翻面', '翻面', '把小青蛙翻到正面！', '翻面看到綠油油的小青蛙背脊與四隻伸展的小腳。', '準備看看我們的彈跳小青蛙', '背部好光滑好可愛', '記得輕輕按壓青蛙屁股尾端，就能看著牠向前一躍！', {
+        sCopy('10 翻到正面', '翻面', '把小青蛙翻到光滑盾背！', '整隻作品翻過來，正面就會露出寬大光滑的青蛙背與四隻外展小腳。', '光滑寬闊的盾形背登場', '四隻小腳從兩側探出', '先把光滑背部朝上，接下來摺出 Z 字彈簧就能讓青蛙往前跳囉。', {
           type: 'flip',
           axis: 'y',
         }),
-        sCopy('9 完成', '完成', '彈跳小青蛙完成囉！呱呱～', '加上兩顆圓圓大眼睛，輕拍後腿讓牠快樂跳起來吧。', '手指輕按尾端向前彈跳', '青苔綠和紙看起來超有精神', '恭喜完成挑戰級作品！你可以和家人一起看誰的小青蛙跳得最有精神！', makeJumpingFrogOp()),
+        sCopy('11 段折上摺', '谷折', '下半部往上摺出彈簧底線', '把尾端整片順著水平線往上折起，用力壓實第一道彈簧折痕。', '先折出彈跳第一道摺痕', '層次較厚可多輕壓幾下', '厚實的紙層疊合後就像迷你彈簧板一樣蓄滿彈力。', {
+          type: 'fold',
+          p1: [-0.6, -0.14],
+          p2: [0.6, -0.14],
+          movePt: [0, -0.26],
+          kind: 'valley',
+          assignTag: 'spring',
+        }),
+        sCopy('12 段折彈簧', '山折', '再往下反折做出 Z 字彈簧', '把剛才往上折的那層往回山折下去，做出立體 Z 字型彈簧。', '側面看起來像個小 Z 字', '輕按這一段就能跳起來', '一上一下的雙重折線正是讓紙青蛙向前躍出的魔法機關！', {
+          type: 'fold',
+          p1: [-0.6, -0.09],
+          p2: [0.6, -0.09],
+          movePt: [0, 0.02],
+          kind: 'mountain',
+          layers: { tag: 'spring' },
+        }),
+        sCopy('13 立體站姿', '立體折', '微微前傾讓小青蛙站起來', '輕輕調整背部角度並壓實後腳，讓四隻小腳穩穩立在桌面上。', '立體前傾蓄勢待發', '四隻腳對稱貼合桌面', '擺在平坦桌面上輕按尾端彈簧再放開，牠就會開心向前躍起！', {
+          type: 'pose3d',
+          rotXDeg: -22,
+          camera: { yaw: -0.24, pitch: 0.34, zoom: 1.32 },
+        }),
+        sCopy('14 完成', '完成', '彈跳小青蛙完成囉！呱呱～', '加上兩顆亮晶晶小眼睛，輕輕按壓後腿讓牠快樂向前跳吧！', '手指輕按尾端向前躍起', '青苔綠和紙超有小池塘感', '完成了！你也可以換不同顏色色紙，摺出一整個青蛙小家族。', {
+          type: 'pose3d',
+          idleMotion: 'hop',
+          camera: { yaw: -0.24, pitch: 0.34, zoom: 1.32 },
+          decorations: ({ e, bob }): SceneDecoration[] => {
+            if (e <= 0.15) return [];
+            const k = Math.min(1, e * 1.4);
+            const by = bob * 0.03;
+            return [
+              { kind: 'dot', center: [-0.11, 0.23 + by, 0.14], radius: 0.036 * k, fill: '#3B281E', layer: 12 },
+              { kind: 'dot', center: [0.11, 0.23 + by, 0.14], radius: 0.036 * k, fill: '#3B281E', layer: 12 },
+            ];
+          },
+        }),
       ],
     },
   ],

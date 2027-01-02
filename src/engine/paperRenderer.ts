@@ -424,6 +424,8 @@ export function sortFacesForCamera(
         aAfterB = dz > 0;
       } else if (A.face.layer !== B.face.layer) {
         aAfterB = (A.face.layer - B.face.layer) * layerSign > 0;
+      } else if (Math.abs(dz) > 1e-5) {
+        aAfterB = dz > 0;
       } else {
         aAfterB = A.sortKey > B.sortKey;
       }

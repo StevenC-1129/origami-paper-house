@@ -63,7 +63,7 @@ export interface FoldSpec {
   /** If true, animates fold and unfolds back to flat reference crease (isPrecreasedRef). */
   unfold?: boolean;
   /** Which sheet layers participate in this fold. */
-  layers?: 'all' | 'top' | 'bottom' | { tag: string };
+  layers?: 'all' | 'top' | 'bottom' | { tag: string } | { notTag: string } | { tags: string[] };
   /** Optional tag assigned to moving polygons after fold (for subsequent targeted folds / 3D posing). */
   assignTag?: string;
   /** Optional group name override for moving polygons. */
@@ -511,6 +511,18 @@ function selectLayerFilter(polys: SheetPoly[], spec: FoldSpec): Set<number> {
     });
     return eligible;
   }
+  if (typeof mode === 'object' && 'notTag' in mode) {
+    polys.forEach((p, idx) => {
+      if (!p.tags.includes(mode.notTag)) eligible.add(idx);
+    });
+    return eligible;
+  }
+  if (typeof mode === 'object' && 'tags' in mode) {
+    polys.forEach((p, idx) => {
+      if (mode.tags.some((t) => p.tags.includes(t))) eligible.add(idx);
+    });
+    return eligible;
+  }
 
   // 'top' or 'bottom': inspect polygons that actually split across the crease line
   const crossingIndices: number[] = [];
@@ -557,6 +569,8 @@ function toPaperFace(poly: SheetPoly, primaryHex: string, active = false): Paper
     layer: poly.layer,
     active,
     customHex: poly.customHex ?? primaryHex,
+    uv: poly.verts.map((v) => [v.uv[0], v.uv[1]] as [number, number]),
+    sheetIndex: poly.sheetIndex,
   };
 }
 
@@ -955,6 +969,8 @@ function buildSingleFoldScene(
       layer: dynamicLayer,
       active: !isRef || e > 0.02,
       customHex: m.customHex ?? primaryHex,
+      uv: m.verts.map((v) => [v.uv[0], v.uv[1]] as [number, number]),
+      sheetIndex: m.sheetIndex,
     });
   }
 
@@ -1095,6 +1111,8 @@ function buildMultiFoldScene(
         layer,
         active: !isRef || e > 0.02,
         customHex: m.customHex ?? primaryHex,
+        uv: m.verts.map((v) => [v.uv[0], v.uv[1]] as [number, number]),
+        sheetIndex: m.sheetIndex,
       });
     }
 
@@ -1264,6 +1282,8 @@ function compileOpStep(
           group: poly.group,
           layer: poly.layer * layerScale,
           customHex: poly.customHex ?? primaryHex,
+          uv: poly.verts.map((v) => [v.uv[0], v.uv[1]] as [number, number]),
+          sheetIndex: poly.sheetIndex,
         }));
         const flipArrow: MotionArrow =
           op.axis === 'y'
@@ -1277,13 +1297,29 @@ function compileOpStep(
                 arrowCurve: sampleQuadBezier([0.1, -0.76, 0.36], [0.62, 0, 0.92], [0.1, 0.76, 0.36]),
                 kind: 'flip',
               };
+        let minX = Infinity;
+        let maxX = -Infinity;
+        let minY = Infinity;
+        let maxY = -Infinity;
+        for (const poly of polys) {
+          for (const v of poly.verts) {
+            if (v.p[0] < minX) minX = v.p[0];
+            if (v.p[0] > maxX) maxX = v.p[0];
+            if (v.p[1] < minY) minY = v.p[1];
+            if (v.p[1] > maxY) maxY = v.p[1];
+          }
+        }
+        const flipCreases =
+          rawT < 0.95 && Number.isFinite(minX)
+            ? [
+                op.axis === 'y'
+                  ? { from: [0, Math.max(-1, Math.min(1, minY)), 0.02] as Vec3, to: [0, Math.max(-1, Math.min(1, maxY)), 0.02] as Vec3, kind: 'reference' as const }
+                  : { from: [Math.max(-1, Math.min(1, minX)), 0, 0.02] as Vec3, to: [Math.max(-1, Math.min(1, maxX)), 0, 0.02] as Vec3, kind: 'reference' as const },
+              ]
+            : [];
         return {
           faces,
-          creases: [
-            op.axis === 'y'
-              ? { from: [0, -0.95, 0.02], to: [0, 0.95, 0.02], kind: 'reference' }
-              : { from: [-0.95, 0, 0.02], to: [0.95, 0, 0.02], kind: 'reference' },
-          ],
+          creases: flipCreases,
           targets: [],
           arrows: [flipArrow],
           dragGuide: op.axis === 'y' ? { from: [-0.7, 0, 0], to: [0.7, 0, 0] } : { from: [0, -0.7, 0], to: [0, 0.7, 0] },
@@ -1321,6 +1357,8 @@ function compileOpStep(
           group: poly.group,
           layer: poly.layer,
           customHex: poly.customHex ?? primaryHex,
+          uv: poly.verts.map((v) => [v.uv[0], v.uv[1]] as [number, number]),
+          sheetIndex: poly.sheetIndex,
         }));
         const a0 = -Math.PI * 0.35;
         const aMid = a0 + rad * 0.5;
@@ -1379,6 +1417,8 @@ function compileOpStep(
           layer: poly.layer,
           active: calc.activeIds.has(poly.id) && e < 0.99,
           customHex: poly.customHex ?? primaryHex,
+          uv: poly.verts.map((v) => [v.uv[0], v.uv[1]] as [number, number]),
+          sheetIndex: poly.sheetIndex,
         }));
         const decorations = op.decorations ? op.decorations({ e, bob, rawT }) : undefined;
         return {

@@ -2,9 +2,9 @@ import React, { useRef, useState } from 'react';
 import { Camera, Star, Trash2 } from 'lucide-react';
 import {
   ORIGAMI_MODELS,
-  ORIGAMI_MODEL_ORDER,
   OrigamiModelId,
 } from '../data/origamiCatalog';
+import { ACTIVE_EDITION, ACTIVE_MODEL_ORDER } from '../data/catalogEdition';
 import { TopBar } from '../components/TopBar';
 import { AudioControls } from '../components/AudioControls';
 import { BottomNav, NavTab } from '../components/BottomNav';
@@ -69,7 +69,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   onAddPhoto,
   onDeletePhoto,
   totalStars,
-  defaultModelId = 'fox',
+  defaultModelId = ACTIVE_MODEL_ORDER[0],
   bgmMuted,
   voiceMuted,
   onToggleBgm,
@@ -83,16 +83,16 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
 
   const badgeModels = showOnlyEarned
-    ? ORIGAMI_MODEL_ORDER.filter(
+    ? ACTIVE_MODEL_ORDER.filter(
         (id) => watchedModels.includes(id) || photographedModels.includes(id)
       )
-    : ORIGAMI_MODEL_ORDER;
+    : ACTIVE_MODEL_ORDER;
 
   const groupedIds = {
-    easy: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'easy'),
-    medium: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'medium'),
-    hard: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'hard'),
-    modular: ORIGAMI_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'modular'),
+    easy: ACTIVE_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'easy'),
+    medium: ACTIVE_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'medium'),
+    hard: ACTIVE_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'hard'),
+    modular: ACTIVE_MODEL_ORDER.filter((id) => ORIGAMI_MODELS[id].difficulty === 'modular'),
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,7 +123,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
   return (
     <div className="app-shell">
       <TopBar
-        title="我的作品櫃"
+        title={ACTIVE_EDITION === 'archive' ? '我的作品櫃・封存館' : '我的作品櫃'}
         rightExtra={
           <AudioControls
             bgmMuted={bgmMuted}
@@ -148,7 +148,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                   已收集 {totalStars} 顆星星貼紙
                 </div>
                 <div className="text-[11px] sm:text-xs font-bold text-[#7C5E4B] tabular-nums">
-                  看完教學 {watchedModels.length}/{ORIGAMI_MODEL_ORDER.length}（+1★）・拍照收藏 {photographedModels.length}/{ORIGAMI_MODEL_ORDER.length}（+1★）
+                  看完教學 {watchedModels.length}/{ACTIVE_MODEL_ORDER.length}（+1★）・拍照收藏 {photographedModels.length}/{ACTIVE_MODEL_ORDER.length}（+1★）
                 </div>
               </div>
             </div>
@@ -160,7 +160,7 @@ export const GalleryScreen: React.FC<GalleryScreenProps> = ({
                   !showOnlyEarned ? 'is-active' : ''
                 }`}
               >
-                全部 ({ORIGAMI_MODEL_ORDER.length})
+                全部 ({ACTIVE_MODEL_ORDER.length})
               </button>
               <button
                 type="button"

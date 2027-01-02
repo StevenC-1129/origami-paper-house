@@ -19,11 +19,11 @@ import {
   DIFFICULTY_META,
   DifficultyTier,
   ORIGAMI_MODELS,
-  ORIGAMI_MODEL_ORDER,
   OrigamiModelId,
   buildOrigamiScene,
   getStepDiagramT,
 } from '../data/origamiCatalog';
+import { ACTIVE_MODEL_ORDER } from '../data/catalogEdition';
 import { CameraState, computeFitCamera } from '../engine/math3d';
 import { speakZhTW, stopSpeech } from '../utils/speech';
 import { PaperStage } from '../components/PaperStage';
@@ -322,9 +322,6 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
     flapPhase,
     primaryHex: paperHex,
   });
-  const diagramScene = buildOrigamiScene(modelId, stepIdx, diagramT, {
-    primaryHex: paperHex,
-  });
   const diagramKey = `${modelId}-${stepIdx}-${diagramT}`;
   const headerProgress =
     ((stepIdx + (segmentDone ? 1 : displayT)) / spec.totalSteps) * 100;
@@ -412,7 +409,6 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
               cpLines={step.cpLines}
               paperFormat={spec.paperFormat}
               showCornerDiagram={!allComplete && !segmentDone}
-              diagramScene={diagramScene}
               diagramKey={diagramKey}
               sizeClassName="relative w-[min(80vw,340px,35dvh)] h-[min(80vw,340px,35dvh)] sm:w-[320px] sm:h-[320px] lg:w-[clamp(320px,34vw,440px)] lg:h-[clamp(320px,34vw,440px)] shrink-0 select-none"
             />
@@ -627,7 +623,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                       }`}
                     >
                       <Compass className="w-4 h-4 text-[#4F759B]" />
-                      <span>展開折痕圖</span>
+                      <span>展開摺痕圖</span>
                     </button>
                   </div>
                 ) : (
@@ -641,7 +637,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                     }`}
                   >
                     <Compass className="w-4 h-4 text-[#4F759B]" />
-                    <span>展開折痕圖</span>
+                    <span>展開摺痕圖</span>
                   </button>
                 )}
 
@@ -656,7 +652,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                     <svg
                       viewBox="0 0 100 100"
                       className="w-20 h-20 shrink-0 bg-[#FFFDF7] rounded-lg border border-[#E7D4B3]"
-                      aria-label="展開折痕圖預覽"
+                      aria-label="展開摺痕圖預覽"
                     >
                       <rect
                         x={
@@ -696,10 +692,10 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                     <div className="text-[11px] font-bold text-[#7C5E4B] leading-snug">
                       <div className="font-black text-[#3B281E] mb-0.5">
                         {spec.paperFormat === 'rect-a4' || spec.paperFormat === 'a4-or-square'
-                          ? '展開折痕圖（整張紙還原攤平・A4）'
+                          ? '展開摺痕圖（整張紙還原攤平・A4）'
                           : spec.sheetCount >= 6
-                          ? '展開折痕圖（整張紙還原攤平・7.5×7.5 cm）'
-                          : '展開折痕圖（整張紙還原攤平・15×15 cm）'}
+                          ? '展開摺痕圖（整張紙還原攤平・7.5×7.5 cm）'
+                          : '展開摺痕圖（整張紙還原攤平・15×15 cm）'}
                       </div>
                       <div>藍虛線＝谷折・深陶紅點劃線＝山折・細褐＝既有折痕</div>
                       {modelId === 'shuriken' ? (
@@ -708,7 +704,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
                         </div>
                       ) : spec.sheetCount > 1 ? (
                         <div className="text-[#A6421F] mt-0.5">
-                          ※ 此為單張零件的展開折痕圖，共需摺出 {spec.sheetCount} 張零件組合。
+                          ※ 此為單張零件的展開摺痕圖，共需摺出 {spec.sheetCount} 張零件組合。
                         </div>
                       ) : null}
                     </div>
@@ -832,7 +828,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
 
           <div className={`${spec.stages.length > 1 ? 'pt-2 border-t border-dashed border-[#E7D8C0] ' : ''}flex flex-col gap-2`}>
             <div className="text-xs font-black text-[#7C5E4B]">
-              切換其他作品（共 {ORIGAMI_MODEL_ORDER.length} 件）
+              切換其他作品（共 {ACTIVE_MODEL_ORDER.length} 件）
             </div>
 
             <div className="relative flex items-center">
@@ -884,7 +880,7 @@ export const TutorialPlayer: React.FC<TutorialPlayerProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-0.5">
-              {ORIGAMI_MODEL_ORDER.filter((id) => {
+              {ACTIVE_MODEL_ORDER.filter((id) => {
                 const m = ORIGAMI_MODELS[id];
                 if (catalogDiff !== 'all' && m.difficulty !== catalogDiff) return false;
                 const q = catalogQuery.trim().toLowerCase();

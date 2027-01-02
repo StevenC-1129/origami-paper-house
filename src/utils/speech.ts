@@ -56,14 +56,18 @@ export function normalizeSpeechText(text: string): string {
     .replace(/(\d+(?:\.\d+)?)\s*°/g, '$1度')
     .replace(/°/g, '度')
     .replace(/×/g, '乘以')
+    .replace(/([摺折變壓平收做剪])成長(方形|菱形|方體|三角|橢圓)/g, '$1成一個長$2')
+    .replace(/([摺折變壓平收做剪])成長條/g, '$1成細長條')
+    .replace(/橫長方形/g, '橫向的長方形')
+    .replace(/扇扇涼風/g, '搧搧涼風')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 /**
  * Pick the most natural Taiwanese Mandarin (zh-TW) female voice available on the current OS/browser.
- * - Strongly prefers known Taiwanese female voices (Meijia/美佳, HsiaoChen/曉臻, HsiaoYu/曉雨, Yating/雅婷, HanHan/涵涵, Google 國語（臺灣）).
- * - Strongly penalizes male/novelty voices (Eddy, Reed, Grandpa, Rocko, YunJhe, Zhiwei, Danny, etc.).
+ * - Strongly prefers known Taiwanese female voices (Meijia/美佳, Siri, HsiaoChen/曉臻, HsiaoYu/曉雨, Yating/雅婷, HanHan/涵涵, Google 國語（臺灣）).
+ * - Strongly penalizes male/novelty/Eloquence robotic voices (Eddy, Reed, Grandpa, Grandma, Sandy, Shelley, Flo, YunJhe, Zhiwei, Danny, etc.).
  * - Strongly penalizes Mainland China / Hong Kong / Singapore accents (zh-CN, zh-HK, Tingting, Sinji, etc.).
  */
 export function pickTaiwanFemaleVoice<T extends VoiceLike>(voices: T[]): T | null {
@@ -88,16 +92,19 @@ export function pickTaiwanFemaleVoice<T extends VoiceLike>(voices: T[]): T | nul
       lang.startsWith('zh-hk') ||
       lang.startsWith('zh-sg') ||
       lang.includes('hans') ||
-      /ting-?ting|sin-?ji|xiaoxiao|yunxi|yunjian|xiaoyi|kangkang|yaoyao|huihui|普通话|中国|中國|粵語|cantonese|hong kong|mainland/.test(
+      /ting-?ting|sin-?ji|xiaoxiao|yunxi|yunjian|xiaoyi|kangkang|yaoyao|huihui|lili|zhiyu|shanshan|li-?mu|yu-?shu|普通话|中国|中國|粵語|cantonese|hong kong|mainland/.test(
         name
       );
 
     const isMaleOrNovelty =
-      /\b(eddy|reed|grandpa|rocko|albert|fred|junior|ralph|jester|zarvox|trinoids|whisper|bubbles|bad news|good news|wobble|organ|cello|bells|boing|bahh|danny|zhiwei|yunjhe)\b|雲哲|志威|男聲|male|zh-tw-x-tdb|zh-tw-x-cte/.test(
+      /\b(eddy|reed|grandpa|grandma|sandy|shelley|flo|rocko|albert|fred|junior|ralph|jester|zarvox|trinoids|whisper|bubbles|bad news|good news|wobble|organ|cello|bells|boing|bahh|danny|zhiwei|yunjhe)\b|siri.*(?:voice\s*[24]|聲音\s*[24]|男)|雲哲|志威|男聲|\bmale\b|zh-tw-x-tdb|zh-tw-x-cte/.test(
         name
       );
 
+    const isTwSiriFemale = isTaiwanLocale && !isMaleOrNovelty && !isNonTaiwanAccent && /\bsiri\b/.test(name);
+
     const isKnownTwFemale =
+      isTwSiriFemale ||
       /meijia|美佳|hsiaochen|曉臻|hsiaoyu|曉雨|yating|雅婷|hanhan|涵涵|google\s*國語|google\s*mandarin|zh-tw-x-tda|zh-tw-x-ctd|zh-tw-x-tde|zh-tw-x-hfm/.test(
         name
       );
@@ -111,15 +118,18 @@ export function pickTaiwanFemaleVoice<T extends VoiceLike>(voices: T[]): T | nul
 
     if (isTaiwanLocale && isKnownTwFemale) {
       score += 1000;
-      if (/premium|enhanced|natural|online|neural|network|google/.test(name)) {
+      if (/premium|enhanced|natural|online|neural|network|google|優化|進階|自然|神經|高音質|\bsiri\b/.test(name)) {
         score += 120;
       }
-      if (/meijia|美佳|hsiaochen|曉臻|hsiaoyu|曉雨/.test(name)) {
+      if (/premium|enhanced|natural|neural|優化|進階|自然|神經|高音質|\bsiri\b/.test(name)) {
+        score += 40;
+      }
+      if (/meijia|美佳|hsiaochen|曉臻|hsiaoyu|曉雨|\bsiri\b/.test(name)) {
         score += 80;
       }
     } else if (isTaiwanLocale && !isMaleOrNovelty && !isNonTaiwanAccent) {
       score += 350;
-      if (/female|女|sandy|shelley|flo|natural|enhanced|premium/.test(name)) {
+      if (/female|女|natural|enhanced|premium|優化|進階|自然|神經|高音質/.test(name)) {
         score += 60;
       }
     } else if (
@@ -214,9 +224,9 @@ export function speakZhTW(text: string, opts: SpeakOptions = {}): void {
     try {
       const utterance = new SpeechSynthesisUtterance(clean);
       utterance.lang = 'zh-TW';
-      utterance.rate = opts.rate ?? 0.96;
-      utterance.pitch = 1.06;
-      utterance.volume = 1.0;
+      utterance.rate = opts.rate ?? 0.94;
+      utterance.pitch = 1.0;
+      utterance.volume = 0.58;
 
       const twFemaleVoice = pickTaiwanFemaleVoice(voices);
       if (twFemaleVoice) {

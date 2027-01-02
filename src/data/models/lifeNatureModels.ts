@@ -571,7 +571,7 @@ const fanDef: ModelDef = {
   paperFormat: 'rect-a4',
   sheetCount: 1,
   sheetSummary: '1張 A4 紙',
-  prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・白色面朝上',
+  prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・雙面皆白，正反皆可',
   subtitle: '山谷交替手風琴摺，打開扇出涼涼微風',
   coloredUp: false,
   diamond: false,
@@ -678,7 +678,7 @@ const houseDef: ModelDef = {
           kind: 'valley',
         }),
         sCopy('5 屋頂', '立體折', '把左右口袋往外拉平壓出屋頂', '手指輕輕撐開上面兩個側袋，順著斜線壓平成大三角屋簷。', '一拉一壓變出彩色大屋頂', '兩邊一樣尖就完成囉', '這個經典的壓開折法把窄門扉瞬間展寬成寬闊屋簷！', makeHouseRoofSquashOp({ withDoors: false })),
-        sCopy('6 完成', '完成', '溫馨小房子住進幸福啦！', '畫上小木門與藍色窗戶，你專屬的紙上小鎮誕生囉。', '陶橘紅屋頂配暖白牆面最搭', '可以多摺幾間排成小街道', '試著畫上煙囪和小花園，幫這間房子編一個可愛故事吧！', makeHouseRoofSquashOp({ withDoors: true })),
+        sCopy('6 完成', '完成', '溫馨小房子住進幸福啦！', '畫上小木門與藍色窗戶，你專屬的紙上小鎮誕生囉。', '陶橘紅屋頂配暖白牆面最搭', '可以多摺幾間排成小街道', '試著畫上煙囪和小花園，幫這間房子編一個可愛故事吧！', makeHouseRoofSquashOp({ withDoors: true, settled: true })),
       ],
     },
   ],
@@ -732,14 +732,14 @@ const pianoDef: ModelDef = {
         sCopy('4 琴蓋', '立體折', '把上方口袋往兩側拉開壓平', '伸手進去撐開左右口袋，壓平變成穩固的寬琴身面板。', '跟屋頂一樣打開壓平', '上面寬寬的可以放樂譜', '這一步把紙面變成有厚度支撐的立體琴箱結構。', makeHouseRoofSquashOp({ withDoors: false })),
         sCopy('5 鍵盤', '谷折', '預折出白色琴鍵台的位置', '從琴身正面往下輕輕壓好一條水平鍵盤折線。', '留出一截白色長方條當琴鍵', '等一下要往前 90° 展開', '清楚的水平預折線可以讓琴鍵台平整不歪斜。', {
           type: 'fold',
-          p1: [-0.55, -0.14],
-          p2: [0.55, -0.14],
-          side: 'right',
+          p1: [-0.55, -0.5],
+          p2: [0.55, -0.5],
+          movePt: [0, -0.8],
           kind: 'valley',
           unfold: true,
         }),
         sCopy('6 轉開', '立體折', '往前轉開兩側琴腳與琴鍵台', '將左、右兩側往前折 90°，同時把中間白色琴鍵水平拉出。', '哇！真的立體站起來了', '旋轉視角看背後也很挺拔', '雙腳撐地＋垂直琴背＋水平琴鍵台，構成超穩的立體直立琴。', makePianoStandOp()),
-        sCopy('7 完成', '完成', '迷你立體鋼琴叮咚登場！', '拖曳 3D 畫面轉轉看黑白琴鍵，一起舉辦桌上音樂會吧。', '黑鍵白鍵排排站超療癒', '用靛藍或深褐和紙超有氣質', '完成了！你還可以搭配小木屋和小紙人演一場演奏會喔。', makePianoStandOp({ camera: { yaw: -0.35, pitch: 0.25, zoom: 1.0 } })),
+        sCopy('7 完成', '完成', '迷你立體鋼琴叮咚登場！', '拖曳 3D 畫面轉轉看黑白琴鍵，一起舉辦桌上音樂會吧。', '黑鍵白鍵排排站超療癒', '用靛藍或深褐和紙超有氣質', '完成了！你還可以搭配小木屋和小紙人演一場演奏會喔。', makePianoStandOp({ settled: true, camera: { yaw: -0.35, pitch: 0.25, zoom: 1.0 } })),
       ],
     },
   ],
@@ -824,17 +824,17 @@ const rocketDef: ModelDef = {
   ],
 };
 
-// 13. 和紙小襯衫 (tshirt, medium, life, rect-a4, 7 steps)
+// 13. 和紙小襯衫 (tshirt, medium, life, square, 7 steps)
 const tshirtDef: ModelDef = {
   id: 'tshirt',
   name: '和紙小襯衫',
   shortName: '小襯衫',
   difficulty: 'medium',
   category: 'life',
-  paperFormat: 'rect-a4',
+  paperFormat: 'square',
   sheetCount: 1,
-  sheetSummary: '1張 A4 紙',
-  prepPill: '紙材：1 張 A4 紙（21×29.7 cm）・白色面朝上',
+  sheetSummary: '1張 15×15 cm',
+  prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '帥氣翻領＋小短袖，可以當父親節卡片！',
   coloredUp: false,
   diamond: false,
@@ -847,7 +847,7 @@ const tshirtDef: ModelDef = {
       summary: '門扉折後斜開短袖，折出帥氣襯衫領口',
       holdPill: '領口折尖角度一樣高最帥氣',
       steps: [
-        sCopy('1 中線', '預折', '左右對摺壓出垂直中線後打開', '長方形紙直放，把右邊靠齊左邊壓出中線再打開。', '這條線是襯衫鈕扣的中心', '先找好正中對稱線', '所有翻領和短袖都要以這條線對齊，穿起來才體面！', {
+        sCopy('1 中線', '預折', '左右對摺壓出垂直中線後打開', '正方形色紙白色面朝上，把右邊靠齊左邊壓出中線再打開。', '這條線是襯衫鈕扣的中心', '先找好正中對稱線', '所有翻領和短袖都要以這條線對齊，穿起來才體面！', {
           type: 'fold',
           p1: [0, -1.0],
           p2: [0, 1.0],
@@ -858,15 +858,15 @@ const tshirtDef: ModelDef = {
         sCopy('2 門扉', '谷折', '左右兩長邊往中間線對齊摺入', '把左右兩側直邊同時折到垂直中線並壓平。', '兩側緊靠像剛燙好的衣服', '邊邊要平直齊整喔', '雙邊收合完成襯衫的平整衣身，接下來折出帥氣短袖！', {
           type: 'multi',
           folds: [
-            { p1: [-0.348, -1.0], p2: [-0.348, 1.0], movePt: [-0.696, 0], kind: 'valley', assignTag: 'door-l' },
-            { p1: [0.348, -1.0], p2: [0.348, 1.0], movePt: [0.696, 0], kind: 'valley', assignTag: 'door-r' },
+            { p1: [-0.5, -1.0], p2: [-0.5, 1.0], movePt: [-1.0, 0], kind: 'valley', assignTag: 'door-l' },
+            { p1: [0.5, -1.0], p2: [0.5, 1.0], movePt: [1.0, 0], kind: 'valley', assignTag: 'door-r' },
           ],
         }),
         sCopy('3 短袖', '谷折', '上方兩角往左右斜翻拉出袖子', '把靠上方內側兩角往左右兩旁斜折出來，伸出兩隻短袖！', '小短袖往兩旁展開囉', '兩隻袖子一樣長最可愛', '這個拉袖子的動作瞬間讓長條紙變成一件衣服的模樣。', {
           type: 'multi',
           folds: [
-            { p1: [0, 0.44], p2: [-0.28, 0.96], movePt: [0, 0.96], kind: 'valley', layers: { tag: 'door-l' } },
-            { p1: [0, 0.44], p2: [0.28, 0.96], movePt: [0, 0.96], kind: 'valley', layers: { tag: 'door-r' } },
+            { p1: [0, 0.44], p2: [-0.40, 1.0], movePt: [0, 1.0], kind: 'valley', layers: { tag: 'door-l' } },
+            { p1: [0, 0.44], p2: [0.40, 1.0], movePt: [0, 1.0], kind: 'valley', layers: { tag: 'door-r' } },
           ],
         }),
         sCopy('4 翻面', '翻面', '整件小襯衫翻到背面', '雙手拿穩兩肩翻過來，準備折一小截後領邊。', '翻到背面準備折領台', '小短袖已張開在兩旁', '把後領小邊折起再翻回正面，才能做出立體翻領喔。', {
@@ -875,16 +875,16 @@ const tshirtDef: ModelDef = {
         }),
         sCopy('5 領台', '谷折', '頂端窄邊往下折一小條邊', '將最上面邊緣往下折一小截，形成襯衫後領厚度。', '露出雙色對比領邊超好看', '只要折一點點不用太寬', '厚實的領台是襯衫領口自然挺立的小秘訣。', {
           type: 'fold',
-          p1: [-0.7, 0.80],
-          p2: [0.7, 0.80],
-          movePt: [0, 0.96],
+          p1: [-0.95, 0.82],
+          p2: [0.95, 0.82],
+          movePt: [0, 1.0],
           kind: 'valley',
         }),
         sCopy('6 翻領', '谷折', '翻回正面斜折出 V 字領口', '把上方左右兩角往下斜折到胸前中央碰在一起，變成小翻領。', '帥氣 V 字襯衫領出現啦', '兩個領尖碰在一起最俐落', '可以再用色筆畫上領帶或三顆可愛小鈕扣喔！', {
           type: 'multi',
           folds: [
-            { p1: [-0.348, 0.56], p2: [-0.06, 0.80], movePt: [-0.348, 0.80], kind: 'valley' },
-            { p1: [0.348, 0.56], p2: [0.06, 0.80], movePt: [0.348, 0.80], kind: 'valley' },
+            { p1: [-0.5, 0.56], p2: [-0.08, 0.82], movePt: [-0.5, 0.82], kind: 'valley' },
+            { p1: [0.5, 0.56], p2: [0.08, 0.82], movePt: [0.5, 0.82], kind: 'valley' },
           ],
         }),
         sCopy('7 完成', '完成', '和紙小襯衫整齊摺好囉！', '加上三顆可愛小鈕扣，貼在賀卡上送給最愛的人吧。', '條紋色紙或淺藍超有襯衫感', '也可以在衣服背面寫悄悄話', '完成了！你也可以把袖子稍微折短一點變身夏日小背心。', {
@@ -946,7 +946,7 @@ const dressDef: ModelDef = {
           p1: [-0.6, 0.22],
           p2: [0.6, 0.22],
           movePt: [0, 1.0],
-          kind: 'valley',
+          kind: 'mountain',
           unfold: true,
         }),
         sCopy('4 翻面', '翻面', '把小洋裝翻到光滑正面', '小心扶穩裙襬左右翻面，看看光滑的洋裝正面輪廓。', '翻面露出優雅色紙表面', '兩側準備收緊做出上身', '翻面後就能修飾肩帶和領口，讓洋裝細節更細膩。', {
@@ -1143,7 +1143,7 @@ const masuBoxDef: ModelDef = {
   prepPill: '紙材：1 張 15×15 cm 色紙・白色面朝上',
   subtitle: '不用膠水！穩固又漂亮的經典枡形和紙盒',
   coloredUp: false,
-  diamond: false,
+  diamond: true,
   thumbHex: '#C4532E',
   stages: [
     {
@@ -1161,33 +1161,32 @@ const masuBoxDef: ModelDef = {
         sCopy('2 座墊折', '谷折', '四個角落全部折向十字中心', '將四個角同時對準中央交會點壓平，折成小正方形。', '做出經典座墊基本型', '每個尖角緊靠不重疊', '座墊折把紙張加厚，讓盒子裝橡皮擦或貼紙都不軟塌！', {
           type: 'multi',
           folds: [
-            { p1: [-1.0, 0.0], p2: [0.0, 1.0], side: 'left', kind: 'valley' },
-            { p1: [0.0, 1.0], p2: [1.0, 0.0], side: 'left', kind: 'valley' },
-            { p1: [1.0, 0.0], p2: [0.0, -1.0], side: 'left', kind: 'valley' },
-            { p1: [0.0, -1.0], p2: [-1.0, 0.0], side: 'left', kind: 'valley' },
+            { p1: [-0.52, -1.04], p2: [-0.52, 1.04], movePt: [-1.0, 0], kind: 'valley' },
+            { p1: [0.52, -1.04], p2: [0.52, 1.04], movePt: [1.0, 0], kind: 'valley' },
+            { p1: [-1.04, 0.52], p2: [1.04, 0.52], movePt: [0, 1.0], kind: 'valley', assignTag: 'tb-top' },
+            { p1: [-1.04, -0.52], p2: [1.04, -0.52], movePt: [0, -1.0], kind: 'valley', assignTag: 'tb-bot' },
           ],
         }),
         sCopy('3 上下折', '預折', '上下兩條邊折向中間再打開', '把上邊與下邊同時折到中間水平線壓好，等一下留著當牆壁。', '壓出清楚的橫向牆壁線', '壓折完記得先展開平放', '這兩條線會定義收納盒的前面和後面兩面牆壁！', {
           type: 'multi',
           folds: [
-            { p1: [-1.0, 0.5], p2: [1.0, 0.5], side: 'left', kind: 'valley', unfold: true },
-            { p1: [-1.0, -0.5], p2: [1.0, -0.5], side: 'right', kind: 'valley', unfold: true },
+            { p1: [-0.6, 0.26], p2: [0.6, 0.26], side: 'left', kind: 'valley', unfold: true },
+            { p1: [-0.6, -0.26], p2: [0.6, -0.26], side: 'right', kind: 'valley', unfold: true },
           ],
         }),
         sCopy('4 左右折', '預折', '左右兩條邊折向中間再打開', '把左邊與右邊同時折到垂直中線壓好再展開。', '出現漂亮的九宮格參考線', '中央正方形就是盒子底部', '九宮格完成！待會只要把牆壁立起來再翻入兩片鎖扣即可。', {
           type: 'multi',
           folds: [
-            { p1: [-0.5, -1.0], p2: [-0.5, 1.0], side: 'left', kind: 'valley', unfold: true },
-            { p1: [0.5, -1.0], p2: [0.5, 1.0], side: 'right', kind: 'valley', unfold: true },
+            { p1: [-0.26, -0.6], p2: [-0.26, 0.6], side: 'left', kind: 'valley', unfold: true },
+            { p1: [0.26, -0.6], p2: [0.26, 0.6], side: 'right', kind: 'valley', unfold: true },
           ],
         }),
-        sCopy('5 打開', '谷折', '先掀開前後對角準備立起牆壁', '檢查四周折痕都非常清晰後，將上下兩片角稍微拉開平放。', '準備把盒身從平面變 3D！', '兩側先留在中間當底邊', '不用急，確認盒底小正方形折線都挺挺的就非常容易立起來。', {
-          type: 'fold',
-          p1: [-0.9, 0.0],
-          p2: [0.9, 0.0],
-          side: 'right',
-          kind: 'valley',
-          unfold: true,
+        sCopy('5 打開', '谷折', '先掀開前後對角準備立起牆壁', '檢查四周折痕都非常清晰後，將上下兩片角輕輕掀開平放。', '準備把盒身從平面變 3D！', '兩側先留在中間當底邊', '不用急，確認盒底小正方形折線都挺挺的就非常容易立起來。', {
+          type: 'multi',
+          folds: [
+            { p1: [-0.6, 0.52], p2: [0.6, 0.52], movePt: [0, 0.2], kind: 'valley', layers: { tag: 'tb-top' } },
+            { p1: [-0.6, -0.52], p2: [0.6, -0.52], movePt: [0, -0.2], kind: 'valley', layers: { tag: 'tb-bot' } },
+          ],
         }),
         sCopy('6 立左右', '立體折', '把左牆與右牆垂直立起 90°', '順著剛剛壓好的左右折線，把兩側牆壁挺挺立成直角！', '盒子開始有立體空間囉', '兩面牆壁像小圍牆一樣', '直角立起來後，接著就把前片與後片翻進來包住紙邊。', makeMasuBoxAssembleOp({ phase: 'walls' })),
       ],
@@ -1201,7 +1200,7 @@ const masuBoxDef: ModelDef = {
       steps: [
         sCopy('7 扣前邊', '立體折', '把前牆立起並將三角舌片扣入盒底', '前牆立成 90°，把上方大舌片越過頂緣貼到盒底平壓。', '神奇免膠水扣法第一邊', '三角尖尖剛好碰盒中心', '這個包邊結構把接縫完全藏在盒底，超級堅固美觀！', makeMasuBoxAssembleOp({ phase: 'front' })),
         sCopy('8 扣後邊', '立體折', '後牆也同樣立起包進盒底鎖牢', '最後把後方盒牆立起，三角舌片越過頂緣蓋進盒底完成！', '兩片三角形合攏成完整盒底', '四面牆壁方方正正超挺拔', '不用一滴膠水或膠帶，就能做出扎實漂亮的日本傳統枡形盒！', makeMasuBoxAssembleOp({ phase: 'back' })),
-        sCopy('9 完成', '完成', '日式和紙收納盒完成啦！', '旋轉 3D 畫面看看厚實盒底與方正盒壁，裝進你的星星貼紙吧！', '再摺一個稍大 3mm 的當盒蓋', '拿來收迴紋針或橡皮擦超棒', '恭喜完成挑戰級代表作！這是每個摺紙迷書桌必備的實用好物。', makeMasuBoxAssembleOp({ phase: 'back', camera: { yaw: -0.36, pitch: 0.34, zoom: 1.0 } })),
+        sCopy('9 完成', '完成', '日式和紙收納盒完成啦！', '旋轉 3D 畫面看看厚實盒底與方正盒壁，裝進你的星星貼紙吧！', '再摺一個稍大 3mm 的當盒蓋', '拿來收迴紋針或橡皮擦超棒', '恭喜完成挑戰級代表作！這是每個摺紙迷書桌必備的實用好物。', makeMasuBoxAssembleOp({ phase: 'back', settled: true, camera: { yaw: -0.36, pitch: 0.34, zoom: 1.0 } })),
       ],
     },
   ],
@@ -1486,38 +1485,37 @@ const lotusDef: ModelDef = {
         }),
         sCopy('6 外瓣', '立體折', '微微轉動角度撐起立體花瓣', '輕輕把四周花瓣邊緣往上捧起，從斜上方欣賞盛開的立體蓮花！', '粉嫩花瓣一層層立起來', '動作溫柔保持圓弧美感', '旋轉 3D 舞台看看立體角度，每一片花瓣都像在微風中綻放。', {
           type: 'pose3d',
-          scale: 1.32,
-          camera: { yaw: 0.28, pitch: 0.62, zoom: 1.0 },
+          idleMotion: 'sway',
+          camera: { yaw: 0.28, pitch: 0.62, zoom: 1.35 },
         }),
         sCopy('7 完成', '完成', '靜謐小蓮花盛開啦！', '中央點綴溫暖蜂蜜黃花芯，擺在窗台或書桌角落好療癒。', '粉白花瓣襯出金黃花芯', '送一朵寧靜好心情給家人', '恭喜完成經典座布團變化作品！不同和紙色彩都能摺出優雅韻味。', {
           type: 'pose3d',
-          scale: 1.32,
           idleMotion: 'sway',
-          camera: { yaw: 0.28, pitch: 0.62, zoom: 1.0 },
+          camera: { yaw: 0.28, pitch: 0.62, zoom: 1.35 },
           decorations: ({ e, bob }): SceneDecoration[] => {
             if (e <= 0.12) return [];
             const k = Math.min(1, e * 1.4);
-            const r = 0.18 * k;
+            const r = 0.105 * k;
             const by = bob * 0.02;
             return [
               // Layered honey-gold lotus stamen poly + surrounding dot petals (#F2B84B)
               {
                 kind: 'poly',
                 verts: [
-                  [0, r + by, 0.08],
-                  [-r * 0.72, r * 0.72 + by, 0.08],
-                  [-r, by, 0.08],
-                  [-r * 0.72, -r * 0.72 + by, 0.08],
-                  [0, -r + by, 0.08],
-                  [r * 0.72, -r * 0.72 + by, 0.08],
-                  [r, by, 0.08],
-                  [r * 0.72, r * 0.72 + by, 0.08],
+                  [0, r + by, 0.06],
+                  [-r * 0.72, r * 0.72 + by, 0.06],
+                  [-r, by, 0.06],
+                  [-r * 0.72, -r * 0.72 + by, 0.06],
+                  [0, -r + by, 0.06],
+                  [r * 0.72, -r * 0.72 + by, 0.06],
+                  [r, by, 0.06],
+                  [r * 0.72, r * 0.72 + by, 0.06],
                 ],
                 fill: '#F2B84B',
                 layer: 8,
               },
-              { kind: 'dot', center: [0, by, 0.09], radius: 0.085 * k, fill: '#FFF8EC', layer: 9 },
-              { kind: 'dot', center: [0, by, 0.095], radius: 0.048 * k, fill: '#E8A838', layer: 10 },
+              { kind: 'dot', center: [0, by, 0.07], radius: 0.05 * k, fill: '#FFF8EC', layer: 9 },
+              { kind: 'dot', center: [0, by, 0.075], radius: 0.028 * k, fill: '#E8A838', layer: 10 },
             ];
           },
         }),
@@ -1541,7 +1539,7 @@ const lanternDef: ModelDef = {
   coloredUp: true,
   diamond: false,
   thumbHex: '#E06D43',
-  thumbCamera: { yaw: 0.34, pitch: 0.18, zoom: 1 },
+  thumbCamera: { yaw: 0.34, pitch: 0.18, zoom: 1.12 },
   stages: [
     {
       id: 'lantern-main',
@@ -1589,39 +1587,38 @@ const lanternDef: ModelDef = {
         }),
         sCopy('7 撐開', '立體折', '微微旋轉撐起立體和紙燈身', '輕輕把左右紙緣拉松撐出厚度，轉到斜前方欣賞溫暖燈籠體積！', '燈身飽滿立體超有質感', '轉動 3D 畫面看側邊折層', '最後一步就要裝上墨褐燈框、暖黃光帶與可愛小流蘇囉。', {
           type: 'pose3d',
-          scale: 1.06,
-          camera: { yaw: 0.34, pitch: 0.18, zoom: 1.0 },
+          idleMotion: 'sway',
+          camera: { yaw: 0.34, pitch: 0.18, zoom: 1.12 },
         }),
         sCopy('8 完成', '完成', '和紙小提燈暖洋洋亮起來！', '點綴蜂蜜黃透光燈腹、深胡桃燈框、提把與底端流蘇，完成挑戰級作品！', '暖黃光帶在燈腹溫柔發亮', '綁條細棉線就能掛作擺飾', '恭喜完成和紙小提燈！在書房掛上幾盞，馬上充滿手作祭典氣息。', {
           type: 'pose3d',
-          scale: 1.06,
           idleMotion: 'sway',
-          camera: { yaw: 0.34, pitch: 0.18, zoom: 1.0 },
+          camera: { yaw: 0.34, pitch: 0.18, zoom: 1.12 },
           decorations: ({ e, bob }): SceneDecoration[] => {
             if (e <= 0.12) return [];
             const k = Math.min(1, e * 1.4);
             const by = bob * 0.025;
             return [
-              // Top wooden cap (#3B281E) flush to [-0.292, 0.292] at y=0.809
+              // Top wooden cap (#3B281E) flush to [-0.26, 0.26] at y=0.72
               {
                 kind: 'poly',
                 verts: [
-                  [-0.296 * k, 0.812 + by, 0.14],
-                  [0.296 * k, 0.812 + by, 0.14],
-                  [0.296 * k, 0.695 + by, 0.14],
-                  [-0.296 * k, 0.695 + by, 0.14],
+                  [-0.264 * k, 0.724 + by, 0.12],
+                  [0.264 * k, 0.724 + by, 0.12],
+                  [0.264 * k, 0.618 + by, 0.12],
+                  [-0.264 * k, 0.618 + by, 0.12],
                 ],
                 fill: '#3B281E',
                 layer: 8,
               },
-              // Bottom wooden cap (#3B281E) flush to [-0.292, 0.292] at y=-0.809
+              // Bottom wooden cap (#3B281E) flush to [-0.26, 0.26] at y=-0.72
               {
                 kind: 'poly',
                 verts: [
-                  [-0.296 * k, -0.695 + by, 0.14],
-                  [0.296 * k, -0.695 + by, 0.14],
-                  [0.296 * k, -0.812 + by, 0.14],
-                  [-0.296 * k, -0.812 + by, 0.14],
+                  [-0.264 * k, -0.618 + by, 0.12],
+                  [0.264 * k, -0.618 + by, 0.12],
+                  [0.264 * k, -0.724 + by, 0.12],
+                  [-0.264 * k, -0.724 + by, 0.12],
                 ],
                 fill: '#3B281E',
                 layer: 8,
@@ -1630,26 +1627,26 @@ const lanternDef: ModelDef = {
               {
                 kind: 'poly',
                 verts: [
-                  [-0.17 * k, 0.805 + by, 0.14],
-                  [-0.085 * k, 1.02 + by, 0.14],
-                  [0.085 * k, 1.02 + by, 0.14],
-                  [0.17 * k, 0.805 + by, 0.14],
-                  [0.115 * k, 0.805 + by, 0.14],
-                  [0.055 * k, 0.96 + by, 0.14],
-                  [-0.055 * k, 0.96 + by, 0.14],
-                  [-0.115 * k, 0.805 + by, 0.14],
+                  [-0.151 * k, 0.716 + by, 0.12],
+                  [-0.076 * k, 0.908 + by, 0.12],
+                  [0.076 * k, 0.908 + by, 0.12],
+                  [0.151 * k, 0.716 + by, 0.12],
+                  [0.102 * k, 0.716 + by, 0.12],
+                  [0.049 * k, 0.854 + by, 0.12],
+                  [-0.049 * k, 0.854 + by, 0.12],
+                  [-0.102 * k, 0.716 + by, 0.12],
                 ],
                 fill: '#3B281E',
                 layer: 8,
               },
-              // Warm honey-yellow glowing mid-band (#F2B84B) flush to lantern body width [-0.539, 0.539]
+              // Warm honey-yellow glowing mid-band (#F2B84B) flush to lantern body width [-0.48, 0.48]
               {
                 kind: 'poly',
                 verts: [
-                  [-0.536 * k, 0.175 + by, 0.14],
-                  [0.536 * k, 0.175 + by, 0.14],
-                  [0.536 * k, -0.175 + by, 0.14],
-                  [-0.536 * k, -0.175 + by, 0.14],
+                  [-0.478 * k, 0.156 + by, 0.12],
+                  [0.478 * k, 0.156 + by, 0.12],
+                  [0.478 * k, -0.156 + by, 0.12],
+                  [-0.478 * k, -0.156 + by, 0.12],
                 ],
                 fill: '#F2B84B',
                 layer: 8,
@@ -1657,8 +1654,8 @@ const lanternDef: ModelDef = {
               // Glowing center core (#FFF8EC)
               {
                 kind: 'dot',
-                center: [0, by, 0.146],
-                radius: 0.09 * k,
+                center: [0, by, 0.126],
+                radius: 0.08 * k,
                 fill: '#FFF8EC',
                 layer: 9,
               },
@@ -1666,10 +1663,10 @@ const lanternDef: ModelDef = {
               {
                 kind: 'poly',
                 verts: [
-                  [-0.048 * k, -0.805 + by, 0.14],
-                  [0.048 * k, -0.805 + by, 0.14],
-                  [0.098 * k, -1.03 + by, 0.14],
-                  [-0.098 * k, -1.03 + by, 0.14],
+                  [-0.043 * k, -0.716 + by, 0.12],
+                  [0.043 * k, -0.716 + by, 0.12],
+                  [0.087 * k, -0.916 + by, 0.12],
+                  [-0.087 * k, -0.916 + by, 0.12],
                 ],
                 fill: '#E8A838',
                 layer: 8,

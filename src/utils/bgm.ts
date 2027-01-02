@@ -43,10 +43,10 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
   const oggUrl = options.oggUrl ?? '/audio/origami_bgm_loop.ogg';
   const m4aUrl = options.m4aUrl ?? '/audio/origami_bgm_loop.m4a';
   const mp3Url = options.mp3Url ?? '/audio/origami_bgm_loop.mp3';
-  const duckVolume = options.duckVolume ?? 0.055;
+  const duckVolume = options.duckVolume ?? 0.24;
   const storageKey = options.storageKey ?? 'washi_origami_bgm_muted_v1';
 
-  let baseVolume = options.baseVolume ?? 0.22;
+  let baseVolume = options.baseVolume ?? 0.45;
   let ctx: AudioContextLike | null = null;
   let gainNode: GainNode | null = null;
   let vocalDipFilter: BiquadFilterNode | null = null;
@@ -224,8 +224,8 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
       source.start(0);
     }
     isPlaying = true;
-    rampGain(targetVol(), isDucking ? 0.08 : 0.8);
-    rampVocalDip(isDucking && !isMuted ? -6 : 0, 0.08);
+    rampGain(targetVol(), isDucking ? 0.08 : 1.4);
+    rampVocalDip(isDucking && !isMuted ? -3 : 0, 0.08);
   }
 
   function pause(): void {
@@ -278,8 +278,8 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
     if (!isMuted && !isPlaying) {
       void play();
     } else if (ctx && gainNode && isPlaying) {
-      rampGain(isMuted ? 0.0001 : targetVol(), 0.25);
-      rampVocalDip(!isMuted && isDucking ? -6 : 0, 0.25);
+      rampGain(isMuted ? 0.0001 : targetVol(), isMuted ? 0.25 : 0.6);
+      rampVocalDip(!isMuted && isDucking ? -3 : 0, isMuted ? 0.25 : 0.6);
     }
     if (htmlAudio) {
       htmlAudio.volume = targetVol();
@@ -308,7 +308,7 @@ export function createOrigamiBgmPlayer(options: OrigamiBgmOptions = {}): Origami
     if (isDucking) {
       if (ctx && gainNode) {
         rampGain(duckVolume, 0.08, 0);
-        rampVocalDip(-6, 0.08, 0);
+        rampVocalDip(-3, 0.08, 0);
       }
       if (htmlAudio) {
         htmlAudio.volume = targetVol();

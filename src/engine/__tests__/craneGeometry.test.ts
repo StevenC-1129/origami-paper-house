@@ -60,22 +60,34 @@ const LEGACY_13_IDS = [
   'magicstar',
 ] as const;
 
-describe('Origami Catalog Integrity (56 Models)', () => {
-  test('contains all 56 unique models with 13 legacy models preserved (99 legacy steps) and complete copy', () => {
-    expect(ORIGAMI_MODEL_ORDER.length).toBe(56);
-    expect(new Set(ORIGAMI_MODEL_ORDER).size).toBe(56);
+describe('Origami Catalog Integrity (61 Models)', () => {
+  test('contains all 61 unique models with 13 legacy models preserved (99 legacy steps) and complete copy', () => {
+    expect(ORIGAMI_MODEL_ORDER.length).toBe(61);
+    expect(new Set(ORIGAMI_MODEL_ORDER).size).toBe(61);
 
     for (const lid of LEGACY_13_IDS) {
       expect(ORIGAMI_MODEL_ORDER).toContain(lid);
     }
-    for (const nid of ['panda', 'strawberry', 'car', 'lotus', 'lantern', 'clover_ring'] as const) {
+    for (const nid of [
+      'panda',
+      'strawberry',
+      'car',
+      'lotus',
+      'lantern',
+      'clover_ring',
+      'sanbo_box',
+      'kusudama_flower',
+      'fireworks',
+      'star_box',
+      'sonobe_star',
+    ] as const) {
       expect(ORIGAMI_MODEL_ORDER).toContain(nid);
     }
     const allTotalSteps = ORIGAMI_MODEL_ORDER.reduce(
       (sum, id) => sum + ORIGAMI_MODELS[id].totalSteps,
       0
     );
-    expect(allTotalSteps).toBe(370);
+    expect(allTotalSteps).toBe(424);
 
     const expectedLegacyCounts: Record<string, number> = {
       fox: 4,
@@ -296,10 +308,31 @@ describe('All 50 3D Geometry Engines Verification', () => {
       const zs = verts.map((v) => v[2]);
       expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.7);
       expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(0.15);
-      expect(scene.faces.find((f) => f.id === 'pl-wing-l')?.frontIsColored).toBe(true);
-      expect(scene.faces.find((f) => f.id === 'pl-wing-r')?.frontIsColored).toBe(true);
-      expect(scene.faces.find((f) => f.id === 'pl-keel-l')?.doubleSidedColor).toBe('white');
-      expect(scene.faces.find((f) => f.id === 'pl-keel-r')?.doubleSidedColor).toBe('white');
+      if (id === 'glider_plane' || id === 'jet_plane' || id === 'stealth_plane') {
+        const wingL = scene.faces.filter((f) => f.group === 'wing-l');
+        const wingR = scene.faces.filter((f) => f.group === 'wing-r');
+        const keelL = scene.faces.filter((f) => f.group === 'keel-l');
+        const keelR = scene.faces.filter((f) => f.group === 'keel-r');
+        expect(wingL.length).toBeGreaterThan(0);
+        expect(wingR.length).toBeGreaterThan(0);
+        expect(keelL.length).toBeGreaterThan(0);
+        expect(keelR.length).toBeGreaterThan(0);
+        for (const f of [...wingL, ...wingR, ...keelL, ...keelR]) {
+          expect(f.doubleSidedColor).toBeUndefined();
+          expect(f.uv?.length).toBe(f.verts.length);
+        }
+        const visColored = (f: typeof wingL[number]) => {
+          const n = faceNormal(f.verts);
+          return n[2] >= 0 ? f.frontIsColored : !f.frontIsColored;
+        };
+        expect(wingL.some(visColored)).toBe(true);
+        expect(wingR.some(visColored)).toBe(true);
+      } else {
+        expect(scene.faces.find((f) => f.id === 'pl-wing-l')?.frontIsColored).toBe(true);
+        expect(scene.faces.find((f) => f.id === 'pl-wing-r')?.frontIsColored).toBe(true);
+        expect(scene.faces.find((f) => f.id === 'pl-keel-l')?.doubleSidedColor).toBe('white');
+        expect(scene.faces.find((f) => f.id === 'pl-keel-r')?.doubleSidedColor).toBe('white');
+      }
     }
 
     const ringScene = buildOrigamiScene('ring_glider', ORIGAMI_MODELS.ring_glider.totalSteps - 1, 1);
@@ -1310,11 +1343,11 @@ describe('v2 Continuity & Quality Regression Checks (C1-C6)', () => {
     expect(swBox.maxY - swBox.minY).toBeGreaterThan(0.65);
     expect(Math.max(...swZs) - Math.min(...swZs)).toBeGreaterThan(0.25);
 
-    // Frog S9(t=1) has wide splayed leg span and 3D Z depth
-    const fgVerts = buildOrigamiScene('frog', 8, 1).faces.flatMap((f) => f.verts);
+    // Frog final step (t=1) is real-paper pose3d with spread front/hind legs and tilted 3D Z depth
+    const fgVerts = buildOrigamiScene('frog', ORIGAMI_MODELS.frog.totalSteps - 1, 1).faces.flatMap((f) => f.verts);
     const fgBox = getBoundingBox(fgVerts);
     const fgZs = fgVerts.map((v) => v[2]);
-    expect(fgBox.maxX - fgBox.minX).toBeGreaterThan(1.0);
+    expect(fgBox.maxX - fgBox.minX).toBeGreaterThan(0.65);
     expect(Math.max(...fgZs) - Math.min(...fgZs)).toBeGreaterThan(0.18);
   });
 
@@ -1338,9 +1371,14 @@ describe('v2 Continuity & Quality Regression Checks (C1-C6)', () => {
       }
     }
 
-    // clover_ring completed 4-unit ring has 16 faces (4 per petal) and all petals overlap around ring
+    // clover_ring completed 4-unit ring uses 4 real UV-tracked sheets with zero doubleSidedColor
     const clEnd = buildOrigamiScene('clover_ring', 5, 1, { primaryHex: '#669472' });
-    expect(clEnd.faces.length).toBe(16);
+    const clSheets = new Set(clEnd.faces.map((f) => f.sheetIndex));
+    expect(clSheets.size).toBe(4);
+    for (const f of clEnd.faces) {
+      expect(f.uv?.length).toBe(f.verts.length);
+      expect(f.doubleSidedColor).toBeUndefined();
+    }
     const groups = new Set(clEnd.faces.map((f) => f.group));
     expect(groups.size).toBe(4);
 
@@ -1349,7 +1387,176 @@ describe('v2 Continuity & Quality Regression Checks (C1-C6)', () => {
       const m = ORIGAMI_MODELS[id];
       expect(m.prepPill).not.toMatch(/A4 \/ 色紙|長方形／A4|或正方形色紙|推薦 A4|（推薦）/);
       expect(m.sheetSummary).not.toMatch(/A4 \/ 色紙|長方形／A4|A4／色紙/);
-      expect(m.prepPill).toMatch(/15×15 cm|7\.5×7\.5 cm|A4 紙（21×29\.7 cm）/);
+      expect(m.prepPill).toMatch(/15×15 cm|7\.5×7\.5 cm|20×20 cm|A4 紙（21×29\.7 cm）/);
+    }
+  });
+
+  test('Stage 2 regressions: decorations in-bounds, flip ref clamped, badge/kind parity, colored plane tops, upright masu_box, settled finales, pinwheel hub', () => {
+    const pointInPoly2D = (px: number, py: number, poly: Array<{ x: number; y: number }>): boolean => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x, yi = poly[i].y;
+        const xj = poly[j].x, yj = poly[j].y;
+        const intersect = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+    const pointToSegDist2D = (px: number, py: number, ax: number, ay: number, bx: number, by: number): number => {
+      const vx = bx - ax, vy = by - ay;
+      const lenSq = vx * vx + vy * vy;
+      const t = lenSq > 1e-9 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lenSq)) : 0;
+      return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+    };
+
+    // 1. Every decorated step at t=1 places dot centers and poly centroids on paper faces (<= 5px tolerance),
+    // excluding intentional protruding attachments on strawberry (calyx leaves), lantern (handle/tassel), and car (tires).
+    const stageSize = 400;
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const m = ORIGAMI_MODELS[id];
+      for (let s = 0; s < m.totalSteps; s++) {
+        const sc = buildOrigamiScene(id, s, 1, { primaryHex: m.thumbHex || '#E06D43' });
+        if (!sc.decorations || sc.decorations.length === 0) continue;
+        const cam = computeFitCamera([sc], sc.defaultCamera);
+        const polys = sc.faces.map((f) => f.verts.map((v) => projectPoint(v, cam, stageSize)));
+        const xs = polys.flatMap((p) => p.map((pt) => pt.x));
+        const ys = polys.flatMap((p) => p.map((pt) => pt.y));
+        const minX = Math.min(...xs) - 5, maxX = Math.max(...xs) + 5;
+        const minY = Math.min(...ys) - 5, maxY = Math.max(...ys) + 5;
+        const allowProtrude = id === 'lantern' || id === 'strawberry' || id === 'car';
+        for (const d of sc.decorations) {
+          const pt3: Vec3 =
+            d.kind === 'dot'
+              ? d.center
+              : [
+                  d.verts.reduce((a, v) => a + v[0], 0) / d.verts.length,
+                  d.verts.reduce((a, v) => a + v[1], 0) / d.verts.length,
+                  d.verts.reduce((a, v) => a + v[2], 0) / d.verts.length,
+                ];
+          const p2 = projectPoint(pt3, cam, stageSize);
+          if (allowProtrude) continue;
+          const hit = polys.some((poly) => {
+            if (pointInPoly2D(p2.x, p2.y, poly)) return true;
+            for (let k = 0; k < poly.length; k++) {
+              const a = poly[k], b = poly[(k + 1) % poly.length];
+              if (pointToSegDist2D(p2.x, p2.y, a.x, a.y, b.x, b.y) <= 5) return true;
+            }
+            return false;
+          });
+          expect(hit, `${id} S${s + 1} decoration (${p2.x.toFixed(1)},${p2.y.toFixed(1)}) outside paper`).toBe(true);
+          expect(p2.x).toBeGreaterThanOrEqual(minX);
+          expect(p2.x).toBeLessThanOrEqual(maxX);
+          expect(p2.y).toBeGreaterThanOrEqual(minY);
+          expect(p2.y).toBeLessThanOrEqual(maxY);
+        }
+      }
+    }
+
+    // 2. Flip steps at t=1 leave no overhanging reference crease lines (and compiled flips emit 0)
+    const legacySet = new Set<string>(LEGACY_13_IDS);
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const m = ORIGAMI_MODELS[id];
+      for (let s = 0; s < m.totalSteps; s++) {
+        if (m.steps[s].badge !== '翻面') continue;
+        const sc = buildOrigamiScene(id, s, 1, { primaryHex: '#E06D43' });
+        const refLines = sc.creases.filter((c) => c.kind === 'reference');
+        if (!legacySet.has(id)) {
+          expect(refLines.length, `${id} S${s + 1} flip lingering reference line`).toBe(0);
+        } else {
+          const xs = sc.faces.flatMap((f) => f.verts.map((v) => v[0]));
+          const ys = sc.faces.flatMap((f) => f.verts.map((v) => v[1]));
+          const minX = Math.min(...xs) - 0.05, maxX = Math.max(...xs) + 0.05;
+          const minY = Math.min(...ys) - 0.05, maxY = Math.max(...ys) + 0.05;
+          for (const rl of refLines) {
+            expect(rl.from[0]).toBeGreaterThanOrEqual(minX);
+            expect(rl.from[0]).toBeLessThanOrEqual(maxX);
+            expect(rl.from[1]).toBeGreaterThanOrEqual(minY);
+            expect(rl.from[1]).toBeLessThanOrEqual(maxY);
+            expect(rl.to[0]).toBeGreaterThanOrEqual(minX);
+            expect(rl.to[0]).toBeLessThanOrEqual(maxX);
+            expect(rl.to[1]).toBeGreaterThanOrEqual(minY);
+            expect(rl.to[1]).toBeLessThanOrEqual(maxY);
+          }
+        }
+      }
+    }
+
+    // 3. No 山折 step with pure valley-only creases or 谷折 step with pure mountain-only creases
+    for (const id of ORIGAMI_MODEL_ORDER) {
+      const m = ORIGAMI_MODELS[id];
+      for (let s = 0; s < m.totalSteps; s++) {
+        const st = m.steps[s];
+        const scMid = buildOrigamiScene(id, s, 0.35, { primaryHex: '#E06D43' });
+        const activeKinds = new Set(
+          scMid.creases.filter((c) => c.kind === 'valley' || c.kind === 'mountain').map((c) => c.kind)
+        );
+        if (activeKinds.size === 1) {
+          if (st.badge === '山折') expect(activeKinds.has('mountain'), `${id} S${s + 1} 山折 is valley`).toBe(true);
+          if (st.badge === '谷折') expect(activeKinds.has('valley'), `${id} S${s + 1} 谷折 is mountain`).toBe(true);
+        }
+      }
+    }
+
+    // 4. glider_plane, jet_plane, stealth_plane have colored top wings facing +Z; masu_box walls rise above base
+    for (const pid of ['glider_plane', 'jet_plane', 'stealth_plane'] as const) {
+      const m = ORIGAMI_MODELS[pid];
+      const sc = buildOrigamiScene(pid, m.totalSteps - 1, 1, { primaryHex: '#4F759B' });
+      const wingFaces = sc.faces.filter((f) => f.id.includes('wing') && !f.id.includes('winglet'));
+      expect(wingFaces.length, `${pid} wing faces`).toBeGreaterThan(0);
+      for (const wf of wingFaces) {
+        const n = faceNormal(wf.verts);
+        expect(Math.abs(n[2]), `${pid} ${wf.id} normal |Z|=${Math.abs(n[2]).toFixed(2)}`).toBeGreaterThan(0.5);
+      }
+      const visColored = (wf: typeof wingFaces[number]) => {
+        const n = faceNormal(wf.verts);
+        return n[2] >= 0 ? wf.frontIsColored : !wf.frontIsColored;
+      };
+      expect(wingFaces.filter((f) => f.group === 'wing-l').some(visColored), `${pid} wing-l colored top`).toBe(true);
+      expect(wingFaces.filter((f) => f.group === 'wing-r').some(visColored), `${pid} wing-r colored top`).toBe(true);
+    }
+    const mbSc = buildOrigamiScene('masu_box', 8, 1, { primaryHex: '#E06D43' });
+    const mbBase = mbSc.faces.find((f) => f.id === 'mb-base')!;
+    const mbWallB = mbSc.faces.find((f) => f.id === 'mb-wb')!;
+    const baseAvgY = mbBase.verts.reduce((a, v) => a + v[1], 0) / mbBase.verts.length;
+    const wallTopY = Math.max(...mbWallB.verts.map((v) => v[1]));
+    expect(wallTopY).toBeGreaterThan(baseAvgY + 0.2);
+
+    // 5. Settled completion steps (house S6, piano S7, masu_box S9, jet_plane S7) show < 10px bbox delta t=0 vs t=1
+    for (const [id, stepIdx] of [
+      ['house', 5],
+      ['piano', 6],
+      ['masu_box', 8],
+      ['jet_plane', 6],
+    ] as const) {
+      const s0 = buildOrigamiScene(id, stepIdx, 0, { primaryHex: '#E06D43' });
+      const s1 = buildOrigamiScene(id, stepIdx, 1, { primaryHex: '#E06D43' });
+      const cam = computeFitCamera([s0, s1], s1.defaultCamera);
+      const b0 = s0.faces.flatMap((f) => f.verts.map((v) => projectPoint(v, cam, stageSize)));
+      const b1 = s1.faces.flatMap((f) => f.verts.map((v) => projectPoint(v, cam, stageSize)));
+      const box = (pts: Array<{ x: number; y: number }>) => ({
+        minX: Math.min(...pts.map((p) => p.x)),
+        maxX: Math.max(...pts.map((p) => p.x)),
+        minY: Math.min(...pts.map((p) => p.y)),
+        maxY: Math.max(...pts.map((p) => p.y)),
+      });
+      const r0 = box(b0), r1 = box(b1);
+      expect(Math.abs(r0.minX - r1.minX), `${id} minX`).toBeLessThan(10);
+      expect(Math.abs(r0.maxX - r1.maxX), `${id} maxX`).toBeLessThan(10);
+      expect(Math.abs(r0.minY - r1.minY), `${id} minY`).toBeLessThan(10);
+      expect(Math.abs(r0.maxY - r1.maxY), `${id} maxY`).toBeLessThan(10);
+    }
+
+    // 6. pinwheel_mod S6 instantiates 4 real prevPolys sheets with UV, zero fake doubleSidedColor, covering the central square hub
+    const pwEnd = buildOrigamiScene('pinwheel_mod', 5, 1, { primaryHex: '#4F759B' });
+    const pwSheets = new Set(pwEnd.faces.map((f) => f.sheetIndex));
+    expect(pwSheets.size).toBe(4);
+    for (const f of pwEnd.faces) {
+      expect(f.uv?.length).toBe(f.verts.length);
+      expect(f.doubleSidedColor).toBeUndefined();
+    }
+    const pwPolys = pwEnd.faces.map((f) => f.verts.map((v) => ({ x: v[0], y: v[1] })));
+    for (const [cx, cy] of [[-0.15, -0.15], [0.15, -0.15], [0.15, 0.15], [-0.15, 0.15]]) {
+      expect(pwPolys.some((poly) => pointInPoly2D(cx, cy, poly))).toBe(true);
     }
   });
 });

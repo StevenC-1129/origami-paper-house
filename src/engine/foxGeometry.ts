@@ -39,7 +39,6 @@ export function buildFoxScene(
       const pA = Math.sin((e / 0.45) * Math.PI);
       const angA = pA * Math.PI * 0.9;
       const Right = rotateAroundAxis([d, 0, 0], [0, 0, 0], [0, 1, 0], -angA);
-      Right[2] += Math.sin(angA * 0.5) * 0.025;
       return {
         faces: [
           {
@@ -83,7 +82,6 @@ export function buildFoxScene(
     const ang = pB * Math.PI * 0.985;
     // Rotate [0, -d, 0] around +X by -ang -> lifts toward +Z then lands at [0, +d, ~0.03]
     const Bot = rotateAroundAxis([0, -d, 0], [0, 0, 0], [1, 0, 0], -ang);
-    Bot[2] += Math.sin(ang * 0.5) * 0.025;
     const shift = (v: Vec3): Vec3 => [v[0], v[1] + shiftY * pB, v[2]];
 
     return {
@@ -146,15 +144,14 @@ export function buildFoxScene(
     earTipR: Vec3;
   } => {
     const ang = easeInOutCubic(earT) * Math.PI * 0.985;
+    const earBaseZ = 0.006;
+    const earBackZ = 0.004;
 
-    // Rotate L rigidly around (M -> HL2) with sign lifting L toward +Z (viewer)!
-    const EarTipL = rotateAroundAxis(L, M, sub(HL2, M), ang);
-    EarTipL[2] += Math.sin(ang * 0.5) * 0.025 + earT * 0.045;
-
-    const EarTipR = rotateAroundAxis(R, M, sub(HR2, M), -ang);
-    EarTipR[2] += Math.sin(ang * 0.5) * 0.025 + earT * 0.045;
-
-    const earBaseZ = 0.014 * earT;
+    // Rotate L/R rigidly in constant planes z = earBaseZ and z = earBackZ (0% edge stretch!)
+    const EarTipL = rotateAroundAxis([L[0], L[1], earBaseZ], [M[0], M[1], earBaseZ], sub(HL2, M), ang);
+    const EarTipR = rotateAroundAxis([R[0], R[1], earBaseZ], [M[0], M[1], earBaseZ], sub(HR2, M), -ang);
+    const EarTipLB = rotateAroundAxis([L[0], L[1], earBackZ], [M[0], M[1], earBackZ], sub(HL2, M), ang);
+    const EarTipRB = rotateAroundAxis([R[0], R[1], earBackZ], [M[0], M[1], earBackZ], sub(HR2, M), -ang);
 
     // Real 2-layer folded-triangle physics: after Step 0 folds White-UP/Colored-DOWN in half,
     // both outer surfaces are colored (white stays tucked inside).
@@ -176,6 +173,30 @@ export function buildFoxScene(
         layer: 0,
       },
       {
+        id: 'fx-mid-l-b',
+        verts: [
+          [M[0], M[1], 0.002],
+          [T[0], T[1], 0.002],
+          [HL2[0], HL2[1], 0.002],
+        ],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        group: 'head-back',
+        layer: 0,
+      },
+      {
+        id: 'fx-mid-r-b',
+        verts: [
+          [M[0], M[1], 0.002],
+          [HR2[0], HR2[1], 0.002],
+          [T[0], T[1], 0.002],
+        ],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        group: 'head-back',
+        layer: 0,
+      },
+      {
         id: 'fx-ear-l',
         verts: [EarTipL, [M[0], M[1], earBaseZ], [HL2[0], HL2[1], earBaseZ]],
         frontIsColored: true,
@@ -191,6 +212,24 @@ export function buildFoxScene(
         doubleSidedColor: 'colored',
         group: 'ear-r',
         layer: 3.2,
+        active: activeEars,
+      },
+      {
+        id: 'fx-ear-l-b',
+        verts: [EarTipLB, [M[0], M[1], earBackZ], [HL2[0], HL2[1], earBackZ]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        group: 'ear-l-back',
+        layer: 3.1,
+        active: activeEars,
+      },
+      {
+        id: 'fx-ear-r-b',
+        verts: [EarTipRB, [HR2[0], HR2[1], earBackZ], [M[0], M[1], earBackZ]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        group: 'ear-r-back',
+        layer: 3.1,
         active: activeEars,
       },
     ];

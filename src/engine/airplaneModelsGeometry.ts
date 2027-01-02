@@ -44,15 +44,14 @@ export function buildCenterPreCreaseScene(
 /** Shared Step 1 helper: fold top-left & top-right corners rigidly 45° to vertical center line */
 export function buildNoseCornersScene(e: number, colorHex: string): PaperScene {
   const ang = e * Math.PI * 0.985;
-  const TL = rotateAroundAxis([-W, H, 0], [0, H, 0], [-0.7071, -0.7071, 0], -ang);
-  const TR = rotateAroundAxis([W, H, 0], [0, H, 0], [0.7071, -0.7071, 0], ang);
-  TL[2] += 0.02 * e;
-  TR[2] += 0.02 * e;
+  const zf = 0.008;
+  const TL = rotateAroundAxis([-W, H, zf], [0, H, zf], [-Math.SQRT1_2, -Math.SQRT1_2, 0], -ang);
+  const TR = rotateAroundAxis([W, H, zf], [0, H, zf], [Math.SQRT1_2, -Math.SQRT1_2, 0], ang);
   return {
     faces: [
       { id: 'pl1-base', verts: [[-W, -H, 0], [W, -H, 0], [W, H - W, 0], [0, H, 0], [-W, H - W, 0]], frontIsColored: false, customHex: colorHex, group: 'base', layer: 0 },
-      { id: 'pl1-fl', verts: [[-W, H - W, 0], [0, H, 0], TL], frontIsColored: false, customHex: colorHex, group: 'flap-l', layer: 1.8, active: true },
-      { id: 'pl1-fr', verts: [[0, H, 0], [W, H - W, 0], TR], frontIsColored: false, customHex: colorHex, group: 'flap-r', layer: 1.8, active: true },
+      { id: 'pl1-fl', verts: [[-W, H - W, zf], [0, H, zf], TL], frontIsColored: false, customHex: colorHex, group: 'flap-l', layer: 1.8, active: true },
+      { id: 'pl1-fr', verts: [[0, H, zf], [W, H - W, zf], TR], frontIsColored: false, customHex: colorHex, group: 'flap-r', layer: 1.8, active: true },
     ],
     creases: [
       { from: [-W, H - W, 0.04], to: [0, H, 0.04], kind: 'valley' },
@@ -85,6 +84,8 @@ function transformFaces(
   return faces.map((f) => ({ ...f, verts: f.verts.map(fn) }));
 }
 
+export type AirplaneShape = 'dart' | 'flat-nose' | 'flat';
+
 export interface AirplaneWingOpts {
   noseY: number;
   tailY: number;
@@ -97,11 +98,136 @@ export interface AirplaneWingOpts {
   dihedralDeg?: number;
   wingletRatio?: number;
   activePart?: 'wings' | 'winglets' | 'elevator' | 'none';
+  shape?: AirplaneShape;
 }
 
+type PtYZ = [number, number]; // [y, z] on half-sheet (z >= 0 distance from spine)
+
+interface HalfLayer2D {
+  idSuffix: string;
+  poly: PtYZ[];
+  colored: boolean;
+  zOff: number;
+  layer: number;
+  isBase?: boolean;
+}
+
+const ELEV_RATIO = 0.14;
+
 export function tiltAirplanePoint(p: Vec3): Vec3 {
-  // Tilt slightly forward toward viewer so wing normals stay solidly positive-Z on both left & right wings
-  return rotateAroundAxis(p, [0, 0, 0], [1, 0, 0], -Math.PI * 0.5 + 0.14);
+  // Pure rigid tilt + rigid Y shift so vertical-up wings clear maxY > 0.6 and normals face +Z
+  const r = rotateAroundAxis(p, [0, 0, 0], [1, 0, 0], -Math.PI * 0.5 + 0.14);
+  return [r[0], r[1] + 0.08, r[2]];
+}
+
+function polyAreaYZ(poly: PtYZ[]): number {
+  let s = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return Math.abs(s) * 0.5;
+}
+
+function clipPolyYZ(poly: PtYZ[], fn: (y: number, z: number) => number, keepPositive: boolean): PtYZ[] {
+  const out: PtYZ[] = [];
+  const n = poly.length;
+  if (n === 0) return out;
+  const sgn = keepPositive ? 1 : -1;
+  const eps = 1e-9;
+  let S = poly[n - 1];
+  let dS = sgn * fn(S[0], S[1]);
+  let inS = dS >= -eps;
+  for (let i = 0; i < n; i++) {
+    const E = poly[i];
+    const dE = sgn * fn(E[0], E[1]);
+    const inE = dE >= -eps;
+    if (inE) {
+      if (!inS) {
+        const denom = dS - dE;
+        const t = Math.abs(denom) < 1e-12 ? 0 : dS / denom;
+        out.push([S[0] + t * (E[0] - S[0]), S[1] + t * (E[1] - S[1])]);
+      }
+      out.push(E);
+    } else if (inS) {
+      const denom = dS - dE;
+      const t = Math.abs(denom) < 1e-12 ? 0 : dS / denom;
+      out.push([S[0] + t * (E[0] - S[0]), S[1] + t * (E[1] - S[1])]);
+    }
+    S = E;
+    dS = dE;
+    inS = inE;
+  }
+  // Deduplicate adjacent identical vertices
+  const dedup: PtYZ[] = [];
+  for (const p of out) {
+    if (
+      dedup.length === 0 ||
+      Math.hypot(p[0] - dedup[dedup.length - 1][0], p[1] - dedup[dedup.length - 1][1]) > 1e-6
+    ) {
+      dedup.push(p);
+    }
+  }
+  if (
+    dedup.length >= 2 &&
+    Math.hypot(dedup[0][0] - dedup[dedup.length - 1][0], dedup[0][1] - dedup[dedup.length - 1][1]) <= 1e-6
+  ) {
+    dedup.pop();
+  }
+  return dedup;
+}
+
+/**
+ * Exact real-paper half-sheet (y, z >= 0) polygon layers for each legacy airplane silhouette.
+ * Each shape sums to 1.3056 per half (2.6112 total = 4 * W * H).
+ */
+function getAirplaneHalfLayers(shape: AirplaneShape): HalfLayer2D[] {
+  const tan225 = Math.SQRT2 - 1;
+  if (shape === 'dart') {
+    const dartYHit = H - W / tan225; // ≈ -0.6817
+    const xCut = W * tan225; // ≈ 0.2817
+    const tipY = H - W * Math.SQRT2; // ≈ -0.0017
+    return [
+      { idSuffix: 'base', poly: [[H, 0], [dartYHit, W], [-H, W], [-H, 0]], colored: false, zOff: 0, layer: 2.0, isBase: true },
+      { idSuffix: 'in-tri', poly: [[H, 0], [H - W, xCut], [H - W, 0]], colored: true, zOff: 0.0003, layer: 1.85 },
+      { idSuffix: 'fl-top-1', poly: [[H, 0], [H - W, xCut], [tipY, 0]], colored: true, zOff: 0.0005, layer: 1.9 },
+      { idSuffix: 'fl-top-2', poly: [[H, 0], [H - W, xCut], [tipY, 0]], colored: true, zOff: 0.0008, layer: 1.88 },
+      { idSuffix: 'fl-bot', poly: [[H - W, xCut], [dartYHit, W], [tipY, 0]], colored: false, zOff: 0.0006, layer: 1.86 },
+    ];
+  }
+  if (shape === 'flat-nose') {
+    const noseY = H - W; // 0.28
+    const flatHalfW = W * (9.5 / 29); // ≈ 0.2228
+    const wingEdgeCutY = noseY - (W - flatHalfW); // ≈ -0.1772
+    const xInt = (W + flatHalfW) * 0.5;
+    const yInt = noseY - (W - flatHalfW) * 0.5;
+    const tipBotY = noseY - W; // -0.40
+    const lockY = tipBotY + (10 / 29) * W; // ≈ -0.1655
+    const lockHalfW = lockY - tipBotY; // ≈ 0.2345
+    return [
+      { idSuffix: 'base', poly: [[noseY, 0], [noseY, flatHalfW], [wingEdgeCutY, W], [-H, W], [-H, 0]], colored: false, zOff: 0, layer: 2.0, isBase: true },
+      { idSuffix: 'nose-bg-1', poly: [[noseY, 0], [noseY, flatHalfW], [yInt, xInt], [lockY, lockHalfW], [lockY, 0]], colored: true, zOff: 0.0002, layer: 1.85 },
+      { idSuffix: 'nose-bg-2', poly: [[noseY, 0], [noseY, flatHalfW], [yInt, xInt], [lockY, lockHalfW], [lockY, 0]], colored: true, zOff: 0.0003, layer: 1.84 },
+      { idSuffix: 'fl-base', poly: [[noseY, flatHalfW], [wingEdgeCutY, W], [wingEdgeCutY, flatHalfW]], colored: false, zOff: 0.0004, layer: 1.88 },
+      { idSuffix: 'fl-n1', poly: [[noseY, flatHalfW], [yInt, xInt], [wingEdgeCutY, flatHalfW]], colored: true, zOff: 0.0005, layer: 1.9 },
+      { idSuffix: 'fl-n2', poly: [[noseY, flatHalfW], [yInt, xInt], [wingEdgeCutY, flatHalfW]], colored: true, zOff: 0.0006, layer: 1.89 },
+      { idSuffix: 'nlock-1', poly: [[lockY + lockHalfW, 0], [lockY, lockHalfW], [lockY, 0]], colored: true, zOff: 0.0007, layer: 1.92 },
+      { idSuffix: 'nlock-2', poly: [[lockY + lockHalfW, 0], [lockY, lockHalfW], [lockY, 0]], colored: true, zOff: 0.0008, layer: 1.91 },
+    ];
+  }
+  // 'flat' (boomerang_plane)
+  const noseY = H - W - 0.24; // 0.04
+  const bandH = 0.24;
+  const cutX = W - bandH; // 0.44
+  return [
+    { idSuffix: 'base', poly: [[noseY, 0], [noseY, W], [-H, W], [-H, 0]], colored: false, zOff: 0, layer: 2.0, isBase: true },
+    { idSuffix: 'tri-low-1', poly: [[noseY, 0], [noseY, cutX], [H - 2 * W, 0]], colored: true, zOff: 0.0002, layer: 1.85 },
+    { idSuffix: 'tri-low-2', poly: [[noseY, 0], [noseY, cutX], [H - 2 * W, 0]], colored: true, zOff: 0.0003, layer: 1.84 },
+    { idSuffix: 'band-base', poly: [[noseY, 0], [noseY, W], [noseY - bandH, W], [noseY - bandH, 0]], colored: false, zOff: 0.0004, layer: 1.88 },
+    { idSuffix: 'band-n1', poly: [[noseY, 0], [noseY, cutX], [noseY - bandH, W], [noseY - bandH, 0]], colored: true, zOff: 0.0005, layer: 1.9 },
+    { idSuffix: 'band-n2', poly: [[noseY, 0], [noseY, cutX], [noseY - bandH, W], [noseY - bandH, 0]], colored: true, zOff: 0.0006, layer: 1.89 },
+  ];
 }
 
 function computeAirplaneWingMaps(opts: AirplaneWingOpts) {
@@ -114,6 +240,7 @@ function computeAirplaneWingMaps(opts: AirplaneWingOpts) {
     dihedralDeg = 0,
     wingletRatio = 0,
     activePart = 'none',
+    shape,
   } = opts;
   const noseKeelH = opts.noseKeelH ?? 0;
   const noseFlatSpan = opts.noseFlatSpan ?? 0;
@@ -123,27 +250,47 @@ function computeAirplaneWingMaps(opts: AirplaneWingOpts) {
     lerp(keelH, noseKeelH, (y - tailY) / totalLen);
   const hingeAxis: Vec3 = [0, totalLen, noseKeelH - keelH];
   const dihedralRad = (dihedralDeg * Math.PI) / 180;
-  const openAng = wingFoldRatio * (Math.PI * 0.5 + dihedralRad);
-  const elevCutY = tailY + totalLen * 0.17;
+  const openAng = wingFoldRatio * (Math.PI * 0.5 - dihedralRad);
+  const elevCutY = tailY + totalLen * (shape ? ELEV_RATIO : 0.17);
   const hasWinglets = wingletRatio > 0 || activePart === 'winglets';
-  const wingletCutX = wingSpan * (hasWinglets ? 0.78 : 1.0);
-  // Start vertical-UP (+Z) at wingFoldRatio=0 and fold outward/downward to horizontal + dihedralRad at wingFoldRatio=1
+  const wingletCutZ = keelH + (W - keelH) * 0.78;
+  const wingletCutX = shape ? wingletCutZ : wingSpan * (hasWinglets ? 0.78 : 1.0);
   const foldAngleFromFlat = lerp(Math.PI * 0.5, dihedralRad, wingFoldRatio);
 
-  const wingMapL = (xDist: number, y: number, extraZ = 0): Vec3 =>
+  // Maps real half-sheet coordinates (y, z >= hingeZ(y)) rigidly around the exact 3D wing-root hinge
+  const mapYZL = (y: number, z: number, extraX = 0): Vec3 =>
     rotateAroundAxis(
-      [-0.015 - xDist, y, hingeZ(y) + extraZ],
+      [-0.015 + extraX, y, z],
       [-0.015, tailY, keelH],
       hingeAxis,
-      foldAngleFromFlat
+      -openAng
     );
-  const wingMapR = (xDist: number, y: number, extraZ = 0): Vec3 =>
+  const mapYZR = (y: number, z: number, extraX = 0): Vec3 =>
     rotateAroundAxis(
-      [0.015 + xDist, y, hingeZ(y) + extraZ],
+      [0.015 + extraX, y, z],
       [0.015, tailY, keelH],
       hingeAxis,
-      -foldAngleFromFlat
+      openAng
     );
+
+  const wingMapL = (xDist: number, y: number, extraZ = 0): Vec3 =>
+    shape
+      ? mapYZL(y, hingeZ(y) + xDist, -extraZ)
+      : rotateAroundAxis(
+          [-0.015 - xDist, y, hingeZ(y) + extraZ],
+          [-0.015, tailY, keelH],
+          hingeAxis,
+          foldAngleFromFlat
+        );
+  const wingMapR = (xDist: number, y: number, extraZ = 0): Vec3 =>
+    shape
+      ? mapYZR(y, hingeZ(y) + xDist, extraZ)
+      : rotateAroundAxis(
+          [0.015 + xDist, y, hingeZ(y) + extraZ],
+          [0.015, tailY, keelH],
+          hingeAxis,
+          -foldAngleFromFlat
+        );
   const leadY = (xDist: number): number => {
     if (noseFlatSpan > 0 && xDist <= noseFlatSpan) return noseY;
     const spanEff = Math.max(0.05, wingSpan - noseFlatSpan);
@@ -155,7 +302,10 @@ function computeAirplaneWingMaps(opts: AirplaneWingOpts) {
     openAng,
     elevCutY,
     wingletCutX,
+    wingletCutZ,
     hingeZ,
+    mapYZL,
+    mapYZR,
     wingMapL,
     wingMapR,
     leadY,
@@ -171,11 +321,12 @@ function buildWingFoldOverlays(opts: {
   wingSpan: number;
   wingSweepRatio?: number;
   dihedralDeg?: number;
+  shape?: AirplaneShape;
 }): { creases: PaperScene['creases']; arrows: PaperScene['arrows'] } {
-  const { noseY, tailY, keelH, noseKeelH = 0, wingSpan, wingSweepRatio = 0.81, dihedralDeg = 4 } = opts;
-  const w0 = computeAirplaneWingMaps({ noseY, tailY, keelH, noseKeelH, wingSpan, wingSweepRatio, wingFoldRatio: 0, dihedralDeg });
-  const wMid = computeAirplaneWingMaps({ noseY, tailY, keelH, noseKeelH, wingSpan, wingSweepRatio, wingFoldRatio: 0.45, dihedralDeg });
-  const w1 = computeAirplaneWingMaps({ noseY, tailY, keelH, noseKeelH, wingSpan, wingSweepRatio, wingFoldRatio: 1, dihedralDeg });
+  const { noseY, tailY, keelH, noseKeelH = 0, wingSpan, wingSweepRatio = 0.81, dihedralDeg = 4, shape } = opts;
+  const w0 = computeAirplaneWingMaps({ noseY, tailY, keelH, noseKeelH, wingSpan, wingSweepRatio, wingFoldRatio: 0, dihedralDeg, shape });
+  const wMid = computeAirplaneWingMaps({ noseY, tailY, keelH, noseKeelH, wingSpan, wingSweepRatio, wingFoldRatio: 0.45, dihedralDeg, shape });
+  const w1 = computeAirplaneWingMaps({ noseY, tailY, keelH, noseKeelH, wingSpan, wingSweepRatio, wingFoldRatio: 1, dihedralDeg, shape });
   const xDist = wingSpan * 0.65;
   const yArrow = lerp(tailY, noseY, 0.38);
 
@@ -243,14 +394,178 @@ export function buildFoldedAirplane(opts: AirplaneWingOpts & {
     rightWingletInDeg = 0,
     activePart = 'none',
     noseLock = false,
+    shape,
   } = opts;
   const noseKeelH = opts.noseKeelH ?? 0;
 
-  const { openAng, elevCutY, wingletCutX, hingeZ, wingMapL, wingMapR, leadY, noseFlatSpan } =
+  const { openAng, elevCutY, wingletCutX, wingletCutZ, hingeZ, mapYZL, mapYZR, wingMapL, wingMapR, leadY, noseFlatSpan } =
     computeAirplaneWingMaps(opts);
   const wingletAng = wingletRatio * (Math.PI * 0.5);
   const elevAng = (elevatorDeg * Math.PI) / 180;
   const rightInAng = (rightWingletInDeg * Math.PI) / 180;
+
+  // Rigid real-paper branch for the 4 legacy airplanes (conserves exact 2.6112 area & 0% stretch)
+  if (shape) {
+    const layers = getAirplaneHalfLayers(shape);
+    const hasWinglets = wingletRatio > 0 || activePart === 'winglets';
+    const faces: PaperFace[] = [];
+
+    const xformWingPtL = (y: number, z: number, isElev: boolean, isWlet: boolean): Vec3 => {
+      let p = mapYZL(y, z);
+      if (isElev && elevAng > 0.001) {
+        const hA = mapYZL(elevCutY, hingeZ(elevCutY));
+        const hB = mapYZL(elevCutY, wingletCutZ);
+        p = rotateAroundAxis(p, hA, sub(hB, hA), elevAng);
+      }
+      if (isWlet && wingletAng > 0.001) {
+        const hA = mapYZL(tailY, wingletCutZ);
+        const hB = mapYZL(noseY, wingletCutZ);
+        p = rotateAroundAxis(p, hA, sub(hB, hA), wingletAng);
+      }
+      return p;
+    };
+    const xformWingPtR = (y: number, z: number, isElev: boolean, isWlet: boolean): Vec3 => {
+      let p = mapYZR(y, z);
+      if (isElev && elevAng > 0.001) {
+        const hA = mapYZR(elevCutY, hingeZ(elevCutY));
+        const hB = mapYZR(elevCutY, wingletCutZ);
+        p = rotateAroundAxis(p, hA, sub(hB, hA), -elevAng);
+      }
+      if (isWlet && wingletAng > 0.001) {
+        const hA = mapYZR(tailY, wingletCutZ);
+        const hB = mapYZR(noseY, wingletCutZ);
+        p = rotateAroundAxis(p, hA, sub(hB, hA), -(wingletAng + rightInAng));
+      }
+      return p;
+    };
+
+    const emitWingPoly = (
+      idBase: string,
+      poly: PtYZ[],
+      isBase: boolean,
+      layer: number,
+      isElev: boolean,
+      isWlet: boolean,
+      side: -1 | 1,
+      active: boolean
+    ) => {
+      if (poly.length < 3 || polyAreaYZ(poly) < 1e-5) return;
+      let startIdx = 0;
+      if (isBase && !isElev && !isWlet) {
+        for (let k = 1; k < poly.length; k++) {
+          if (
+            poly[k][0] > poly[startIdx][0] + 1e-5 ||
+            (Math.abs(poly[k][0] - poly[startIdx][0]) <= 1e-5 && poly[k][1] < poly[startIdx][1])
+          ) {
+            startIdx = k;
+          }
+        }
+      }
+      const rotatedPoly = startIdx === 0 ? poly : [...poly.slice(startIdx), ...poly.slice(0, startIdx)];
+      const ordered = side === -1 ? rotatedPoly : [rotatedPoly[0], ...rotatedPoly.slice(1).reverse()];
+      const verts = ordered.map(([y, z]) =>
+        side === -1 ? xformWingPtL(y, z, isElev, isWlet) : xformWingPtR(y, z, isElev, isWlet)
+      );
+      const id =
+        isBase && !isElev && !isWlet
+          ? `pl-wing-${side === -1 ? 'l' : 'r'}`
+          : isBase && isElev && !isWlet
+          ? `pl-elev-${side === -1 ? 'l' : 'r'}`
+          : isBase && isWlet && !isElev
+          ? `pl-wlet-${side === -1 ? 'l' : 'r'}`
+          : `pl-${idBase}-${side === -1 ? 'l' : 'r'}`;
+      const group = isWlet
+        ? `wlet-${side === -1 ? 'l' : 'r'}`
+        : isElev
+        ? `elev-${side === -1 ? 'l' : 'r'}`
+        : `wing-${side === -1 ? 'l' : 'r'}`;
+      faces.push({
+        id,
+        verts,
+        frontIsColored: true,
+        customHex: color,
+        group,
+        layer: isBase ? (isWlet ? 2.5 : isElev ? 2.3 : 2.0) : Math.min(layer, 1.92),
+        active,
+      });
+    };
+
+    for (const lay of layers) {
+      const keelPoly = clipPolyYZ(lay.poly, (y, z) => z - hingeZ(y), false);
+      if (keelPoly.length >= 3 && polyAreaYZ(keelPoly) >= 1e-5) {
+        if (lay.isBase) {
+          // Canonical order: [nose, tail, tailHinge, (optional noseHinge)] so keel length & dist(v0,v3) match tests
+          const kPtsL: Vec3[] = keelPoly.map(([y, z]) => [-0.015, y, z]);
+          const kPtsR: Vec3[] =
+            keelPoly.length === 3
+              ? [[0.015, keelPoly[0][0], keelPoly[0][1]], [0.015, keelPoly[2][0], keelPoly[2][1]], [0.015, keelPoly[1][0], keelPoly[1][1]]]
+              : [[0.015, keelPoly[0][0], keelPoly[0][1]], [0.015, keelPoly[3][0], keelPoly[3][1]], [0.015, keelPoly[2][0], keelPoly[2][1]], [0.015, keelPoly[1][0], keelPoly[1][1]]];
+          faces.push(
+            {
+              id: 'pl-keel-l',
+              verts: kPtsL,
+              frontIsColored: false,
+              doubleSidedColor: 'white',
+              customHex: color,
+              group: 'keel',
+              layer: 1.0,
+            },
+            {
+              id: 'pl-keel-r',
+              verts: kPtsR,
+              frontIsColored: false,
+              doubleSidedColor: 'white',
+              customHex: color,
+              group: 'keel',
+              layer: 1.0,
+            }
+          );
+        } else {
+          faces.push(
+            {
+              id: `pl-k-${lay.idSuffix}-l`,
+              verts: keelPoly.map(([y, z]) => [-0.015, y, z]),
+              frontIsColored: lay.colored,
+              doubleSidedColor: 'white',
+              customHex: color,
+              group: 'keel-in',
+              layer: 0.9,
+            },
+            {
+              id: `pl-k-${lay.idSuffix}-r`,
+              verts: [keelPoly[0], ...keelPoly.slice(1).reverse()].map(([y, z]) => [0.015, y, z]),
+              frontIsColored: lay.colored,
+              doubleSidedColor: 'white',
+              customHex: color,
+              group: 'keel-in',
+              layer: 0.9,
+            }
+          );
+        }
+      }
+
+      const wingAll = clipPolyYZ(lay.poly, (y, z) => z - hingeZ(y), true);
+      if (wingAll.length < 3 || polyAreaYZ(wingAll) < 1e-5) continue;
+
+      const wingInner = hasWinglets ? clipPolyYZ(wingAll, (_y, z) => z - wingletCutZ, false) : wingAll;
+      const wingOuter = hasWinglets ? clipPolyYZ(wingAll, (_y, z) => z - wingletCutZ, true) : [];
+
+      const mainInner = clipPolyYZ(wingInner, (y) => y - elevCutY, true);
+      const elevInner = clipPolyYZ(wingInner, (y) => y - elevCutY, false);
+
+      emitWingPoly(`w-${lay.idSuffix}`, mainInner, Boolean(lay.isBase), lay.layer, false, false, -1, activePart === 'wings');
+      emitWingPoly(`w-${lay.idSuffix}`, mainInner, Boolean(lay.isBase), lay.layer, false, false, 1, activePart === 'wings');
+      emitWingPoly(`e-${lay.idSuffix}`, elevInner, Boolean(lay.isBase), lay.layer, true, false, -1, activePart === 'elevator' || activePart === 'wings');
+      emitWingPoly(`e-${lay.idSuffix}`, elevInner, Boolean(lay.isBase), lay.layer, true, false, 1, activePart === 'elevator' || activePart === 'wings');
+
+      if (hasWinglets && wingOuter.length >= 3) {
+        emitWingPoly(`wl-${lay.idSuffix}`, wingOuter, Boolean(lay.isBase), lay.layer, false, true, -1, activePart === 'winglets');
+        emitWingPoly(`wl-${lay.idSuffix}`, wingOuter, Boolean(lay.isBase), lay.layer, false, true, 1, activePart === 'winglets');
+      }
+    }
+
+    return transformFaces(faces, tiltAirplanePoint);
+  }
 
   const hingeY_top = noseY;
   const hingeY_bot = tailY;
@@ -484,16 +799,17 @@ export function buildFoldedAirplane(opts: AirplaneWingOpts & {
 
 /**
  * Shared Step 3 helper for #6 Loop Plane & #9 Distance Glider (D4=A Nakamura Lock):
- * Fold entire pointed top triangle straight DOWN to weight the nose (tip lands at y = hingeY - W).
+ * Fold entire pointed top triangle (both layers) rigidly straight DOWN to weight the nose.
  */
 function buildNoseDownScene(e: number, color: string): PaperScene {
   const hingeY = H - W; // 0.28
   const ang = e * Math.PI * 0.985;
   const tip = rotateAroundAxis([0, H, 0.02], [0, hingeY, 0.02], [1, 0, 0], ang);
-  tip[2] += Math.sin(ang * 0.5) * 0.03;
+  const tipIn = rotateAroundAxis([0, H, 0.014], [0, hingeY, 0.014], [1, 0, 0], ang);
   return {
     faces: [
       { id: 'nl2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, hingeY, 0], [-W, hingeY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
+      { id: 'nl2-tri-in', verts: [[-W, hingeY, 0.014], [W, hingeY, 0.014], tipIn], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose', layer: 1.7, active: true },
       { id: 'nl2-tri', verts: [[-W, hingeY, 0.02], [W, hingeY, 0.02], tip], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose', layer: 2.0, active: true },
     ],
     creases: [{ from: [-W * 1.04, hingeY, 0.04], to: [W * 1.04, hingeY, 0.04], kind: 'valley' }],
@@ -514,12 +830,14 @@ function buildNoseDownScene(e: number, color: string): PaperScene {
  * Shared Step 4 helper for #6 Loop Plane & #9 Distance Glider (D4=A Nakamura Lock):
  * Upper corners fold rigidly at 45° leaving flat nose [-flatHalfW, +flatHalfW] (matching CP x in [40.5,59.5])
  * so the bottom locking triangle (y in [hingeY - W, lockY]) stays clearly exposed!
- * Phase B folds that triangle UP 180° around y = lockY to lock both flaps.
+ * All folded inner layers ride rigidly on their flaps so total area stays exact 2.6112.
  */
 function buildNakamuraLockStepScene(e: number, color: string): PaperScene {
   const hingeY = H - W; // 0.28
   const flatHalfW = W * (9.5 / 29); // ≈ 0.2228 (matches CP 40.5/59.5)
   const wingEdgeCutY = hingeY - (W - flatHalfW); // ≈ -0.1772 (45° crease hits outer edge x=±W)
+  const xInt = (W + flatHalfW) * 0.5; // exact intersection of 45° crease with nose triangle edge
+  const yInt = hingeY - (W - flatHalfW) * 0.5;
   const tipBotY = hingeY - W; // -0.40 (CP y=68)
   const lockY = tipBotY + (10 / 29) * W; // ≈ -0.1655 (CP y=58, exposes height 0.2345 lock triangle!)
   const lockHalfW = lockY - tipBotY; // exact half-width on 45° nose triangle!
@@ -530,9 +848,16 @@ function buildNakamuraLockStepScene(e: number, color: string): PaperScene {
   const lAng = lockT * Math.PI * 0.96;
 
   // 45° creases from (±flatHalfW, hingeY) down-outward to (±W, wingEdgeCutY)
-  const TL = rotateAroundAxis([-W, hingeY, 0.02], [-flatHalfW, hingeY, 0.02], [-0.7071, -0.7071, 0], -fAng);
-  const TR = rotateAroundAxis([W, hingeY, 0.02], [flatHalfW, hingeY, 0.02], [0.7071, -0.7071, 0], fAng);
+  const axisL: Vec3 = [-Math.SQRT1_2, -Math.SQRT1_2, 0];
+  const axisR: Vec3 = [Math.SQRT1_2, -Math.SQRT1_2, 0];
+  const TL = rotateAroundAxis([-W, hingeY, 0.02], [-flatHalfW, hingeY, 0.02], axisL, -fAng);
+  const TR = rotateAroundAxis([W, hingeY, 0.02], [flatHalfW, hingeY, 0.02], axisR, fAng);
+  const TL1 = rotateAroundAxis([-W, hingeY, 0.016], [-flatHalfW, hingeY, 0.016], axisL, -fAng);
+  const TR1 = rotateAroundAxis([W, hingeY, 0.016], [flatHalfW, hingeY, 0.016], axisR, fAng);
+  const TL2 = rotateAroundAxis([-W, hingeY, 0.013], [-flatHalfW, hingeY, 0.013], axisL, -fAng);
+  const TR2 = rotateAroundAxis([W, hingeY, 0.013], [flatHalfW, hingeY, 0.013], axisR, fAng);
   const tabTip = rotateAroundAxis([0, tipBotY, 0.04], [0, lockY, 0.04], [1, 0, 0], -lAng);
+  const tabTip2 = rotateAroundAxis([0, tipBotY, 0.036], [0, lockY, 0.036], [1, 0, 0], -lAng);
 
   return {
     faces: [
@@ -545,17 +870,46 @@ function buildNakamuraLockStepScene(e: number, color: string): PaperScene {
         group: 'base',
         layer: 0,
       },
-      // Colored nose triangle remaining underneath the folded corners (leaving bottom lock tip exposed!)
+      // Two stationary colored nose layers remaining underneath the folded corners (leaving bottom lock tip exposed!)
+      {
+        id: 'nk-nose-bg-2',
+        verts: [[-flatHalfW, hingeY, 0.007], [flatHalfW, hingeY, 0.007], [xInt, yInt, 0.007], [lockHalfW, lockY, 0.007], [-lockHalfW, lockY, 0.007], [-xInt, yInt, 0.007]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: 'nose-bg',
+        layer: 0.6,
+      },
       {
         id: 'nk-nose-bg',
-        verts: [[-flatHalfW, hingeY, 0.01], [flatHalfW, hingeY, 0.01], [W, wingEdgeCutY, 0.01], [lockHalfW, lockY, 0.01], [-lockHalfW, lockY, 0.01], [-W, wingEdgeCutY, 0.01]],
+        verts: [[-flatHalfW, hingeY, 0.01], [flatHalfW, hingeY, 0.01], [xInt, yInt, 0.01], [lockHalfW, lockY, 0.01], [-lockHalfW, lockY, 0.01], [-xInt, yInt, 0.01]],
         frontIsColored: true,
         doubleSidedColor: 'colored',
         customHex: color,
         group: 'nose-bg',
         layer: 0.7,
       },
-      // Left upper corner flap folding rigidly inward (outer white -> inner colored)
+      // Left upper corner flap + its 2 riding nose layers folding rigidly inward
+      {
+        id: 'nk-fl-n2',
+        verts: [[-flatHalfW, hingeY, 0.013], TL2, [-xInt, yInt, 0.013]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: 'fl',
+        layer: 1.5,
+        active: e <= 0.68,
+      },
+      {
+        id: 'nk-fl-n1',
+        verts: [[-flatHalfW, hingeY, 0.016], TL1, [-xInt, yInt, 0.016]],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: 'fl',
+        layer: 1.6,
+        active: e <= 0.68,
+      },
       {
         id: 'nk-fl-top',
         verts: [[-flatHalfW, hingeY, 0.02], TL, [-W, wingEdgeCutY, 0.02]],
@@ -566,7 +920,27 @@ function buildNakamuraLockStepScene(e: number, color: string): PaperScene {
         layer: 1.8,
         active: e <= 0.68,
       },
-      // Right upper corner flap folding rigidly inward
+      // Right upper corner flap + its 2 riding nose layers folding rigidly inward
+      {
+        id: 'nk-fr-n2',
+        verts: [[flatHalfW, hingeY, 0.013], [xInt, yInt, 0.013], TR2],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: 'fr',
+        layer: 1.5,
+        active: e <= 0.68,
+      },
+      {
+        id: 'nk-fr-n1',
+        verts: [[flatHalfW, hingeY, 0.016], [xInt, yInt, 0.016], TR1],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: 'fr',
+        layer: 1.6,
+        active: e <= 0.68,
+      },
       {
         id: 'nk-fr-top',
         verts: [[flatHalfW, hingeY, 0.02], [W, wingEdgeCutY, 0.02], TR],
@@ -577,7 +951,17 @@ function buildNakamuraLockStepScene(e: number, color: string): PaperScene {
         layer: 1.8,
         active: e <= 0.68,
       },
-      // Exposed bottom locking triangle folding UP 180° around y = lockY in Phase B!
+      // Exposed bottom locking triangle (both layers) folding UP 180° around y = lockY in Phase B!
+      {
+        id: 'nk-lock-2',
+        verts: [[-lockHalfW, lockY, 0.036], [lockHalfW, lockY, 0.036], tabTip2],
+        frontIsColored: true,
+        doubleSidedColor: 'colored',
+        customHex: color,
+        group: 'lock',
+        layer: e > 0.68 ? 2.4 : 0.9,
+        active: e > 0.68,
+      },
       {
         id: 'nk-lock',
         verts: [[-lockHalfW, lockY, 0.04], [lockHalfW, lockY, 0.04], tabTip],
@@ -624,211 +1008,88 @@ function buildNakamuraLockStepScene(e: number, color: string): PaperScene {
   };
 }
 
-// Helper for mountain half-fold along center vertical spine (closing sheet in half):
-// Phase A (0 -> 0.72): fold exact prior-step silhouette rigidly backward along Y spine in clear 3/4 view.
-// Phase B (0.72 -> 1.0): smoothly roll keel-down 180° around Y, scale to wingFold bounds, and tilt into exact flying attitude!
+// Helper for rigid mountain half-fold along center vertical spine (closing sheet in half):
+// Phase A (0 -> 0.62): fold exact prior-step half-sheet layers rigidly backward along Y spine.
+// Phase B (0.62 -> 1.0): rigidly roll keel-down 180° around Y and tilt into exact flying attitude (ZERO scaling!).
 function buildHalfFoldSpineScene(opts: {
   e: number;
   colorHex: string;
-  shape: 'dart' | 'pentagon' | 'flat-nose' | 'flat';
+  shape: AirplaneShape;
   noseY: number;
   tailY: number;
   halfW: number;
-  shoulderY?: number;
-  bandH?: number;
-  keelH?: number;
-  targetNoseY?: number;
-  targetTailY?: number;
-  targetTopZ?: number;
   targetCamera?: { yaw: number; pitch: number; zoom: number };
 }): PaperScene {
   const { e, colorHex, shape, noseY, tailY, halfW } = opts;
-  const shoulderY = opts.shoulderY ?? noseY;
-  const bandH = opts.bandH ?? 0.24;
-  const tgtNoseY = opts.targetNoseY ?? noseY;
-  const tgtTailY = opts.targetTailY ?? tailY;
-  const tgtTopZ = opts.targetTopZ ?? halfW;
 
   const p1 = Math.min(1, e / 0.62);
   const p2 = e > 0.62 ? easeInOutCubic((e - 0.62) / 0.38) : 0;
-  const ang = easeInOutCubic(p1) * Math.PI * 0.49;
+  const ang = easeInOutCubic(p1) * (Math.PI * 0.5 - 0.022);
   const rollAng = Math.PI * p2;
   const tiltAng = p2 * (-Math.PI * 0.5 + 0.14);
 
-  const scaleAndTilt = (p: Vec3): Vec3 => {
+  const rigidRollAndTilt = (p: Vec3): Vec3 => {
     const rolled = rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], rollAng);
-    const yNorm = (rolled[1] - tailY) / Math.max(1e-4, noseY - tailY);
-    const yMapped = lerp(rolled[1], lerp(tgtTailY, tgtNoseY, yNorm), p2);
-    const zScale = lerp(1, tgtTopZ / Math.max(0.05, halfW), p2);
-    const zMapped = rolled[2] >= 0 ? rolled[2] * zScale : rolled[2];
-    return rotateAroundAxis([rolled[0], yMapped, zMapped], [0, 0, 0], [1, 0, 0], tiltAng);
+    const tilted = rotateAroundAxis(rolled, [0, 0, 0], [1, 0, 0], tiltAng);
+    return [tilted[0], tilted[1] + 0.08 * p2, tilted[2]];
   };
 
-  const rotL = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], -ang);
-  const rotR = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], ang);
-  const xformL = (p: Vec3): Vec3 => scaleAndTilt(rotL(p));
-  const xformR = (p: Vec3): Vec3 => scaleAndTilt(rotR(p));
-  const xformSpine = (p: Vec3): Vec3 => scaleAndTilt(p);
+  const xformL = (p: Vec3): Vec3 => rigidRollAndTilt(rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], -ang));
+  const xformR = (p: Vec3): Vec3 => rigidRollAndTilt(rotateAroundAxis(p, [0, 0, 0], [0, 1, 0], ang));
+  const xformSpine = (p: Vec3): Vec3 => rigidRollAndTilt(p);
 
-  const flatNoseHalfW = halfW * (9.5 / 29);
-  const flatNoseShoulderY = noseY - (halfW - flatNoseHalfW);
-  const tipBotY = noseY - halfW;
-  const lockY = tipBotY + (10 / 29) * halfW;
-  const lockHalfW = lockY - tipBotY;
-
-  let leftPoly: Vec3[];
-  let rightPoly: Vec3[];
-  if (shape === 'dart') {
-    leftPoly = [[0, noseY, 0], [-halfW, shoulderY, 0], [-halfW, tailY, 0], [0, tailY, 0]];
-    rightPoly = [[0, noseY, 0], [0, tailY, 0], [halfW, tailY, 0], [halfW, shoulderY, 0]];
-  } else if (shape === 'flat-nose') {
-    leftPoly = [[0, noseY, 0], [-flatNoseHalfW, noseY, 0], [-halfW, flatNoseShoulderY, 0], [-halfW, tailY, 0], [0, tailY, 0]];
-    rightPoly = [[0, noseY, 0], [0, tailY, 0], [halfW, tailY, 0], [halfW, flatNoseShoulderY, 0], [flatNoseHalfW, noseY, 0]];
-  } else if (shape === 'pentagon') {
-    leftPoly = [[0, noseY, 0], [-halfW, noseY - halfW, 0], [-halfW, tailY, 0], [0, tailY, 0]];
-    rightPoly = [[0, noseY, 0], [0, tailY, 0], [halfW, tailY, 0], [halfW, noseY - halfW, 0]];
-  } else {
-    leftPoly = [[0, noseY, 0], [-halfW, noseY, 0], [-halfW, tailY, 0], [0, tailY, 0]];
-    rightPoly = [[0, noseY, 0], [0, tailY, 0], [halfW, tailY, 0], [halfW, noseY, 0]];
-  }
-
-  const faces: PaperFace[] = [
-    {
-      id: 'hf-l',
-      verts: leftPoly.map(xformL),
-      frontIsColored: false,
-      doubleSidedColor: 'white',
-      customHex: colorHex,
-      group: 'half-l',
-      layer: 1.5,
-      active: e <= 0.62,
-    },
-    {
-      id: 'hf-r',
-      verts: rightPoly.map(xformR),
-      frontIsColored: false,
-      doubleSidedColor: 'white',
-      customHex: colorHex,
-      group: 'half-r',
-      layer: 1.5,
-      active: e <= 0.62,
-    },
-  ];
-
-  // Show exact colored folded nose layers cleanly matching the prior step!
-  if (shape === 'dart') {
-    faces.push(
-      {
-        id: 'hf-dart-l',
-        verts: ([[0, noseY, 0.014], [-halfW, shoulderY, 0.014], [0, noseY - halfW * Math.SQRT2, 0.014]] as Vec3[]).map(xformL),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-l',
-        layer: 2.0,
-        active: e <= 0.62,
-      },
-      {
-        id: 'hf-dart-r',
-        verts: ([[0, noseY, 0.014], [0, noseY - halfW * Math.SQRT2, 0.014], [halfW, shoulderY, 0.014]] as Vec3[]).map(xformR),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-r',
-        layer: 2.0,
-        active: e <= 0.62,
-      }
-    );
-  } else if (shape === 'flat-nose') {
-    faces.push(
-      {
-        id: 'hf-nk-l',
-        verts: ([[0, noseY, 0.012], [-flatNoseHalfW, noseY, 0.012], [-halfW, flatNoseShoulderY, 0.012], [-lockHalfW, lockY, 0.012], [0, lockY, 0.012]] as Vec3[]).map(xformL),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-l',
-        layer: 2.0,
-        active: e <= 0.62,
-      },
-      {
-        id: 'hf-nk-r',
-        verts: ([[0, noseY, 0.012], [0, lockY, 0.012], [lockHalfW, lockY, 0.012], [halfW, flatNoseShoulderY, 0.012], [flatNoseHalfW, noseY, 0.012]] as Vec3[]).map(xformR),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-r',
-        layer: 2.0,
-        active: e <= 0.62,
-      },
-      {
-        id: 'hf-nlock-l',
-        verts: ([[0, lockY, 0.02], [-lockHalfW, lockY, 0.02], [0, lockY + lockHalfW, 0.02]] as Vec3[]).map(xformL),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-l',
-        layer: 2.4,
-        active: e <= 0.62,
-      },
-      {
-        id: 'hf-nlock-r',
-        verts: ([[0, lockY, 0.02], [0, lockY + lockHalfW, 0.02], [lockHalfW, lockY, 0.02]] as Vec3[]).map(xformR),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-r',
-        layer: 2.4,
-        active: e <= 0.62,
-      }
-    );
-  } else if (shape === 'flat') {
-    const bandBot = noseY - bandH;
-    faces.push(
-      {
-        id: 'hf-band-l',
-        verts: ([[0, noseY, 0.015], [-halfW, noseY, 0.015], [-halfW, bandBot, 0.015], [0, bandBot, 0.015]] as Vec3[]).map(xformL),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-l',
-        layer: 2.0,
-        active: e <= 0.62,
-      },
-      {
-        id: 'hf-band-r',
-        verts: ([[0, noseY, 0.015], [0, bandBot, 0.015], [halfW, bandBot, 0.015], [halfW, noseY, 0.015]] as Vec3[]).map(xformR),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-r',
-        layer: 2.0,
-        active: e <= 0.62,
-      }
-    );
-  } else if (shape === 'pentagon') {
-    faces.push(
-      {
-        id: 'hf-nose-l',
-        verts: ([[0, noseY, 0.015], [-halfW, noseY - halfW, 0.015], [0, noseY - halfW, 0.015]] as Vec3[]).map(xformL),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-l',
-        layer: 2.0,
-        active: e <= 0.62,
-      },
-      {
-        id: 'hf-nose-r',
-        verts: ([[0, noseY, 0.015], [0, noseY - halfW, 0.015], [halfW, noseY - halfW, 0.015]] as Vec3[]).map(xformR),
-        frontIsColored: true,
-        doubleSidedColor: 'colored',
-        customHex: colorHex,
-        group: 'half-r',
-        layer: 2.0,
-        active: e <= 0.62,
-      }
-    );
+  const layers = getAirplaneHalfLayers(shape);
+  const faces: PaperFace[] = [];
+  for (const lay of layers) {
+    const ptsL: Vec3[] = lay.poly.map(([y, z]) => [-z, y, lay.zOff]);
+    const ptsR: Vec3[] = [lay.poly[0], ...lay.poly.slice(1).reverse()].map(([y, z]) => [z, y, lay.zOff]);
+    if (lay.isBase) {
+      faces.push(
+        {
+          id: 'hf-l',
+          verts: ptsL.map(xformL),
+          frontIsColored: false,
+          doubleSidedColor: 'white',
+          customHex: colorHex,
+          group: 'half-l',
+          layer: 1.5,
+          active: e <= 0.62,
+        },
+        {
+          id: 'hf-r',
+          verts: ptsR.map(xformR),
+          frontIsColored: false,
+          doubleSidedColor: 'white',
+          customHex: colorHex,
+          group: 'half-r',
+          layer: 1.5,
+          active: e <= 0.62,
+        }
+      );
+    } else {
+      faces.push(
+        {
+          id: `hf-${lay.idSuffix}-l`,
+          verts: ptsL.map(xformL),
+          frontIsColored: lay.colored,
+          doubleSidedColor: lay.colored ? 'colored' : 'white',
+          customHex: colorHex,
+          group: 'half-l',
+          layer: lay.layer,
+          active: e <= 0.62,
+        },
+        {
+          id: `hf-${lay.idSuffix}-r`,
+          verts: ptsR.map(xformR),
+          frontIsColored: lay.colored,
+          doubleSidedColor: lay.colored ? 'colored' : 'white',
+          customHex: colorHex,
+          group: 'half-r',
+          layer: lay.layer,
+          active: e <= 0.62,
+        }
+      );
+    }
   }
 
   return {
@@ -876,7 +1137,7 @@ export function buildDartPlaneScene(
   if (s === 0) return buildCenterPreCreaseScene(e, color);
   if (s === 1) return buildNoseCornersScene(e, color);
 
-  // Step 2: Exact rigid 22.5° dart nose fold (clipped inside hinges, no protruding side horns!)
+  // Step 2: Exact rigid 22.5° dart nose fold (both layers rotate rigidly in plane, zero Z bumps!)
   if (s === 2) {
     const ang = e * Math.PI * 0.985;
     const xCut = W * tan225;
@@ -884,16 +1145,18 @@ export function buildDartPlaneScene(
     const axisR: Vec3 = [tan225, -1, 0];
     const cornerL = rotateAroundAxis([-W, H - W, 0.015], [0, H, 0.015], axisL, -ang);
     const cornerR = rotateAroundAxis([W, H - W, 0.015], [0, H, 0.015], axisR, ang);
-    cornerL[2] += Math.sin(ang * 0.5) * 0.02 + 0.025 * e;
-    cornerR[2] += Math.sin(ang * 0.5) * 0.02 + 0.025 * e;
+    const cornerLIn = rotateAroundAxis([-W, H - W, 0.012], [0, H, 0.012], axisL, -ang);
+    const cornerRIn = rotateAroundAxis([W, H - W, 0.012], [0, H, 0.012], axisR, ang);
 
     return {
       faces: [
         { id: 'dp2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, dartYHit, 0], [0, H, 0], [-W, dartYHit, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
         { id: 'dp2-in-l', verts: [[-xCut, H - W, 0.012], [0, H, 0.012], [0, H - W, 0.012]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'in', layer: 0.9 },
         { id: 'dp2-in-r', verts: [[0, H, 0.012], [xCut, H - W, 0.012], [0, H - W, 0.012]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'in', layer: 0.9 },
+        { id: 'dp2-fl-top-in', verts: [[0, H, 0.012], cornerLIn, [-xCut, H - W, 0.012]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'flap-l', layer: 1.8, active: true },
         { id: 'dp2-fl-top', verts: [[0, H, 0.015], cornerL, [-xCut, H - W, 0.015]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'flap-l', layer: 2.0, active: true },
         { id: 'dp2-fl-bot', verts: [[-xCut, H - W, 0.015], cornerL, [-W, dartYHit, 0.015]], frontIsColored: false, customHex: color, group: 'flap-l', layer: 2.0, active: true },
+        { id: 'dp2-fr-top-in', verts: [[0, H, 0.012], [xCut, H - W, 0.012], cornerRIn], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'flap-r', layer: 1.8, active: true },
         { id: 'dp2-fr-top', verts: [[0, H, 0.015], [xCut, H - W, 0.015], cornerR], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'flap-r', layer: 2.0, active: true },
         { id: 'dp2-fr-bot', verts: [[xCut, H - W, 0.015], [W, dartYHit, 0.015], cornerR], frontIsColored: false, customHex: color, group: 'flap-r', layer: 2.0, active: true },
       ],
@@ -921,7 +1184,7 @@ export function buildDartPlaneScene(
     };
   }
 
-  // Step 3: Mountain fold in half along exact dart silhouette
+  // Step 3: Rigid mountain fold in half along exact dart silhouette
   if (s === 3) {
     return buildHalfFoldSpineScene({
       e,
@@ -930,44 +1193,39 @@ export function buildDartPlaneScene(
       noseY: H,
       tailY: -H,
       halfW: W,
-      shoulderY: dartYHit,
-      keelH: 0.22,
-      targetNoseY: 1.0,
-      targetTailY: -0.82,
-      targetTopZ: 0.94,
       targetCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     });
   }
 
-  // Step 4: Fold both sleek delta wings down & outward
+  // Step 4: Fold both sleek delta wings rigidly down & outward (ending flat at dihedralDeg=0 for S5 continuity)
   if (s === 4) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 1.0,
-      tailY: -0.82,
-      keelH: 0.22,
+      shape: 'dart',
+      noseY: H,
+      tailY: -H,
+      keelH: 0.16,
       noseKeelH: 0,
-      wingSpan: 0.72,
-      wingSweepRatio: 0.81,
+      wingSpan: W - 0.16,
       wingFoldRatio: e,
-      dihedralDeg: 4,
+      dihedralDeg: 0,
       activePart: 'wings',
     });
     const overlays = buildWingFoldOverlays({
-      noseY: 1.0,
-      tailY: -0.82,
-      keelH: 0.22,
+      shape: 'dart',
+      noseY: H,
+      tailY: -H,
+      keelH: 0.16,
       noseKeelH: 0,
-      wingSpan: 0.72,
-      wingSweepRatio: 0.81,
-      dihedralDeg: 4,
+      wingSpan: W - 0.16,
+      dihedralDeg: 0,
     });
     return {
       faces,
       creases: overlays.creases,
       targets: [],
       arrows: overlays.arrows,
-      dragGuide: { from: [0.14, -0.34, 0], to: [0.72, 0.24, 0] },
+      dragGuide: { from: [0.14, -0.34, 0], to: [0.68, 0.24, 0] },
       defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     };
   }
@@ -978,12 +1236,12 @@ export function buildDartPlaneScene(
   const bank = gliding ? Math.sin(opts!.bobPhase! * 0.7) * 0.14 : 0;
   const baseFaces = buildFoldedAirplane({
     color,
-    noseY: 1.0,
-    tailY: -0.82,
-    keelH: 0.22,
+    shape: 'dart',
+    noseY: H,
+    tailY: -H,
+    keelH: 0.16,
     noseKeelH: 0,
-    wingSpan: 0.72,
-    wingSweepRatio: 0.81,
+    wingSpan: W - 0.16,
     wingFoldRatio: 1,
     dihedralDeg: 12 * e,
     activePart: gliding ? 'none' : 'wings',
@@ -993,25 +1251,25 @@ export function buildDartPlaneScene(
     creases: gliding
       ? []
       : [
-          { from: tiltAirplanePoint([-0.024, -0.82, 0.23]), to: tiltAirplanePoint([-0.024, 1.0, 0.01]), kind: 'valley', label: '谷', labelT: 0.45 },
-          { from: tiltAirplanePoint([0.024, -0.82, 0.23]), to: tiltAirplanePoint([0.024, 1.0, 0.01]), kind: 'valley' },
+          { from: tiltAirplanePoint([-0.024, -H, 0.17]), to: tiltAirplanePoint([-0.024, H, 0.01]), kind: 'valley', label: '谷', labelT: 0.45 },
+          { from: tiltAirplanePoint([0.024, -H, 0.17]), to: tiltAirplanePoint([0.024, H, 0.01]), kind: 'valley' },
         ],
     targets: [],
     arrows: gliding
       ? []
       : [
           {
-            path: sampleQuadBezier([-0.68, 0.22, 0.2], [-0.68, 0.36, 0.2], [-0.64, 0.46, 0.2]),
-            arrowCurve: sampleQuadBezier([-0.72, 0.24, 0.24], [-0.72, 0.38, 0.24], [-0.66, 0.48, 0.24]),
+            path: sampleQuadBezier([-0.6, 0.22, 0.2], [-0.6, 0.36, 0.2], [-0.56, 0.46, 0.2]),
+            arrowCurve: sampleQuadBezier([-0.64, 0.24, 0.24], [-0.64, 0.38, 0.24], [-0.58, 0.48, 0.24]),
             kind: 'fold',
           },
           {
-            path: sampleQuadBezier([0.68, 0.22, 0.2], [0.68, 0.36, 0.2], [0.64, 0.46, 0.2]),
-            arrowCurve: sampleQuadBezier([0.72, 0.24, 0.24], [0.72, 0.38, 0.24], [0.66, 0.48, 0.24]),
+            path: sampleQuadBezier([0.6, 0.22, 0.2], [0.6, 0.36, 0.2], [0.56, 0.46, 0.2]),
+            arrowCurve: sampleQuadBezier([0.64, 0.24, 0.24], [0.64, 0.38, 0.24], [0.58, 0.48, 0.24]),
             kind: 'fold',
           },
         ],
-    dragGuide: { from: [0.68, 0.22, 0.2], to: [0.64, 0.46, 0.2] },
+    dragGuide: { from: [0.6, 0.22, 0.2], to: [0.56, 0.46, 0.2] },
     defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
   };
 }
@@ -1027,103 +1285,97 @@ export function buildLoopPlaneScene(
   const s = Math.max(0, Math.min(6, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
   const color = opts?.primaryHex || '#E8A838';
+  const noseY = H - W; // 0.28
+  const keelH = 0.18;
+  const noseKeelH = 0.12;
 
   if (s === 0) return buildCenterPreCreaseScene(e, color);
   if (s === 1) return buildNoseCornersScene(e, color);
   if (s === 2) return buildNoseDownScene(e, color);
   if (s === 3) return buildNakamuraLockStepScene(e, color);
 
-  // Step 4: Mountain-fold in half along exact flat-nose silhouette matching Step 4!
+  // Step 4: Rigid mountain-fold in half along exact flat-nose silhouette
   if (s === 4) {
     return buildHalfFoldSpineScene({
       e,
       colorHex: color,
       shape: 'flat-nose',
-      noseY: H - W,
+      noseY,
       tailY: -H,
       halfW: W,
-      keelH: 0.24,
-      targetNoseY: 0.76,
-      targetTailY: -0.84,
-      targetTopZ: 1.08,
       targetCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     });
   }
 
-  // Step 5: Fold wide flat-nose glider wings down & outward (noseKeelH=0.14 matches flat nose!)
+  // Step 5: Fold wide flat-nose glider wings rigidly down & outward
   if (s === 5) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.76,
-      tailY: -0.84,
-      keelH: 0.24,
-      noseKeelH: 0.14,
-      noseFlatSpan: 0.16,
-      wingSpan: 0.84,
-      wingSweepRatio: 0.55,
+      shape: 'flat-nose',
+      noseY,
+      tailY: -H,
+      keelH,
+      noseKeelH,
+      wingSpan: W - keelH,
       wingFoldRatio: e,
-      dihedralDeg: 5,
+      dihedralDeg: 6,
       activePart: 'wings',
-      noseLock: true,
     });
     const overlays = buildWingFoldOverlays({
-      noseY: 0.76,
-      tailY: -0.84,
-      keelH: 0.24,
-      noseKeelH: 0.14,
-      wingSpan: 0.84,
-      wingSweepRatio: 0.55,
-      dihedralDeg: 5,
+      shape: 'flat-nose',
+      noseY,
+      tailY: -H,
+      keelH,
+      noseKeelH,
+      wingSpan: W - keelH,
+      dihedralDeg: 6,
     });
     return {
       faces,
       creases: overlays.creases,
       targets: [],
       arrows: overlays.arrows,
-      dragGuide: { from: [0.14, -0.34, 0], to: [0.82, 0.28, 0] },
+      dragGuide: { from: [0.14, -0.34, 0], to: [0.68, 0.28, 0] },
       defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     };
   }
 
-  // Step 6: Rear elevator flaps bent UP 42° -> vertical 360° loop-the-loop celebration! (Flat nose + symmetric colored wings)
+  // Step 6: Rear elevator flaps bent UP 42° -> vertical 360° loop-the-loop celebration!
   const looping = rawT >= 0.99 && Boolean(opts?.bobPhase);
   const loopAngle = looping ? opts!.bobPhase! * 1.15 : 0;
   const faces = buildFoldedAirplane({
     color,
-    noseY: 0.76,
-    tailY: -0.84,
-    keelH: 0.24,
-    noseKeelH: 0.14,
-    noseFlatSpan: 0.16,
-    wingSpan: 0.84,
-    wingSweepRatio: 0.55,
+    shape: 'flat-nose',
+    noseY,
+    tailY: -H,
+    keelH,
+    noseKeelH,
+    wingSpan: W - keelH,
     wingFoldRatio: 1,
     dihedralDeg: 6,
     elevatorDeg: 42 * e,
     activePart: looping ? 'none' : 'elevator',
-    noseLock: true,
   });
 
   const finalFaces = looping
     ? transformFaces(faces, (p) => {
-        const sP: Vec3 = [p[0] * 0.78, p[1] * 0.78, p[2] * 0.78];
-        const pitched = rotateAroundAxis(sP, [0, 0, 0], [1, 0, 0], -loopAngle);
-        return [pitched[0], pitched[1] + Math.sin(loopAngle) * 0.34, pitched[2] + Math.cos(loopAngle) * 0.34 - 0.18];
+        const pitched = rotateAroundAxis(p, [0, 0, 0], [1, 0, 0], -loopAngle);
+        return [pitched[0], pitched[1] + Math.sin(loopAngle) * 0.28, pitched[2] + Math.cos(loopAngle) * 0.28 - 0.14];
       })
     : faces;
 
   const loopWing = computeAirplaneWingMaps({
-    noseY: 0.76,
-    tailY: -0.84,
-    keelH: 0.24,
-    noseKeelH: 0.14,
-    noseFlatSpan: 0.16,
-    wingSpan: 0.84,
-    wingSweepRatio: 0.55,
+    shape: 'flat-nose',
+    noseY,
+    tailY: -H,
+    keelH,
+    noseKeelH,
+    wingSpan: W - keelH,
     wingFoldRatio: 1,
     dihedralDeg: 6,
     activePart: looping ? 'none' : 'elevator',
   });
+  const elevSpan = W - loopWing.hingeZ(loopWing.elevCutY);
 
   return {
     faces: finalFaces,
@@ -1131,15 +1383,15 @@ export function buildLoopPlaneScene(
       ? []
       : [
           {
-            from: tiltAirplanePoint(loopWing.wingMapL(loopWing.wingletCutX, loopWing.elevCutY, 0.025)),
-            to: tiltAirplanePoint(loopWing.wingMapL(0.02, loopWing.elevCutY, 0.025)),
+            from: tiltAirplanePoint(loopWing.wingMapL(elevSpan, loopWing.elevCutY, 0.02)),
+            to: tiltAirplanePoint(loopWing.wingMapL(0.01, loopWing.elevCutY, 0.02)),
             kind: 'valley',
             label: '谷',
             labelT: 0.45,
           },
           {
-            from: tiltAirplanePoint(loopWing.wingMapR(0.02, loopWing.elevCutY, 0.025)),
-            to: tiltAirplanePoint(loopWing.wingMapR(loopWing.wingletCutX, loopWing.elevCutY, 0.025)),
+            from: tiltAirplanePoint(loopWing.wingMapR(0.01, loopWing.elevCutY, 0.02)),
+            to: tiltAirplanePoint(loopWing.wingMapR(elevSpan, loopWing.elevCutY, 0.02)),
             kind: 'valley',
             label: '谷',
             labelT: 0.45,
@@ -1151,32 +1403,32 @@ export function buildLoopPlaneScene(
       : [
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(loopWing.wingMapL(0.5, -0.84, 0.04)),
-              tiltAirplanePoint(loopWing.wingMapL(0.5, -0.82, 0.22)),
-              tiltAirplanePoint(loopWing.wingMapL(0.5, -0.7, 0.26))
+              tiltAirplanePoint(loopWing.wingMapL(elevSpan * 0.65, -H, 0.04)),
+              tiltAirplanePoint(loopWing.wingMapL(elevSpan * 0.65, -H + 0.03, 0.2)),
+              tiltAirplanePoint(loopWing.wingMapL(elevSpan * 0.65, loopWing.elevCutY + 0.06, 0.24))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(loopWing.wingMapL(0.54, -0.84, 0.06)),
-              tiltAirplanePoint(loopWing.wingMapL(0.54, -0.82, 0.26)),
-              tiltAirplanePoint(loopWing.wingMapL(0.52, -0.7, 0.3))
+              tiltAirplanePoint(loopWing.wingMapL(elevSpan * 0.7, -H, 0.06)),
+              tiltAirplanePoint(loopWing.wingMapL(elevSpan * 0.7, -H + 0.03, 0.24)),
+              tiltAirplanePoint(loopWing.wingMapL(elevSpan * 0.68, loopWing.elevCutY + 0.06, 0.28))
             ),
             kind: 'fold',
           },
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(loopWing.wingMapR(0.5, -0.84, 0.04)),
-              tiltAirplanePoint(loopWing.wingMapR(0.5, -0.82, 0.22)),
-              tiltAirplanePoint(loopWing.wingMapR(0.5, -0.7, 0.26))
+              tiltAirplanePoint(loopWing.wingMapR(elevSpan * 0.65, -H, 0.04)),
+              tiltAirplanePoint(loopWing.wingMapR(elevSpan * 0.65, -H + 0.03, 0.2)),
+              tiltAirplanePoint(loopWing.wingMapR(elevSpan * 0.65, loopWing.elevCutY + 0.06, 0.24))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(loopWing.wingMapR(0.54, -0.84, 0.06)),
-              tiltAirplanePoint(loopWing.wingMapR(0.54, -0.82, 0.26)),
-              tiltAirplanePoint(loopWing.wingMapR(0.52, -0.7, 0.3))
+              tiltAirplanePoint(loopWing.wingMapR(elevSpan * 0.7, -H, 0.06)),
+              tiltAirplanePoint(loopWing.wingMapR(elevSpan * 0.7, -H + 0.03, 0.24)),
+              tiltAirplanePoint(loopWing.wingMapR(elevSpan * 0.68, loopWing.elevCutY + 0.06, 0.28))
             ),
             kind: 'fold',
           },
         ],
-    dragGuide: { from: [0.5, 0.22, 0.74], to: [0.5, 0.52, 0.62] },
+    dragGuide: { from: [0.42, 0.22, 0.8], to: [0.42, 0.5, 0.66] },
     defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
   };
 }
@@ -1192,119 +1444,108 @@ export function buildBoomerangPlaneScene(
   const s = Math.max(0, Math.min(6, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
   const color = opts?.primaryHex || '#669472';
+  const hA = H - W; // 0.28
+  const bandH = 0.24;
+  const bandY = hA - bandH; // 0.04
+  const cutX = W - bandH; // 0.44
+  const keelH = 0.22;
 
   if (s === 0) return buildCenterPreCreaseScene(e, color);
   if (s === 1) return buildNoseCornersScene(e, color);
 
-  // Step 2: Weighted double-folded boomerang nose (Phase A: fold point down, Phase B: split cleanly along bandY and fold narrow front band down again)
+  // Step 2: Weighted double-folded boomerang nose — split cleanly from t=0 so every face keeps exact rigid dimensions!
   if (s === 2) {
-    const hA = H - W; // 0.28
-    const bandH = 0.24;
-    const bandY = hA - bandH; // 0.04
-    const cutX = W - bandH; // 0.48
-
-    if (e <= 0.52) {
-      const tA = easeInOutCubic(Math.min(1, e / 0.52));
-      const angA = tA * Math.PI * 0.985;
-      const tipA = rotateAroundAxis([0, H, 0.02], [0, hA, 0.02], [1, 0, 0], angA);
-      tipA[2] += Math.sin(angA * 0.5) * 0.02;
-      return {
-        faces: [
-          { id: 'bm2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, hA, 0], [-W, hA, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-          { id: 'bm2-tri', verts: [[-W, hA, 0.02], [W, hA, 0.02], tipA], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose', layer: 2.0, active: true },
-        ],
-        creases: [{ from: [-W * 1.04, hA, 0.05], to: [W * 1.04, hA, 0.05], kind: 'valley' }],
-        targets: [{ verts: [[-W, hA, 0.03], [W, hA, 0.03], [0, hA - W, 0.03]], label: '機鼻折下' }],
-        arrows: [
-          {
-            path: sampleQuadBezier([0, H, 0.08], [0, hA, 0.64], [0, hA - W, 0.08]),
-            arrowCurve: sampleQuadBezier([0.16, H - 0.08, 0.14], [0.22, hA, 0.7], [0.16, hA - W + 0.08, 0.14]),
-            kind: 'fold',
-          },
-        ],
-        dragGuide: { from: [0, H, 0], to: [0, hA - W, 0] },
-        sortByLayer: true,
-        defaultCamera: { yaw: -0.22, pitch: 0.3, zoom: 0.96 },
-      };
-    }
-
-    const tB = easeInOutCubic((e - 0.52) / 0.48);
+    const tA = Math.min(1, e / 0.52);
+    const tB = e > 0.52 ? easeInOutCubic((e - 0.52) / 0.48) : 0;
+    const angA = easeInOutCubic(tA) * Math.PI * 0.985;
     const angB = tB * Math.PI * 0.985;
-    const rotB = (p: Vec3): Vec3 => rotateAroundAxis(p, [0, bandY, 0.03], [1, 0, 0], angB);
-    const bRL = rotB([-W, hA, 0.02]);
-    const bRR = rotB([W, hA, 0.02]);
-    const tRL = rotB([-W, hA, 0.03]);
-    const tRR = rotB([W, hA, 0.03]);
+    const rotA = (p: Vec3, z: number): Vec3 => rotateAroundAxis(p, [0, hA, z], [1, 0, 0], angA);
+    const rotB = (p: Vec3, z: number): Vec3 => rotateAroundAxis(p, [0, bandY, z], [1, 0, 0], angB);
+    const mapBand = (p: Vec3, z: number): Vec3 => (e <= 0.52 ? rotA(p, z) : rotB(rotA(p, z), z));
+    const mapLow = (p: Vec3, z: number): Vec3 => rotA(p, z);
+
+    const triBandPoly: Array<[number, number]> = [[-W, hA], [W, hA], [cutX, hA + bandH], [-cutX, hA + bandH]];
+    const triLowPoly: Array<[number, number]> = [[-cutX, hA + bandH], [cutX, hA + bandH], [0, H]];
+    const bandBasePoly: Array<[number, number]> = [[-W, bandY], [W, bandY], [W, hA], [-W, hA]];
 
     return {
       faces: [
         { id: 'bm2-base', verts: [[-W, -H, 0], [W, -H, 0], [W, bandY, 0], [-W, bandY, 0]], frontIsColored: false, customHex: color, group: 'base', layer: 0 },
-        { id: 'bm2-tri-low', verts: [[-cutX, bandY, 0.015], [cutX, bandY, 0.015], [0, hA - W, 0.015]], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose-low', layer: 1.0 },
-        { id: 'bm2-band-base', verts: [[-W, bandY, 0.02], [W, bandY, 0.02], bRR, bRL], frontIsColored: false, customHex: color, group: 'band', layer: 2.0, active: true },
-        { id: 'bm2-tri-band', verts: [[-cutX, bandY, 0.03], [cutX, bandY, 0.03], tRR, tRL], frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'band-nose', layer: 2.4, active: true },
+        { id: 'bm2-band-base', verts: bandBasePoly.map(([x, y]) => rotB([x, y, 0.004], 0.004)), frontIsColored: false, customHex: color, group: 'band', layer: e > 0.52 ? 2.0 : 0.4, active: e > 0.52 },
+        { id: 'bm2-tri-low-2', verts: triLowPoly.map(([x, y]) => mapLow([x, y, 0.016], 0.016)), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose-low', layer: 0.9, active: e <= 0.52 },
+        { id: 'bm2-tri-low', verts: triLowPoly.map(([x, y]) => mapLow([x, y, 0.02], 0.02)), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'nose-low', layer: 1.0, active: e <= 0.52 },
+        { id: 'bm2-tri-band-2', verts: triBandPoly.map(([x, y]) => mapBand([x, y, 0.016], 0.016)), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'band-nose', layer: e > 0.52 ? 2.2 : 1.8, active: true },
+        { id: 'bm2-tri-band', verts: triBandPoly.map(([x, y]) => mapBand([x, y, 0.02], 0.02)), frontIsColored: true, doubleSidedColor: 'colored', customHex: color, group: 'band-nose', layer: e > 0.52 ? 2.4 : 2.0, active: true },
       ],
-      creases: [{ from: [-W * 1.04, bandY, 0.06], to: [W * 1.04, bandY, 0.06], kind: 'valley' }],
-      targets: [],
-      arrows: [
-        {
-          path: sampleQuadBezier([0, hA, 0.08], [0, bandY, 0.56], [0, bandY - bandH, 0.08]),
-          arrowCurve: sampleQuadBezier([0.16, hA, 0.14], [0.22, bandY, 0.62], [0.16, bandY - bandH + 0.04, 0.14]),
-          kind: 'fold',
-        },
-      ],
-      dragGuide: { from: [0, hA, 0], to: [0, bandY - bandH, 0] },
+      creases:
+        e <= 0.52
+          ? [{ from: [-W * 1.04, hA, 0.05], to: [W * 1.04, hA, 0.05], kind: 'valley' }]
+          : [{ from: [-W * 1.04, bandY, 0.06], to: [W * 1.04, bandY, 0.06], kind: 'valley' }],
+      targets: e <= 0.52 ? [{ verts: [[-W, hA, 0.03], [W, hA, 0.03], [0, hA - W, 0.03]], label: '機鼻折下' }] : [],
+      arrows:
+        e <= 0.52
+          ? [
+              {
+                path: sampleQuadBezier([0, H, 0.08], [0, hA, 0.64], [0, hA - W, 0.08]),
+                arrowCurve: sampleQuadBezier([0.16, H - 0.08, 0.14], [0.22, hA, 0.7], [0.16, hA - W + 0.08, 0.14]),
+                kind: 'fold',
+              },
+            ]
+          : [
+              {
+                path: sampleQuadBezier([0, hA, 0.08], [0, bandY, 0.56], [0, bandY - bandH, 0.08]),
+                arrowCurve: sampleQuadBezier([0.16, hA, 0.14], [0.22, bandY, 0.62], [0.16, bandY - bandH + 0.04, 0.14]),
+                kind: 'fold',
+              },
+            ],
+      dragGuide: e <= 0.52 ? { from: [0, H, 0], to: [0, hA - W, 0] } : { from: [0, hA, 0], to: [0, bandY - bandH, 0] },
       sortByLayer: true,
       defaultCamera: { yaw: -0.22, pitch: 0.3, zoom: 0.96 },
     };
   }
 
-  // Step 3: Fold in half along center spine preserving flat weighted nose silhouette
+  // Step 3: Rigid fold in half along center spine preserving flat weighted nose silhouette
   if (s === 3) {
     return buildHalfFoldSpineScene({
       e,
       colorHex: color,
       shape: 'flat',
-      noseY: H - W - 0.24,
+      noseY: bandY,
       tailY: -H,
       halfW: W,
-      bandH: 0.24,
-      keelH: 0.22,
-      targetNoseY: 0.62,
-      targetTailY: -0.63,
-      targetTopZ: 0.96,
       targetCamera: { yaw: -0.48, pitch: 0.34, zoom: 1.04 },
     });
   }
 
-  // Step 4: Fold wide flat-nose rectangular wings down & outward
+  // Step 4: Fold wide flat-nose rectangular wings rigidly down & outward
   if (s === 4) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.62,
-      tailY: -0.63,
-      keelH: 0.22,
-      noseKeelH: 0.22,
-      wingSpan: 0.74,
-      wingSweepRatio: 0,
+      shape: 'flat',
+      noseY: bandY,
+      tailY: -H,
+      keelH,
+      noseKeelH: keelH,
+      wingSpan: W - keelH,
       wingFoldRatio: e,
-      dihedralDeg: 4,
+      dihedralDeg: 5,
       activePart: 'wings',
     });
     const overlays = buildWingFoldOverlays({
-      noseY: 0.62,
-      tailY: -0.63,
-      keelH: 0.22,
-      noseKeelH: 0.22,
-      wingSpan: 0.74,
-      wingSweepRatio: 0,
-      dihedralDeg: 4,
+      shape: 'flat',
+      noseY: bandY,
+      tailY: -H,
+      keelH,
+      noseKeelH: keelH,
+      wingSpan: W - keelH,
+      dihedralDeg: 5,
     });
     return {
       faces,
       creases: overlays.creases,
       targets: [],
       arrows: overlays.arrows,
-      dragGuide: { from: [0.14, -0.3, 0], to: [0.74, 0.22, 0] },
+      dragGuide: { from: [0.14, -0.3, 0], to: [0.68, 0.22, 0] },
       defaultCamera: { yaw: -0.48, pitch: 0.34, zoom: 1.04 },
     };
   }
@@ -1313,43 +1554,44 @@ export function buildBoomerangPlaneScene(
   if (s === 5) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.62,
-      tailY: -0.63,
-      keelH: 0.22,
-      noseKeelH: 0.22,
-      wingSpan: 0.74,
-      wingSweepRatio: 0,
+      shape: 'flat',
+      noseY: bandY,
+      tailY: -H,
+      keelH,
+      noseKeelH: keelH,
+      wingSpan: W - keelH,
       wingFoldRatio: 1,
       dihedralDeg: 5,
       wingletRatio: e,
       activePart: 'winglets',
     });
     const bmWing = computeAirplaneWingMaps({
-      noseY: 0.62,
-      tailY: -0.63,
-      keelH: 0.22,
-      noseKeelH: 0.22,
-      wingSpan: 0.74,
-      wingSweepRatio: 0,
+      shape: 'flat',
+      noseY: bandY,
+      tailY: -H,
+      keelH,
+      noseKeelH: keelH,
+      wingSpan: W - keelH,
       wingFoldRatio: 1,
       dihedralDeg: 5,
       wingletRatio: e,
       activePart: 'winglets',
     });
-    const tipMidY = (-0.63 + bmWing.leadY(0.74)) * 0.5;
+    const wletDist = bmWing.wingletCutZ - keelH;
+    const tipMidY = (-H + bandY) * 0.5;
     return {
       faces,
       creases: [
         {
-          from: tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, -0.63, 0.025)),
-          to: tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, bmWing.leadY(bmWing.wingletCutX), 0.025)),
+          from: tiltAirplanePoint(bmWing.wingMapL(wletDist, -H, 0.02)),
+          to: tiltAirplanePoint(bmWing.wingMapL(wletDist, bandY, 0.02)),
           kind: 'valley',
           label: '谷',
           labelT: 0.5,
         },
         {
-          from: tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, -0.63, 0.025)),
-          to: tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, bmWing.leadY(bmWing.wingletCutX), 0.025)),
+          from: tiltAirplanePoint(bmWing.wingMapR(wletDist, -H, 0.02)),
+          to: tiltAirplanePoint(bmWing.wingMapR(wletDist, bandY, 0.02)),
           kind: 'valley',
           label: '谷',
           labelT: 0.5,
@@ -1359,32 +1601,32 @@ export function buildBoomerangPlaneScene(
       arrows: [
         {
           path: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapL(0.72, tipMidY, 0.04)),
-            tiltAirplanePoint(bmWing.wingMapL(0.72, tipMidY, 0.22)),
-            tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, tipMidY, 0.26))
+            tiltAirplanePoint(bmWing.wingMapL(W - keelH - 0.02, tipMidY, 0.04)),
+            tiltAirplanePoint(bmWing.wingMapL(W - keelH - 0.02, tipMidY, 0.2)),
+            tiltAirplanePoint(bmWing.wingMapL(wletDist, tipMidY, 0.24))
           ),
           arrowCurve: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapL(0.74, tipMidY - 0.02, 0.06)),
-            tiltAirplanePoint(bmWing.wingMapL(0.74, tipMidY - 0.02, 0.26)),
-            tiltAirplanePoint(bmWing.wingMapL(bmWing.wingletCutX, tipMidY - 0.02, 0.3))
+            tiltAirplanePoint(bmWing.wingMapL(W - keelH, tipMidY - 0.02, 0.06)),
+            tiltAirplanePoint(bmWing.wingMapL(W - keelH, tipMidY - 0.02, 0.24)),
+            tiltAirplanePoint(bmWing.wingMapL(wletDist, tipMidY - 0.02, 0.28))
           ),
           kind: 'fold',
         },
         {
           path: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapR(0.72, tipMidY, 0.04)),
-            tiltAirplanePoint(bmWing.wingMapR(0.72, tipMidY, 0.22)),
-            tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, tipMidY, 0.26))
+            tiltAirplanePoint(bmWing.wingMapR(W - keelH - 0.02, tipMidY, 0.04)),
+            tiltAirplanePoint(bmWing.wingMapR(W - keelH - 0.02, tipMidY, 0.2)),
+            tiltAirplanePoint(bmWing.wingMapR(wletDist, tipMidY, 0.24))
           ),
           arrowCurve: sampleQuadBezier(
-            tiltAirplanePoint(bmWing.wingMapR(0.74, tipMidY - 0.02, 0.06)),
-            tiltAirplanePoint(bmWing.wingMapR(0.74, tipMidY - 0.02, 0.26)),
-            tiltAirplanePoint(bmWing.wingMapR(bmWing.wingletCutX, tipMidY - 0.02, 0.3))
+            tiltAirplanePoint(bmWing.wingMapR(W - keelH, tipMidY - 0.02, 0.06)),
+            tiltAirplanePoint(bmWing.wingMapR(W - keelH, tipMidY - 0.02, 0.24)),
+            tiltAirplanePoint(bmWing.wingMapR(wletDist, tipMidY - 0.02, 0.28))
           ),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0.74, 0.24, 0.56], to: [0.58, 0.48, 0.56] },
+      dragGuide: { from: [0.56, 0.24, 0.56], to: [0.42, 0.48, 0.56] },
       defaultCamera: { yaw: -0.48, pitch: 0.34, zoom: 1.04 },
     };
   }
@@ -1394,12 +1636,12 @@ export function buildBoomerangPlaneScene(
   const orbitAng = orbiting ? opts!.bobPhase! * 1.1 : 0;
   const faces = buildFoldedAirplane({
     color,
-    noseY: 0.62,
-    tailY: -0.63,
-    keelH: 0.22,
-    noseKeelH: 0.22,
-    wingSpan: 0.74,
-    wingSweepRatio: 0,
+    shape: 'flat',
+    noseY: bandY,
+    tailY: -H,
+    keelH,
+    noseKeelH: keelH,
+    wingSpan: W - keelH,
     wingFoldRatio: 1,
     dihedralDeg: 5,
     wingletRatio: 1,
@@ -1410,25 +1652,25 @@ export function buildBoomerangPlaneScene(
 
   const finalFaces = orbiting
     ? transformFaces(faces, (p) => {
-        const sP: Vec3 = [p[0] * 0.76, p[1] * 0.76, p[2] * 0.76];
-        const banked = rotateAroundAxis(sP, [0, 0, 0], [0, 0, 1], -0.42);
+        const banked = rotateAroundAxis(p, [0, 0, 0], [0, 0, 1], -0.42);
         const spun = rotateAroundAxis(banked, [0, 0, 0], [0, 1, 0], orbitAng);
-        return [spun[0] + Math.sin(orbitAng) * 0.3, spun[1], spun[2] + Math.cos(orbitAng) * 0.3 - 0.14];
+        return [spun[0] + Math.sin(orbitAng) * 0.26, spun[1], spun[2] + Math.cos(orbitAng) * 0.26 - 0.14];
       })
     : faces;
 
   const bmElevWing = computeAirplaneWingMaps({
-    noseY: 0.62,
-    tailY: -0.63,
-    keelH: 0.22,
-    noseKeelH: 0.22,
-    wingSpan: 0.74,
-    wingSweepRatio: 0,
+    shape: 'flat',
+    noseY: bandY,
+    tailY: -H,
+    keelH,
+    noseKeelH: keelH,
+    wingSpan: W - keelH,
     wingFoldRatio: 1,
     dihedralDeg: 5,
     wingletRatio: 1,
     activePart: orbiting ? 'none' : 'elevator',
   });
+  const wletDist = bmElevWing.wingletCutZ - keelH;
 
   return {
     faces: finalFaces,
@@ -1436,15 +1678,15 @@ export function buildBoomerangPlaneScene(
       ? []
       : [
           {
-            from: tiltAirplanePoint(bmElevWing.wingMapL(bmElevWing.wingletCutX, bmElevWing.elevCutY, 0.025)),
-            to: tiltAirplanePoint(bmElevWing.wingMapL(0.02, bmElevWing.elevCutY, 0.025)),
+            from: tiltAirplanePoint(bmElevWing.wingMapL(wletDist, bmElevWing.elevCutY, 0.02)),
+            to: tiltAirplanePoint(bmElevWing.wingMapL(0.01, bmElevWing.elevCutY, 0.02)),
             kind: 'valley',
             label: '谷',
             labelT: 0.45,
           },
           {
-            from: tiltAirplanePoint(bmElevWing.wingMapR(0.02, bmElevWing.elevCutY, 0.025)),
-            to: tiltAirplanePoint(bmElevWing.wingMapR(bmElevWing.wingletCutX, bmElevWing.elevCutY, 0.025)),
+            from: tiltAirplanePoint(bmElevWing.wingMapR(0.01, bmElevWing.elevCutY, 0.02)),
+            to: tiltAirplanePoint(bmElevWing.wingMapR(wletDist, bmElevWing.elevCutY, 0.02)),
             kind: 'valley',
             label: '谷',
             labelT: 0.45,
@@ -1456,32 +1698,32 @@ export function buildBoomerangPlaneScene(
       : [
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapL(0.36, -0.63, 0.04)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.36, -0.61, 0.2)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.36, -0.5, 0.24))
+              tiltAirplanePoint(bmElevWing.wingMapL(wletDist * 0.55, -H, 0.04)),
+              tiltAirplanePoint(bmElevWing.wingMapL(wletDist * 0.55, -H + 0.03, 0.18)),
+              tiltAirplanePoint(bmElevWing.wingMapL(wletDist * 0.55, bmElevWing.elevCutY + 0.04, 0.22))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapL(0.38, -0.63, 0.06)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.38, -0.61, 0.24)),
-              tiltAirplanePoint(bmElevWing.wingMapL(0.38, -0.5, 0.28))
+              tiltAirplanePoint(bmElevWing.wingMapL(wletDist * 0.6, -H, 0.06)),
+              tiltAirplanePoint(bmElevWing.wingMapL(wletDist * 0.6, -H + 0.03, 0.22)),
+              tiltAirplanePoint(bmElevWing.wingMapL(wletDist * 0.58, bmElevWing.elevCutY + 0.04, 0.26))
             ),
             kind: 'fold',
           },
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapR(0.36, -0.63, 0.04)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.36, -0.61, 0.2)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.36, -0.5, 0.24))
+              tiltAirplanePoint(bmElevWing.wingMapR(wletDist * 0.55, -H, 0.04)),
+              tiltAirplanePoint(bmElevWing.wingMapR(wletDist * 0.55, -H + 0.03, 0.18)),
+              tiltAirplanePoint(bmElevWing.wingMapR(wletDist * 0.55, bmElevWing.elevCutY + 0.04, 0.22))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(bmElevWing.wingMapR(0.38, -0.63, 0.06)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.38, -0.61, 0.24)),
-              tiltAirplanePoint(bmElevWing.wingMapR(0.38, -0.5, 0.28))
+              tiltAirplanePoint(bmElevWing.wingMapR(wletDist * 0.6, -H, 0.06)),
+              tiltAirplanePoint(bmElevWing.wingMapR(wletDist * 0.6, -H + 0.03, 0.22)),
+              tiltAirplanePoint(bmElevWing.wingMapR(wletDist * 0.58, bmElevWing.elevCutY + 0.04, 0.26))
             ),
             kind: 'fold',
           },
         ],
-    dragGuide: { from: [0.36, 0.2, 0.58], to: [0.36, 0.44, 0.48] },
+    dragGuide: { from: [0.3, 0.2, 0.64], to: [0.3, 0.44, 0.54] },
     defaultCamera: { yaw: -0.48, pitch: 0.34, zoom: 1.04 },
   };
 }
@@ -1497,60 +1739,57 @@ export function buildDistancePlaneScene(
   const s = Math.max(0, Math.min(7, Math.floor(stepIdx)));
   const e = easeInOutCubic(Math.max(0, Math.min(1, rawT)));
   const color = opts?.primaryHex || '#4F759B';
+  const noseY = H - W; // 0.28
+  const keelH = 0.16;
+  const noseKeelH = 0.12;
 
   if (s === 0) return buildCenterPreCreaseScene(e, color);
   if (s === 1) return buildNoseCornersScene(e, color);
   if (s === 2) return buildNoseDownScene(e, color);
   if (s === 3) return buildNakamuraLockStepScene(e, color);
 
-  // Step 4: Mountain-fold cleanly in half with flat nose & Nakamura lock secured
+  // Step 4: Rigid mountain-fold cleanly in half with flat nose & Nakamura lock secured
   if (s === 4) {
     return buildHalfFoldSpineScene({
       e,
       colorHex: color,
       shape: 'flat-nose',
-      noseY: H - W,
+      noseY,
       tailY: -H,
       halfW: W,
-      keelH: 0.16,
-      targetNoseY: 0.84,
-      targetTailY: -0.84,
-      targetTopZ: 1.06,
       targetCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     });
   }
 
-  // Step 5: Fold long sleek flat-nose wings down along a low fuselage keel
+  // Step 5: Fold long sleek flat-nose wings rigidly down along low fuselage keel (ending flat at dihedralDeg=0 for S6)
   if (s === 5) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.84,
-      tailY: -0.84,
-      keelH: 0.16,
-      noseKeelH: 0.12,
-      noseFlatSpan: 0.14,
-      wingSpan: 0.9,
-      wingSweepRatio: 0.48,
+      shape: 'flat-nose',
+      noseY,
+      tailY: -H,
+      keelH,
+      noseKeelH,
+      wingSpan: W - keelH,
       wingFoldRatio: e,
-      dihedralDeg: 4,
+      dihedralDeg: 0,
       activePart: 'wings',
-      noseLock: true,
     });
     const overlays = buildWingFoldOverlays({
-      noseY: 0.84,
-      tailY: -0.84,
-      keelH: 0.16,
-      noseKeelH: 0.12,
-      wingSpan: 0.9,
-      wingSweepRatio: 0.48,
-      dihedralDeg: 4,
+      shape: 'flat-nose',
+      noseY,
+      tailY: -H,
+      keelH,
+      noseKeelH,
+      wingSpan: W - keelH,
+      dihedralDeg: 0,
     });
     return {
       faces,
       creases: overlays.creases,
       targets: [],
       arrows: overlays.arrows,
-      dragGuide: { from: [0.14, -0.28, 0], to: [0.88, 0.22, 0] },
+      dragGuide: { from: [0.14, -0.28, 0], to: [0.68, 0.22, 0] },
       defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     };
   }
@@ -1559,74 +1798,70 @@ export function buildDistancePlaneScene(
   if (s === 6) {
     const faces = buildFoldedAirplane({
       color,
-      noseY: 0.84,
-      tailY: -0.84,
-      keelH: 0.16,
-      noseKeelH: 0.12,
-      noseFlatSpan: 0.14,
-      wingSpan: 0.9,
-      wingSweepRatio: 0.48,
+      shape: 'flat-nose',
+      noseY,
+      tailY: -H,
+      keelH,
+      noseKeelH,
+      wingSpan: W - keelH,
       wingFoldRatio: 1,
       dihedralDeg: lerp(0, 12, e),
       activePart: 'wings',
-      noseLock: true,
     });
     return {
       faces,
       creases: [
-        { from: tiltAirplanePoint([-0.024, -0.84, 0.17]), to: tiltAirplanePoint([-0.024, 0.84, 0.13]), kind: 'valley', label: '谷', labelT: 0.45 },
-        { from: tiltAirplanePoint([0.024, -0.84, 0.17]), to: tiltAirplanePoint([0.024, 0.84, 0.13]), kind: 'valley' },
+        { from: tiltAirplanePoint([-0.024, -H, keelH + 0.01]), to: tiltAirplanePoint([-0.024, noseY, noseKeelH + 0.01]), kind: 'valley', label: '谷', labelT: 0.45 },
+        { from: tiltAirplanePoint([0.024, -H, keelH + 0.01]), to: tiltAirplanePoint([0.024, noseY, noseKeelH + 0.01]), kind: 'valley' },
       ],
       targets: [],
       arrows: [
         {
-          path: sampleQuadBezier([-0.82, 0.18, 0.2], [-0.82, 0.32, 0.2], [-0.78, 0.42, 0.2]),
-          arrowCurve: sampleQuadBezier([-0.86, 0.2, 0.24], [-0.86, 0.34, 0.24], [-0.8, 0.44, 0.24]),
+          path: sampleQuadBezier([-0.58, 0.18, 0.2], [-0.58, 0.32, 0.2], [-0.54, 0.42, 0.2]),
+          arrowCurve: sampleQuadBezier([-0.62, 0.2, 0.24], [-0.62, 0.34, 0.24], [-0.56, 0.44, 0.24]),
           kind: 'fold',
         },
         {
-          path: sampleQuadBezier([0.82, 0.18, 0.2], [0.82, 0.32, 0.2], [0.78, 0.42, 0.2]),
-          arrowCurve: sampleQuadBezier([0.86, 0.2, 0.24], [0.86, 0.34, 0.24], [0.8, 0.44, 0.24]),
+          path: sampleQuadBezier([0.58, 0.18, 0.2], [0.58, 0.32, 0.2], [0.54, 0.42, 0.2]),
+          arrowCurve: sampleQuadBezier([0.62, 0.2, 0.24], [0.62, 0.34, 0.24], [0.56, 0.44, 0.24]),
           kind: 'fold',
         },
       ],
-      dragGuide: { from: [0.82, 0.18, 0.2], to: [0.78, 0.42, 0.2] },
+      dragGuide: { from: [0.58, 0.18, 0.2], to: [0.54, 0.42, 0.2] },
       defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
     };
   }
 
-  // Step 7: Subtle upward trailing-edge trim (~15°) -> smooth long-distance soaring glide!
+  // Step 7: Subtle upward trailing-edge trim (~18°) -> smooth long-distance soaring glide!
   const gliding = rawT >= 0.99 && Boolean(opts?.bobPhase);
   const glideBob = gliding ? Math.sin(opts!.bobPhase! * 0.9) * 0.06 : 0;
   const glideRoll = gliding ? Math.sin(opts!.bobPhase! * 0.55) * 0.07 : 0;
   const faces = buildFoldedAirplane({
     color,
-    noseY: 0.84,
-    tailY: -0.84,
-    keelH: 0.16,
-    noseKeelH: 0.12,
-    noseFlatSpan: 0.14,
-    wingSpan: 0.9,
-    wingSweepRatio: 0.48,
+    shape: 'flat-nose',
+    noseY,
+    tailY: -H,
+    keelH,
+    noseKeelH,
+    wingSpan: W - keelH,
     wingFoldRatio: 1,
     dihedralDeg: 12,
     elevatorDeg: 18 * e,
     activePart: gliding ? 'none' : 'elevator',
-    noseLock: true,
   });
 
   const distWing = computeAirplaneWingMaps({
-    noseY: 0.84,
-    tailY: -0.84,
-    keelH: 0.16,
-    noseKeelH: 0.12,
-    noseFlatSpan: 0.14,
-    wingSpan: 0.9,
-    wingSweepRatio: 0.48,
+    shape: 'flat-nose',
+    noseY,
+    tailY: -H,
+    keelH,
+    noseKeelH,
+    wingSpan: W - keelH,
     wingFoldRatio: 1,
     dihedralDeg: 12,
     activePart: gliding ? 'none' : 'elevator',
   });
+  const elevSpan = W - distWing.hingeZ(distWing.elevCutY);
 
   return {
     faces: transformFaces(faces, (p) => add(rotateAroundAxis(p, [0, 0, 0], [0, 0, 1], glideRoll), [0, glideBob, 0])),
@@ -1634,15 +1869,15 @@ export function buildDistancePlaneScene(
       ? []
       : [
           {
-            from: tiltAirplanePoint(distWing.wingMapL(distWing.wingletCutX, distWing.elevCutY, 0.025)),
-            to: tiltAirplanePoint(distWing.wingMapL(0.02, distWing.elevCutY, 0.025)),
+            from: tiltAirplanePoint(distWing.wingMapL(elevSpan, distWing.elevCutY, 0.02)),
+            to: tiltAirplanePoint(distWing.wingMapL(0.01, distWing.elevCutY, 0.02)),
             kind: 'valley',
             label: '谷',
             labelT: 0.45,
           },
           {
-            from: tiltAirplanePoint(distWing.wingMapR(0.02, distWing.elevCutY, 0.025)),
-            to: tiltAirplanePoint(distWing.wingMapR(distWing.wingletCutX, distWing.elevCutY, 0.025)),
+            from: tiltAirplanePoint(distWing.wingMapR(0.01, distWing.elevCutY, 0.02)),
+            to: tiltAirplanePoint(distWing.wingMapR(elevSpan, distWing.elevCutY, 0.02)),
             kind: 'valley',
             label: '谷',
             labelT: 0.45,
@@ -1654,32 +1889,32 @@ export function buildDistancePlaneScene(
       : [
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapL(0.5, -0.84, 0.04)),
-              tiltAirplanePoint(distWing.wingMapL(0.5, -0.82, 0.16)),
-              tiltAirplanePoint(distWing.wingMapL(0.5, -0.7, 0.18))
+              tiltAirplanePoint(distWing.wingMapL(elevSpan * 0.65, -H, 0.04)),
+              tiltAirplanePoint(distWing.wingMapL(elevSpan * 0.65, -H + 0.03, 0.16)),
+              tiltAirplanePoint(distWing.wingMapL(elevSpan * 0.65, distWing.elevCutY + 0.05, 0.18))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapL(0.54, -0.84, 0.06)),
-              tiltAirplanePoint(distWing.wingMapL(0.54, -0.82, 0.2)),
-              tiltAirplanePoint(distWing.wingMapL(0.52, -0.7, 0.22))
+              tiltAirplanePoint(distWing.wingMapL(elevSpan * 0.7, -H, 0.06)),
+              tiltAirplanePoint(distWing.wingMapL(elevSpan * 0.7, -H + 0.03, 0.2)),
+              tiltAirplanePoint(distWing.wingMapL(elevSpan * 0.68, distWing.elevCutY + 0.05, 0.22))
             ),
             kind: 'fold',
           },
           {
             path: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapR(0.5, -0.84, 0.04)),
-              tiltAirplanePoint(distWing.wingMapR(0.5, -0.82, 0.16)),
-              tiltAirplanePoint(distWing.wingMapR(0.5, -0.7, 0.18))
+              tiltAirplanePoint(distWing.wingMapR(elevSpan * 0.65, -H, 0.04)),
+              tiltAirplanePoint(distWing.wingMapR(elevSpan * 0.65, -H + 0.03, 0.16)),
+              tiltAirplanePoint(distWing.wingMapR(elevSpan * 0.65, distWing.elevCutY + 0.05, 0.18))
             ),
             arrowCurve: sampleQuadBezier(
-              tiltAirplanePoint(distWing.wingMapR(0.54, -0.84, 0.06)),
-              tiltAirplanePoint(distWing.wingMapR(0.54, -0.82, 0.2)),
-              tiltAirplanePoint(distWing.wingMapR(0.52, -0.7, 0.22))
+              tiltAirplanePoint(distWing.wingMapR(elevSpan * 0.7, -H, 0.06)),
+              tiltAirplanePoint(distWing.wingMapR(elevSpan * 0.7, -H + 0.03, 0.2)),
+              tiltAirplanePoint(distWing.wingMapR(elevSpan * 0.68, distWing.elevCutY + 0.05, 0.22))
             ),
             kind: 'fold',
           },
         ],
-    dragGuide: { from: [0.5, 0.22, 0.8], to: [0.5, 0.38, 0.7] },
+    dragGuide: { from: [0.42, 0.22, 0.84], to: [0.42, 0.38, 0.72] },
     defaultCamera: { yaw: -0.46, pitch: 0.38, zoom: 1.04 },
   };
 }

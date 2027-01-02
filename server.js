@@ -29,6 +29,42 @@ const MIME_TYPES = {
 
 const port = Number(process.env.PORT) || 8080;
 const host = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+const APP_EDITION = process.env.APP_EDITION === 'archive' ? 'archive' : 'main';
+
+function sendIndexHtml(req, res) {
+  fs.readFile(INDEX_FILE, 'utf8', (err, html) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
+
+    let rendered = html.replace(
+      '</head>',
+      `  <script>window.__ORIGAMI_EDITION__=${JSON.stringify(APP_EDITION)};</script>\n  </head>`
+    );
+
+    if (APP_EDITION === 'archive') {
+      rendered = rendered.replace(
+        /<title>[\s\S]*?<\/title>/,
+        '<title>摺摺小紙屋・封存展示館 — 自創・改編・延伸作品</title>'
+      );
+    }
+
+    const body = Buffer.from(rendered, 'utf8');
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Length': body.length,
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    res.end(body);
+  });
+}
 
 function sendFile(req, res, filePath, isHashedAsset) {
   const ext = path.extname(filePath).toLowerCase();
@@ -155,7 +191,12 @@ const server = http.createServer((req, res) => {
   }
 
   const relativePath = decodedPath.replace(/^\/+/, '');
-  const candidate = path.resolve(DIST_DIR, relativePath || 'index.html');
+  if (!relativePath || relativePath === 'index.html') {
+    sendIndexHtml(req, res);
+    return;
+  }
+
+  const candidate = path.resolve(DIST_DIR, relativePath);
 
   // Guard against path traversal outside dist/
   if (candidate !== DIST_DIR && !candidate.startsWith(DIST_DIR + path.sep)) {
@@ -173,7 +214,7 @@ const server = http.createServer((req, res) => {
 
     // SPA fallback for extension-less routes
     if (!path.extname(decodedPath)) {
-      sendFile(req, res, INDEX_FILE, false);
+      sendIndexHtml(req, res);
       return;
     }
 
@@ -183,5 +224,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, host, () => {
-  console.log(`摺摺小紙屋 running at http://localhost:${port}`);
+  console.log(`摺摺小紙屋 (${APP_EDITION}) running at http://localhost:${port}`);
 });

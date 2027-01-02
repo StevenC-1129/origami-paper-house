@@ -45,6 +45,10 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
   const [speaking, setSpeaking] = useState(false);
 
   const active = SYMBOL_DEMOS.find((s) => s.id === symbolId) || SYMBOL_DEMOS[0];
+  const displayTitle = active.title.replace(/摺/g, '折');
+  const displaySummary = active.summary
+    .replace(/藍色虛線/g, '霧藍虛線')
+    .replace(/紅橘色點劃線/g, '深陶紅點劃線');
 
   useEffect(() => {
     setCamera(getFittedSymbolCamera(symbolId));
@@ -74,7 +78,7 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
       stopSpeech();
       return;
     }
-    speakZhTW(`${active.title}。${active.summary}`, {
+    speakZhTW(`${displayTitle}。${displaySummary}`, {
       onStart: () => setSpeaking(true),
       onEnd: () => setSpeaking(false),
     });
@@ -146,7 +150,7 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
             <div className="rounded-[14px] bg-[#FFF8EC] border border-dashed border-[#DD9A74] p-3 flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
                 <h1 className="font-black text-base text-[#3B281E] m-0">
-                  {active.title.replace(/摺/g, '折')}
+                  {displayTitle}
                 </h1>
                 <button
                   type="button"
@@ -165,7 +169,7 @@ export const FoldClassroomScreen: React.FC<FoldClassroomScreenProps> = ({
                 </button>
               </div>
               <p className="text-xs sm:text-[13px] font-bold text-[#7C5E4B] leading-snug m-0">
-                {active.summary.replace(/藍色虛線/g, '霧藍虛線').replace(/紅橘色點劃線/g, '深陶紅點劃線')}
+                {displaySummary}
               </p>
               <div className="text-xs font-extrabold text-[#A6421F]">
                 💡 {active.tip}
